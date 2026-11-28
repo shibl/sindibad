@@ -1,6 +1,8 @@
 package org.sindibad.android.ui.sea
 
 import kotlin.math.abs
+import kotlin.math.asin
+import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.sin
@@ -51,7 +53,11 @@ object SeaLayout {
     data class Px(val x: Double, val y: Double, val ahead: Boolean = true)
 
     /** The sea for one screen size: island centres, the camera, and projection to pixels. */
-    class Frame(val width: Double, val height: Double, val islands: Map<String, V3>, val eye: V3, val target: V3) {
+    class Frame(
+        val width: Double, val height: Double, val islands: Map<String, V3>, val eye: V3, val target: V3,
+        /** Map percent → world units across (the islands are spread to the screen's shape). */
+        val spread: Double = 1.0,
+    ) {
         private val f = (target - eye).unit()
         private val r = (f cross V3(0.0, 1.0, 0.0)).unit()
         private val u = r cross f
@@ -66,13 +72,6 @@ object SeaLayout {
             return Px((nx + 1) / 2 * width, (1 - ny) / 2 * height)
         }
 
-        /** Project a touch back onto the walkable disc of the island. */
-        fun landingPoint(x: Double, y: Double): V3 {
-            val ray = f + r * ((2 * x / width - 1) * t * width / height) + u * ((1 - 2 * y / height) * t)
-            val at = eye + ray * ((0.6 - eye.y) / ray.y.coerceAtMost(-0.01))
-            val scale = (3.8 / hypot(at.x, at.z).coerceAtLeast(0.01)).coerceAtMost(1.0)
-            return V3(at.x * scale, 0.6, at.z * scale)
-        }
 
         /** How big an island looks on screen, in pixels across. */
         fun islandWidth(id: String): Double {
@@ -107,7 +106,7 @@ object SeaLayout {
         val safeL = side; val safeR = width - side; val safeT = top + side; val safeB = height - bottom - side
         val back = V3(0.0, sin(PITCH), cos(PITCH))
 
-        fun frame(d: Double, at: V3) = Frame(width, height, islands, at + back * d, at)
+        fun frame(d: Double, at: V3) = Frame(width, height, islands, at + back * d, at, sx)
         fun bounds(fr: Frame) = fr.framePoints().map(fr::project).let { pts ->
             doubleArrayOf(pts.minOf { it.x }, pts.maxOf { it.x }, pts.minOf { it.y }, pts.maxOf { it.y })
         }
@@ -145,4 +144,61 @@ object SeaLayout {
         .map { (id, p) -> id to hypot(p.x - x, p.y - y) }
         .filter { (id, dist) -> dist <= frame.islandWidth(id) * 0.55 }
         .minByOrNull { it.second }?.first
+
+    // ---------- The camera nudge (sea.ts: drag turns the view a little; it eases back) ----------
+
+    const val NUDGE_YAW = 0.45
+    const val NUDGE_UP = 0.12
+    const val NUDGE_DOWN = -0.25
+
+    /** The same sea seen with the camera turned by [dyaw] and tilted by [dpitch] (clamped as the web's). */
+    fun orbit(fr: Frame, dyaw: Double, dpitch: Double): Frame {
+        val off = fr.eye - fr.target
+        val d = sqrt(off dot off)
+        val yaw = atan2(off.x, off.z) + dyaw.coerceIn(-NUDGE_YAW, NUDGE_YAW)
+        val pitch = (asin(off.y / d) + dpitch.coerceIn(NUDGE_DOWN, NUDGE_UP)).coerceIn(0.2, 1.5)
+        val eye = fr.target + V3(sin(yaw) * cos(pitch) * d, sin(pitch) * d, cos(yaw) * cos(pitch) * d)
+        return Frame(fr.width, fr.height, fr.islands, eye, fr.target, fr.spread)
+    }
+
+    // ---------- The ship ----------
+
+    /** Where the ship moors at an island: beside it, on its open-sea side. */
+    fun berth(fr: Frame, id: String): V3 {
+        val p = fr.islands[id] ?: fr.islands.getValue("home")
+        val side = if (id == "home" || p.x >= fr.target.x) 1.0 else -1.0
+        return V3(p.x + side * (RR + 2.3), 0.0, p.z + 0.9)
+    }
+
+    /** A voyage between two berths: a gentle curve (sea.ts sail()), taking up to 2.8 s. */
+    class Voyage(val from: V3, val to: V3) {
+        val mid = V3((from.x + to.x) / 2 + (to.z - from.z) * 0.18, 0.0, (from.z + to.z) / 2 - (to.x - from.x) * 0.18)
+        fun point(e: Double): V3 { val u = 1 - e; return from * (u * u) + mid * (2 * u * e) + to * (e * e) }
+        fun tangent(e: Double): V3 = ((mid - from) * (2 * (1 - e)) + (to - mid) * (2 * e))
+        val length = (1..32).sumOf { i -> (point(i / 32.0) - point((i - 1) / 32.0)).let { sqrt(it dot it) } }
+        val millis = minOf(2800.0, 800 + length * 70)
+        /** Where the ship is [ms] after setting off, and its heading (radians about y, 0 = +x as in sea.ts). */
+        fun at(ms: Double): Pair<V3, Double> {
+            val k = (ms / millis).coerceIn(0.0, 1.0)
+            val e = if (k < 0.5) 2 * k * k else 1 - (-2 * k + 2).let { it * it } / 2
+            val t = tangent(e.coerceIn(0.001, 0.999))
+            return point(e) to atan2(-t.z, t.x)
+        }
+        fun done(ms: Double) = ms >= millis
+    }
+
+    // ---------- The whale (sea.ts: it surfaces now and then, and blows) ----------
+
+    /** Where the whale swims: off the music island, between the islands (map 24 %, 55 %). */
+    fun whaleAt(fr: Frame) = V3((24 - 50) * fr.spread, 0.0, (55 - 50) * SZ)
+
+    /** The whale at [time] seconds: position and roll, or null while it is under water. A 16 s cycle. */
+    fun whale(fr: Frame, time: Double): Pair<V3, Double>? {
+        val k = (time / 16) % 1
+        val up = when { k < 0.12 -> k / 0.12; k < 0.55 -> 1.0; k < 0.68 -> 1 - (k - 0.55) / 0.13; else -> 0.0 }
+        if (up <= 0) return null
+        val at = whaleAt(fr)
+        val roll = (if (k < 0.12) 0.25 else if (k > 0.55) -0.3 else 0.0) * up
+        return V3(at.x + (k - 0.3) * 6, -1.1 + up * 1.05, at.z) to roll
+    }
 }

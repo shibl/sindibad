@@ -36,6 +36,15 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.sindibad.android.*
 import org.sindibad.android.content.Topics
 import org.sindibad.android.domain.*
+import org.sindibad.android.ui.farm.FarmIsland
+import org.sindibad.android.ui.music.IslandQuest
+import org.sindibad.android.ui.music.MusicIsland
+import org.sindibad.android.ui.science.ScienceIsland
+import org.sindibad.android.ui.english.EnglishIsland
+import org.sindibad.android.ui.english.WordBookScreen
+import org.sindibad.android.domain.english.hasWord
+import org.sindibad.android.ui.atlas.AtlasIsland
+import org.sindibad.android.ui.atlas.GlobeScreen
 import org.sindibad.android.ui.sea.Sea3DMap
 
 @Composable
@@ -43,9 +52,16 @@ fun SindibadApp(vm: GameViewModel) {
     val state by vm.ui.collectAsStateWithLifecycle()
     val prefs = state.store.active?.preferences ?: Preferences()
     var exitLesson by remember { mutableStateOf(false) }
+    var exitQuest by remember { mutableStateOf(false) }
     val requestBack: () -> Unit = {
         val session = state.session
+        val quest = state.quest
         when {
+            state.screen == Screen.Quest -> when {
+                quest != null && !quest.finished -> exitQuest = true
+                quest != null && state.questReward?.runId != quest.id && !state.busy -> vm.saveQuest()
+                else -> vm.back()
+            }
             state.screen != Screen.Lesson -> vm.back()
             session?.finished == false -> exitLesson = true
             session != null && state.store.active?.completedSessions?.contains(session.id) != true -> vm.saveResult()
@@ -76,42 +92,25 @@ fun SindibadApp(vm: GameViewModel) {
                             Screen.Home -> Home(state, vm)
                             Screen.Profiles -> Profiles(state, vm)
                             Screen.Voyages -> Voyages { vm.navigate(Screen.Sea) }
-                            Screen.Sea -> SeaMap(state.store.active ?: return@Box, prefs.calm) { region ->
-                                vm.navigate(when (region) {
-                                    "arabic" -> Screen.Arabic
-                                    "music" -> Screen.Music
-                                    "science" -> Screen.Science
-                                    "social" -> Screen.Atlas
-                                    "art" -> Screen.Art
-                                    "english" -> Screen.English
-                                    "farm" -> Screen.Farm
-                                    "math" -> Screen.Math
-                                    "treasure" -> Screen.Treasure
-                                    else -> error("Unknown island $region")
-                                })
+                            Screen.Sea -> SeaMap(state.store.active ?: return@Box, prefs.calm, state.shipAt, vm)
+                            Screen.Isle -> org.sindibad.android.ui.isle.Isle3D(state.isle ?: return@Box, state.store.active ?: return@Box, vm) {
+                                // No 3D here: the island's own list screen instead.
+                                val region = state.isle
+                                vm.back()
+                                if (region != null) vm.openIslandScreen(region)
                             }
                             Screen.Arabic -> SubjectIsland("arabic", state.store.active ?: return@Box, vm::startTopic)
-                            Screen.Music -> SubjectIsland("music", state.store.active ?: return@Box, vm::startTopic)
-                            Screen.Science -> SubjectIsland("science", state.store.active ?: return@Box, vm::startTopic)
-                            Screen.Atlas -> SubjectIsland("social", state.store.active ?: return@Box, vm::startTopic)
-                            Screen.Art -> SubjectIsland("art", state.store.active ?: return@Box, vm::startTopic) {
-                                PaintingStudio(state.store.active ?: return@SubjectIsland, vm::savePainting)
-                            }
-                            Screen.English -> SubjectIsland("english", state.store.active ?: return@Box, vm::startTopic) {
-                                var expanded by rememberSaveable { mutableStateOf(false) }
-                                PaperCard(Modifier.fillMaxWidth()) {
-                                    TextButton(onClick = { expanded = !expanded }) { Text("دفتر كلماتي") }
-                                    if (expanded) {
-                                        val words = state.store.active?.wordBook.orEmpty()
-                                        if (words.isEmpty()) Text("أضف كلمات من دروس الجزيرة")
-                                        words.forEach { Text(it.en + " — " + it.ar); Text(it.sentence) }
-                                    }
-                                }
-                            }
-                            Screen.Farm -> Column {
-                                FarmBoard(state.store.active ?: return@Box, vm)
-                                SubjectIsland("farm", state.store.active ?: return@Box, vm::startTopic)
-                            }
+                            Screen.Music -> MusicIsland(state.store.active ?: return@Box, vm)
+                            Screen.Quest -> IslandQuest(state, vm)
+                            Screen.Science -> ScienceIsland(state.store.active ?: return@Box, vm)
+                            Screen.Atlas -> AtlasIsland(state.store.active ?: return@Box, vm)
+                            Screen.Globe -> GlobeScreen(state.store.active ?: return@Box, vm)
+                            Screen.Art -> org.sindibad.android.ui.art.ArtIsland(state.store.active ?: return@Box, vm)
+                            Screen.Easel -> org.sindibad.android.ui.art.EaselScreen(state.store.active ?: return@Box, vm)
+                            Screen.ArtGallery -> org.sindibad.android.ui.art.ArtGalleryScreen(state.store.active ?: return@Box, vm)
+                            Screen.English -> EnglishIsland(state.store.active ?: return@Box, vm)
+                            Screen.WordBook -> WordBookScreen(state.store.active ?: return@Box, vm)
+                            Screen.Farm -> FarmIsland(state.store.active ?: return@Box, vm)
                             Screen.Math -> SubjectIsland("math", state.store.active ?: return@Box, vm::startTopic)
                             Screen.Treasure -> TreasureIsland(state.store.active ?: return@Box, vm)
                             Screen.Review -> ReviewList(state.store.active ?: return@Box, vm::startTopic)
@@ -125,6 +124,15 @@ fun SindibadApp(vm: GameViewModel) {
                     }
                 }
             }
+            if (exitQuest) AlertDialog(
+                onDismissRequest = { exitQuest = false },
+                title = { Text("العودة إلى الجزيرة؟") },
+                text = { Text(if (state.quest?.island == "art") "لا بأس! نكمل الرسم متى شئت. 🖌️ تبقى خطوتك محفوظة ما دام التطبيق يذكرها، وتُحفظ النجوم واللوحة في الرواق عند إكمال الدرس."
+                    else if (state.quest?.island == "social") "لا بأس! نكمل الرحلة متى شئت. 🧭 تبقى خطوتك محفوظة ما دام التطبيق يذكرها، وتُحفظ النجوم وشعاع البوصلة عند إكمال الدرس."
+                    else "لا بأس! نكمل الدرس متى شئت. 🎵 تبقى خطوتك محفوظة ما دام التطبيق يذكرها، وتُحفظ النجوم والنوتة الذهبية عند إكمال الدرس.") },
+                confirmButton = { TextButton(onClick = { exitQuest = false; vm.back() }) { Text("العودة") } },
+                dismissButton = { TextButton(onClick = { exitQuest = false }) { Text("أكمل الدرس") } },
+            )
             if (exitLesson) AlertDialog(
                 onDismissRequest = { exitLesson = false },
                 title = { Text("العودة إلى الجزيرة؟") },
@@ -153,11 +161,15 @@ private fun AppBar(state: AppUiState, vm: GameViewModel, back: () -> Unit) {
         Screen.Home -> "رحلات سندباد وياسمينة"
         Screen.Voyages -> "خريطة الرحلات"
         Screen.Sea -> "بحر الصف السادس"
+        Screen.Isle -> state.isle?.let { org.sindibad.android.content.Places.of(it)?.title } ?: "جزيرة"
         Screen.Music -> "جزيرة الأنغام"
         Screen.Science -> "جزيرة العلوم"
         Screen.Atlas -> "جزيرة الأطلس"
         Screen.Art -> "جزيرة الألوان"
+        Screen.Easel -> "🖌️ مرسمي"
+        Screen.ArtGallery -> "🖼️ رواق اللوحات"
         Screen.English -> "جزيرة Hello"
+        Screen.WordBook -> "📖 دفتر كلماتي"
         Screen.Farm -> "مزرعتي السعيدة"
         Screen.Arabic -> "جزيرة الحروف"
         Screen.Math -> "جزيرة الأرقام"
@@ -166,10 +178,12 @@ private fun AppBar(state: AppUiState, vm: GameViewModel, back: () -> Unit) {
         Screen.Shop -> "سوق الميناء"
         Screen.Certificate -> "شهادتي"
         Screen.Lesson -> "نتعلّم مع هُدهُد"
+        Screen.Quest -> islands.firstOrNull { it.id == state.quest?.island }?.name ?: "درس"
         Screen.Journey -> "رحلتي"
         Screen.Settings -> "الإعدادات"
         Screen.Profiles -> "مَن سيلعب؟"
         Screen.About -> "عن الرحلة"
+        Screen.Globe -> "🌍 أطلس العالم"
     }
     Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         if (state.screen != Screen.Home) TextButton(onClick = back) { Text("رجوع", color = Color.White) }
@@ -293,35 +307,35 @@ private fun Voyages(open: () -> Unit) {
     }
 }
 
-/** The sea in 3D (issue #8), or the flat list of islands on phones that cannot draw 3D, or by choice. */
+/**
+ * The sea in 3D (issue #8): tapping an island sails the ship there, then walks its 3D island
+ * (the six quest islands) or opens its screen. The flat list of islands on phones that cannot
+ * draw 3D, by choice, or with TalkBack on (then each island opens its labelled list screen).
+ */
 @Composable
-private fun SeaMap(profile: Profile, calm: Boolean, openIsland: (String) -> Unit) {
+private fun SeaMap(profile: Profile, calm: Boolean, shipAt: String, vm: GameViewModel) {
     var selected by remember { mutableStateOf<Island?>(null) }
     var flat by rememberSaveable { mutableStateOf(false) }
     var failed by rememberSaveable { mutableStateOf(false) }
-    var landingId by rememberSaveable { mutableStateOf<String?>(null) }
-    val landing = islands.firstOrNull { it.id == landingId }
-    if (landing != null) {
-        BackHandler { landingId = null }
-        Box(Modifier.fillMaxSize()) {
-            Sea3DMap(profile, calm, {}, onFailed = { failed = true; landingId = null }, landing = landing)
-            Row(Modifier.align(Alignment.BottomCenter).padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                GoldButton("العودة إلى البحر") { landingId = null }
-                GoldButton(landing.name) {
-                    landingId = null
-                    if (landing.nativeReady) openIsland(landing.id) else selected = landing
-                }
-            }
+    val quality = org.sindibad.android.ui.isle.rememberQuality(calm)
+    val talkBack = org.sindibad.android.ui.isle.rememberTouchExploration()
+    val onIsland: (Island) -> Unit = { island ->
+        vm.moor(island.id)
+        when {
+            !island.nativeReady -> selected = island
+            !flat && !failed && !talkBack && org.sindibad.android.content.Places.of(island.id) != null -> vm.openIsle(island.id)
+            else -> vm.openIslandScreen(island.id)
         }
-        return
     }
-    val onIsland: (Island) -> Unit = { island -> if (!flat && !failed) landingId = island.id else if (island.nativeReady) openIsland(island.id) else selected = island }
     Box(Modifier.fillMaxSize()) {
-        if (flat || failed) FlatSeaMap(profile, onIsland)
-        else Sea3DMap(profile, calm, onIsland, onFailed = { failed = true })
-        if (!failed) Surface(onClick = { flat = !flat }, color = Paper, shape = RoundedCornerShape(50),
-            shadowElevation = 2.dp, modifier = Modifier.align(Alignment.TopStart).padding(12.dp)) {
-            Text(if (flat) "3D" else "2D", Modifier.padding(horizontal = 14.dp, vertical = 6.dp), style = MaterialTheme.typography.labelLarge)
+        if (flat || failed || talkBack) FlatSeaMap(profile, onIsland)
+        else Sea3DMap(profile, calm, quality, shipAt, onIsland, onFailed = { failed = true })
+        if (!failed && !talkBack) Surface(onClick = { flat = !flat }, color = Paper, shape = RoundedCornerShape(50),
+            shadowElevation = 2.dp, modifier = Modifier.align(Alignment.TopStart).padding(12.dp)
+                .semantics { contentDescription = if (flat) "الخريطة ثلاثية الأبعاد" else "قائمة الجزر" }) {
+            Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+                Text(if (flat) "3D" else "2D", style = MaterialTheme.typography.labelLarge)
+            }
         }
     }
     selected?.let { island ->
@@ -369,11 +383,9 @@ private fun FlatSeaMap(profile: Profile, onIsland: (Island) -> Unit) {
 }
 
 @Composable
-private fun SubjectIsland(region: String, profile: Profile, open: (String) -> Unit, workshop: (@Composable () -> Unit)? = null) {
+private fun SubjectIsland(region: String, profile: Profile, open: (String) -> Unit) {
     val island = islands.first { it.id == region }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        if (workshop != null) item { workshop() }
-        if (region == "social") item { AtlasGlobe() }
         item {
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
                 SharedArt("islands/${island.art}", null, Modifier.height(150.dp))
@@ -438,7 +450,7 @@ private fun Lesson(session: LessonSession, state: AppUiState, vm: GameViewModel)
                     card.words.forEach { word ->
                         Text(word.en + " — " + word.ar)
                         Text(word.sentence)
-                        val added = word in state.store.active?.wordBook.orEmpty()
+                        val added = state.store.active?.hasWord(word.en) == true
                         TextButton(enabled = !added, onClick = { vm.bookmarkWord(word) }) { Text(if (added) "✓" else "أضف إلى دفتر كلماتي") }
                     }
                     var practiceDone by rememberSaveable(session.id, session.cardIndex) { mutableStateOf(false) }
