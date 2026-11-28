@@ -12,8 +12,8 @@ android {
         applicationId = "org.sindibad.android"
         minSdk = 33
         targetSdk = 37
-        versionCode = 4
-        versionName = "0.4.0"
+        versionCode = 12
+        versionName = "0.12.0"
         // 64-bit ARM phones only: Filament's native 3D libraries are about
         // 6 MB per processor type, and 32-bit and x86 phones are rare.
         ndk { abiFilters += listOf("arm64-v8a") }
@@ -23,8 +23,21 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+    // Release signing (docs/PACKAGING.md): only when a keystore is given outside the repository, as Gradle
+    // properties (~/.gradle/gradle.properties or -P) or environment variables. Without one, assembleRelease
+    // still builds app-release-unsigned.apk. Keystores and passwords are never committed (*.jks, *.keystore
+    // are ignored).
+    fun secret(property: String, env: String) = providers.gradleProperty(property).orElse(providers.environmentVariable(env)).orNull
+    val releaseStore = secret("sindibad.storeFile", "SINDIBAD_STORE_FILE")
+    if (releaseStore != null) signingConfigs.create("release") {
+        storeFile = file(releaseStore)
+        storePassword = secret("sindibad.storePassword", "SINDIBAD_STORE_PASSWORD")
+        keyAlias = secret("sindibad.keyAlias", "SINDIBAD_KEY_ALIAS")
+        keyPassword = secret("sindibad.keyPassword", "SINDIBAD_KEY_PASSWORD")
+    }
     buildTypes {
         release {
+            if (releaseStore != null) signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
@@ -58,7 +71,7 @@ val sharedFonts = tasks.register<GenerateSharedFonts>("generateSharedArt") {
     output.set(layout.buildDirectory.dir("generated/sharedArt"))
 }
 
-/** Only the shared 3D models the native sea map draws go into the APK, not the whole catalog. */
+/** Only the shared 3D models the native sea and islands draw go into the APK, not the whole catalog. */
 abstract class CopySharedModels : DefaultTask() {
     @get:InputDirectory abstract val source: DirectoryProperty
     @get:Input abstract val models: ListProperty<String>
@@ -70,8 +83,22 @@ abstract class CopySharedModels : DefaultTask() {
 }
 val sharedModels = tasks.register<CopySharedModels>("copySharedModels") {
     source.set(layout.projectDirectory.dir("../../Shared/Art/models"))
-    // The sea map (ui/sea/SeaRenderer.kt): the port, the nine islands, gulls, clouds and the ship.
-    models.set(listOf("port", "letters", "farm", "music", "numbers", "palette", "science", "atlas", "english", "treasure", "gull", "cloud").map { "sea/$it" } + "farm/dhow")
+    // The sea map (ui/sea/SeaRenderer.kt): the port, the nine islands, gulls, clouds, the whale and the ship.
+    val sea = listOf("port", "letters", "farm", "music", "numbers", "palette", "science", "atlas", "english", "treasure", "gull", "cloud", "whale").map { "sea/$it" } + "farm/dhow"
+    // The six walkable islands (ui/isle/): every terrain, landmark, helper and prop their layout
+    // (resources/islands/places.json, tools/import-places.mjs) names, and nothing else.
+    val places = layout.projectDirectory.file("src/main/resources/islands/places.json")
+    inputs.file(places)
+    models.set(providers.fileContents(places).asText.map { text ->
+        @Suppress("UNCHECKED_CAST")
+        val isles = groovy.json.JsonSlurper().parseText(text) as List<Map<String, Any?>>
+        val used = isles.flatMap { isle ->
+            listOfNotNull(isle["terrain"] as String?, isle["helper"] as String?) +
+                (isle["places"] as List<Map<String, Any?>>).mapNotNull { it["model"] as String? } +
+                (isle["props"] as List<Map<String, Any?>>).map { it["model"] as String }
+        }
+        (sea + used).distinct().sorted()
+    })
     output.set(layout.buildDirectory.dir("generated/sharedModels"))
 }
 androidComponents.onVariants { variant ->

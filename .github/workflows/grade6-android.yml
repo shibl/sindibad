@@ -6,15 +6,54 @@ on:
       - 'Studio/Games/Sindibad-Yasmina/Classes/Grade6/Android/**'
       - 'Studio/Games/Sindibad-Yasmina/Classes/Grade6/Shared/Art/**'
       - 'Studio/Games/Sindibad-Yasmina/Classes/Grade6/Web/worlds/grade6.ts'
+      # The Android importers read these web books; a change there must be imported again (importers job).
+      - 'Studio/Games/Sindibad-Yasmina/Classes/Grade6/Web/worlds/grade6/**'
+      - 'Studio/Games/Sindibad-Yasmina/Classes/Grade6/Web/core/**'
+      - 'Studio/Games/Sindibad-Yasmina/Classes/Grade6/Web/plugins/**'
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
+  # The curriculum reaches the app as JSON (and two Kotlin files) made by the node importers in Android/tools
+  # from the web's committed .js books. Rerunning them must change nothing; the parity report then compares
+  # every island's counts with the web and fails on any gap that is not already documented.
+  importers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: Studio/Games/Sindibad-Yasmina/Classes/Grade6/Android
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: Studio/Games/Sindibad-Yasmina/Classes/Grade6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Rerun every importer
+        run: |
+          for pair in "farm farm" "music tunes" "science lab" "social atlas" "art studio" "english english"; do
+            node tools/import-island.mjs $pair
+          done
+          for pair in "music tunes" "science lab" "social atlas" "english english" "art studio"; do
+            node tools/import-quests.mjs $pair
+          done
+          node tools/import-places.mjs
+          node tools/import-math.ts
+          node tools/import-review.ts
+      - name: Imported content is current
+        run: |
+          git status --short -- .
+          git diff --exit-code -- app/src/main/resources/islands app/src/main/kotlin/org/sindibad/android/content app/src/test/resources
+          test -z "$(git status --porcelain -- app/src/main/resources/islands app/src/test/resources)"
+      - name: Content parity with the web
+        run: node tools/parity-report.mjs
+
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 45
     defaults:
       run:
         working-directory: Studio/Games/Sindibad-Yasmina/Classes/Grade6/Android
@@ -28,10 +67,31 @@ jobs:
           java-version: '25'
       - name: Install Android SDK
         run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;37.0.0"'
-      - name: Test, lint and build native packages
+      # lint { abortOnError = true } in app/build.gradle.kts: any lint error fails this step.
+      - name: JVM tests, lint, debug and release packages
         run: ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease
+      - name: No internet permission in the packages
+        run: |
+          for apk in app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/release/app-release-unsigned.apk; do
+            "$ANDROID_HOME/build-tools/37.0.0/aapt2" dump permissions "$apk" | tee /dev/stderr | grep -q 'android.permission.INTERNET' && { echo "::error::$apk asks for INTERNET"; exit 1; } || true
+          done
+      - name: Package sizes
+        run: ls -l app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/release/app-release-unsigned.apk
       - uses: actions/upload-artifact@v7
         with:
           name: sindibad-grade6-debug
           path: Studio/Games/Sindibad-Yasmina/Classes/Grade6/Android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        with:
+          name: sindibad-grade6-release-unsigned
+          path: Studio/Games/Sindibad-Yasmina/Classes/Grade6/Android/app/build/outputs/apk/release/app-release-unsigned.apk
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: sindibad-grade6-reports
+          path: |
+            Studio/Games/Sindibad-Yasmina/Classes/Grade6/Android/app/build/reports/lint-results-debug.html
+            Studio/Games/Sindibad-Yasmina/Classes/Grade6/Android/app/build/reports/tests/
+          if-no-files-found: ignore
