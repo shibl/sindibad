@@ -9,28 +9,49 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import org.sindibad.android.content.QuestBooks
 import org.sindibad.android.content.Topics
 import org.sindibad.android.data.GameRepository
 import org.sindibad.android.domain.*
+import org.sindibad.android.domain.quest.*
+import org.sindibad.android.domain.english.*
 import java.util.UUID
 import kotlin.random.Random
+import org.sindibad.android.domain.art.saveArtwork
 
-enum class Screen { English, Art, Atlas, Science, Home, Voyages, Sea, Music, Farm, Arabic, Math, Treasure, Review, Shop, Certificate, Lesson, Journey, Settings, Profiles, About }
+enum class Screen { English, Easel, ArtGallery, WordBook, Art, Atlas, Science, Home, Voyages, Sea, Music, Farm, Arabic, Math, Treasure, Review, Shop, Certificate, Lesson, Quest, Journey, Settings, Profiles, About, Globe, Isle }
 
 data class AppUiState(
     val loading: Boolean = true, val store: GameStore = GameStore(),
     val screen: Screen = Screen.Home, val session: LessonSession? = null,
+    /** The island quest being played (music…), kept like a lesson session; its reward once saved. */
+    val quest: QuestRun? = null, val questReward: QuestReward? = null,
     val busy: Boolean = false, val error: String? = null,
+    /** The 3D island being walked (a region with a layout in content/Places), for [Screen.Isle]. */
+    val isle: String? = null,
+    /** Where the ship is moored on the sea: "home" or an island's id. */
+    val shipAt: String = "home",
+    /** A farm place the 3D farm asked the farm screen to open (consumed once). */
+    val farmFocus: String? = null,
 )
 
 class GameViewModel(private val repository: GameRepository, private val saved: SavedStateHandle) : ViewModel() {
+    companion object { const val MAX_HISTORY = 40 }
     private val json = GameRepository.json
     private val restoredSession = saved.get<String>("session")?.let {
         runCatching { json.decodeFromString<LessonSession>(it) }.getOrNull()
     }
+    private val restoredQuest = saved.get<String>("quest")?.let { runCatching { json.decodeFromString<QuestRun>(it) }.getOrNull() }
+        ?.takeIf { QuestBooks.has(it.island) && runCatching { it.step(QuestBooks.get(it.island)) }.isSuccess }
     private val mutable = MutableStateFlow(AppUiState(
         screen = saved.get<String>("screen")?.let { runCatching { Screen.valueOf(it) }.getOrNull() } ?: Screen.Home,
         session = restoredSession,
+        quest = restoredQuest,
+        questReward = saved.get<String>("questReward")?.let { runCatching { json.decodeFromString<QuestReward>(it) }.getOrNull() },
+        isle = saved.get<String>("isle"),
+        shipAt = saved.get<String>("shipAt") ?: "home",
     ))
     val ui = mutable.asStateFlow()
     private var loadJob: Job? = null
@@ -46,6 +67,9 @@ class GameViewModel(private val repository: GameRepository, private val saved: S
                     if (store.active == null && mutable.value.screen != Screen.Home && mutable.value.screen != Screen.Profiles) goHome()
                     if (mutable.value.session?.profileId != store.activeId) setSession(null)
                     if (mutable.value.screen == Screen.Lesson && mutable.value.session == null) goHome()
+                    if (mutable.value.quest?.profileId.let { it != null && it != store.activeId }) setQuest(null)
+                    if (mutable.value.screen == Screen.Quest && mutable.value.quest == null) goHome()
+                    if (mutable.value.screen == Screen.Isle && mutable.value.isle == null) goHome()
                 }
             } catch (cancel: CancellationException) {
                 throw cancel
@@ -70,7 +94,8 @@ class GameViewModel(private val repository: GameRepository, private val saved: S
     fun navigate(screen: Screen) {
         if (screen == mutable.value.screen) return
         val history = saved.get<ArrayList<String>>("history") ?: arrayListOf()
-        saved["history"] = ArrayList(history + mutable.value.screen.name)
+        // Bounded: the history is in the saved-state bundle, which must stay small (#15).
+        saved["history"] = ArrayList((history + mutable.value.screen.name).takeLast(MAX_HISTORY))
         setScreen(screen)
     }
     private fun setScreen(screen: Screen) {
@@ -81,14 +106,89 @@ class GameViewModel(private val repository: GameRepository, private val saved: S
         val history = saved.get<ArrayList<String>>("history").orEmpty()
         if (history.isEmpty()) setScreen(Screen.Home) else {
             saved["history"] = ArrayList(history.dropLast(1))
-            setScreen(Screen.valueOf(history.last()))
+            // A name this version does not know (restored state from another build) goes home instead of crashing.
+            setScreen(runCatching { Screen.valueOf(history.last()) }.getOrDefault(Screen.Home))
         }
     }
+    /** The ship moored at an island (or "home"). */
+    fun moor(id: String) { saved["shipAt"] = id; mutable.update { it.copy(shipAt = id) } }
+
+    /** Walk an island in 3D (issue #8): island → place → quest. */
+    fun openIsle(region: String) {
+        saved["isle"] = region
+        mutable.update { it.copy(isle = region) }
+        navigate(Screen.Isle)
+    }
+
+    /** An island's own (2D) screen: the list of its places, the accessible and low-power way in. */
+    fun openIslandScreen(region: String) = navigate(screenOf(region))
+
+    /** The 3D farm's place opens on the farm screen. */
+    fun openFarmPlace(place: String) {
+        mutable.update { it.copy(farmFocus = place) }
+        navigate(Screen.Farm)
+    }
+    fun farmFocused() { mutable.update { it.copy(farmFocus = null) } }
+
     fun goHome() { saved["history"] = arrayListOf<String>(); setScreen(Screen.Home) }
     private fun setSession(session: LessonSession?) {
         saved["session"] = session?.let { json.encodeToString(it) }
         mutable.update { it.copy(session = session) }
     }
+
+    private fun setQuest(run: QuestRun?, reward: QuestReward? = null) {
+        saved["quest"] = run?.let { json.encodeToString(it) }
+        saved["questReward"] = reward?.let { json.encodeToString(it) }
+        mutable.update { it.copy(quest = run, questReward = reward) }
+    }
+
+    /** Opens an island quest; an unfinished run of the same quest resumes where it was left. */
+    fun startQuest(island: String, questId: String) {
+        val profile = mutable.value.store.active ?: return
+        if (!QuestBooks.has(island)) return
+        val book = QuestBooks.get(island)
+        val quest = book.quests.firstOrNull { it.id == questId } ?: return
+        val run = mutable.value.quest
+        if (run == null || run.island != island || run.questId != questId || run.profileId != profile.id || run.finished) {
+            setQuest(QuestRun.start(UUID.randomUUID().toString(), profile.id, island, quest, Random.nextInt(1, Int.MAX_VALUE / 64)))
+        }
+        // An English quest opened: its words join the word book (web: markSeen).
+        if (island == org.sindibad.android.domain.english.ENGLISH && questId !in profile.englishSeen)
+            updateFarm { store, id -> store.updateProfile(id) { p -> p.meetQuest(questId) } }
+        navigate(Screen.Quest)
+    }
+    private fun updateQuest(change: (QuestRun, QuestBook) -> QuestRun) {
+        val run = mutable.value.quest ?: return
+        val next = change(run, QuestBooks.get(run.island))
+        if (next != run) setQuest(next, mutable.value.questReward)
+        if (next.finished && !run.finished) saveQuest()
+    }
+    fun questTap(value: String) = updateQuest { run, book -> run.tap(book, value) }
+    fun questDrum(tapsMs: List<Long>) = updateQuest { run, book -> run.drum(book, tapsMs) }
+    fun questUndo() = updateQuest { run, book -> run.undo(book) }
+    /** «تابِع» / «فهمت!»: the next step, or the end of the quest (then saved once). */
+    fun questNext() = updateQuest { run, book -> run.next(book) }
+    /** Saves a finished quest (idempotent: a retry after a failed save changes nothing twice). */
+    fun saveQuest() = transact {
+        val run = mutable.value.quest?.takeIf { it.finished } ?: return@transact
+        val book = QuestBooks.get(run.island)
+        var reward: QuestReward? = null
+        repository.update { store ->
+            val before = store.profiles.firstOrNull { it.id == run.profileId } ?: return@update store
+            if (run.id in before.completedSessions) return@update store
+            val after = store.finishQuest(run, book)
+            val p = after.profiles.first { it.id == run.profileId }
+            reward = QuestReward(run.id, run.stars, first = !before.questDone(run.island, run.questId), pearls = p.pearls - before.pearls,
+                sticker = (p.stickers - before.stickers.toSet()).firstOrNull())
+            after
+        }
+        reward?.let { setQuest(mutable.value.quest, it) }
+    }
+    /** The island's helper has said hello: next time it says «back». */
+    fun meetHelper(island: String) = updateFarm { store, id -> store.updateProfile(id) { p -> if (island in p.helpersMet) p else p.copy(helpersMet = p.helpersMet + island) } }
+
+    /** A country's card opened on the atlas globe: remembered once per profile (the passport counts the Arab ones). */
+    fun visitCountry(id: String) = updateFarm { store, pid -> store.updateProfile(pid) { p -> p.visit(id) } }
 
     fun createProfile(hero: Hero, name: String) = transact {
         val profile = Profile(UUID.randomUUID().toString(), name.trim().take(20).ifEmpty { hero.arabic }, hero)
@@ -105,10 +205,30 @@ class GameViewModel(private val repository: GameRepository, private val saved: S
         setSession(null)
         goHome()
     }
-    fun updateBarn(change: (Barn) -> Barn) = transact {
-        val id = mutable.value.store.activeId ?: return@transact
-        repository.update { it.updateProfile(id) { p -> p.copy(barn = change(p.barn)) } }
+    /**
+     * Farm actions are saved one after another, never dropped while a save is running: a child tapping tools
+     * quickly must not lose a tap, and every action is on disk before the next (process-death safe).
+     */
+    private val farmSaves = Mutex()
+    private fun updateFarm(change: (GameStore, String) -> GameStore) {
+        val id = mutable.value.store.activeId ?: return
+        viewModelScope.launch {
+            try { farmSaves.withLock { repository.update { if (it.profiles.any { p -> p.id == id }) change(it, id) else it } } }
+            catch (cancel: CancellationException) { throw cancel }
+            catch (_: Exception) { mutable.update { it.copy(error = "تعذّر حفظ التغيير. حاول مرة أخرى قبل المغادرة.") } }
+        }
     }
+    fun updateBarn(change: (Barn) -> Barn) = updateFarm { store, id -> store.updateProfile(id) { p -> p.copy(barn = change(p.barn)) } }
+    fun farmWithBook(change: (Barn, Set<String>) -> Barn) = updateFarm { store, id -> store.updateProfile(id) { p -> p.copy(barn = change(p.barn, p.topics.keys)) } }
+    fun startFarm(place: String, questId: String) = updateFarm { store, id ->
+        store.updateProfile(id) { p ->
+            val quest = FarmBook.book.quest(questId)
+            val runId = UUID.randomUUID().toString()
+            val review = LessonSession.start(runId, p, Topics.get(quest.topic), Random.nextInt()).questionIds
+            p.copy(barn = p.barn.start(place, questId, runId, review, p.topics.keys))
+        }
+    }
+    fun finishFarm(place: String) = updateFarm { store, id -> store.finishFarm(id, place) }
     fun preferences(value: Preferences) = transact {
         val id = mutable.value.store.activeId ?: return@transact
         repository.update { it.updateProfile(id) { p -> p.copy(preferences = value) } }
@@ -148,14 +268,20 @@ class GameViewModel(private val repository: GameRepository, private val saved: S
         val session = mutable.value.session ?: return@transact
         repository.update { it.complete(session) }
     }
-    fun bookmarkWord(word: Vocabulary) = transact {
-        val profileId = mutable.value.store.activeId ?: return@transact
-        repository.update { it.updateProfile(profileId) { profile -> profile.copy(wordBook = (profile.wordBook + word).distinct()) } }
+    fun bookmarkWord(word: Vocabulary) = updateFarm { store, id -> store.updateProfile(id) { p -> p.saveWord(word) } }
+    /** ⭐ on a word: into the word book, or out of it again. Saved in order, never dropped. */
+    fun toggleWord(word: Vocabulary) = updateFarm { store, id ->
+        store.updateProfile(id) { p -> if (p.hasWord(word.en)) p.forgetWord(word.en) else p.saveWord(word) }
     }
-    fun savePainting(id: String, pixels: List<Int>) = transact {
-        val profileId = mutable.value.store.activeId ?: return@transact
-        require(pixels.size == 64 && pixels.all { it in 0..11 })
-        repository.update { it.updateProfile(profileId) { profile -> profile.copy(gallery = profile.gallery + (id to pixels)) } }
+    /** The flash cards' run of right cards: the best is kept. */
+    fun cardStreak(streak: Int) = updateFarm { store, id -> store.updateProfile(id) { p -> p.cardStreak(streak) } }
+    /** «مرسمي»: saves a drawing (a new one, or over the same id); refused once the profile keeps [Easel.MAX_WORKS]. */
+    fun saveArtwork(id: String, data: String) = updateFarm { store, profileId ->
+        store.updateProfile(profileId) { p -> p.saveArtwork(org.sindibad.android.domain.art.Artwork(id, data)) }
+    }
+    /** Deletes one of the child's own drawings (an easel drawing or an old 8 × 8 painting). */
+    fun deleteArtwork(id: String) = updateFarm { store, profileId ->
+        store.updateProfile(profileId) { p -> p.copy(artworks = p.artworks.filterNot { it.id == id }, gallery = p.gallery - id) }
     }
     fun buy(id: String) = transact {
         val profileId = mutable.value.store.activeId ?: return@transact
@@ -165,4 +291,18 @@ class GameViewModel(private val repository: GameRepository, private val saved: S
         val profileId = mutable.value.store.activeId ?: return@transact
         repository.update { it.updateProfile(profileId) { p -> p.wearCosmetic(slot, id) } }
     }
+}
+
+/** The screen of an island's own (2D) page. */
+fun screenOf(region: String) = when (region) {
+    "arabic" -> Screen.Arabic
+    "music" -> Screen.Music
+    "science" -> Screen.Science
+    "social" -> Screen.Atlas
+    "art" -> Screen.Art
+    "english" -> Screen.English
+    "farm" -> Screen.Farm
+    "math" -> Screen.Math
+    "treasure" -> Screen.Treasure
+    else -> error("Unknown island $region")
 }

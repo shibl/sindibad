@@ -26,7 +26,7 @@ Syrian national curriculum (grades 1–12) into an RPG-style adventure.
 ## What's playable now
 
 **Native Android:** [`Android/`](./Android/README.md) contains the Kotlin/Compose
-app for Android 13+, including Arabic, mathematics, review, guardians and
+app for Android 9+, including Arabic, mathematics, review, guardians and
 cosmetics. Build instructions and verification are inside that folder.
 [`Shared/Art/`](./Shared/Art/README.md) contains reusable artwork for Kotlin
 and future Swift clients. Full conversion progress: [#3](https://github.com/shibl/sindibad/issues/3).

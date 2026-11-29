@@ -4,7 +4,7 @@ The owner explicitly requested Android changes directly on `main`.
 The staging/publishing steps below apply to the web game. For native Android,
 use `Android/README.md`: JVM tests, lint and APK assembly. Shared artwork also
 uses `npm run check --prefix Shared/Art/tools`. Do not open or install the game;
-the owner will test on their phone. Android is Kotlin, minimum API 33.
+the owner will test on their phone. Android is Kotlin, minimum API 28 (Android 9).
 
 # Workflow — adding or changing something in the game
 

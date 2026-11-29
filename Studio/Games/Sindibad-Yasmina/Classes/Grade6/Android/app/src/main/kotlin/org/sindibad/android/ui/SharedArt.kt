@@ -15,10 +15,12 @@ import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-private object ArtCache {
+internal object ArtCache {
     val bitmaps = object : LruCache<String, Bitmap>(12 * 1024 * 1024) {
         override fun sizeOf(key: String, value: Bitmap) = value.byteCount
     }
+    /** The system asks for memory back (app in the background, or a low-memory phone): drop the cached art (#15). */
+    fun trim() = bitmaps.evictAll()
 }
 
 /** Only exported bitmap assets cross into the native app; no web engine dependency. */
@@ -36,4 +38,18 @@ fun SharedArt(id: String, description: String?, modifier: Modifier = Modifier) {
     Box(modifier) {
         bitmap?.let { Image(it, description, Modifier.fillMaxSize(), contentScale = ContentScale.Fit) }
     }
+}
+
+/** A shared PNG as a bitmap for native Canvas scenes (same bounded cache as [SharedArt]); null while loading. */
+@Composable
+fun rememberSharedBitmap(id: String): ImageBitmap? {
+    val context = LocalContext.current.applicationContext
+    val bitmap by produceState<ImageBitmap?>(null, id) {
+        value = withContext(Dispatchers.IO) {
+            val loaded = ArtCache.bitmaps.get(id) ?: context.assets.open("png/$id.png").use { BitmapFactory.decodeStream(it) }
+                .also { requireNotNull(it) { "Invalid shared art: $id" }; ArtCache.bitmaps.put(id, it) }
+            loaded.asImageBitmap()
+        }
+    }
+    return bitmap
 }
