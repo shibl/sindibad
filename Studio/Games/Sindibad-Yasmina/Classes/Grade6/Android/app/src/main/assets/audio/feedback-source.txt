@@ -1,0 +1,9 @@
+Correct cue: Kenney Interface Sounds (CC0 1.0), confirmation_001.ogg.
+https://kenney.nl/assets/interface-sounds
+Wrong cue: Kenney Interface Sounds (CC0 1.0), error_008.ogg.
+Celebration: Victory Fanfare Short by cynicmusic (Alex Smith / The Cynic Project), CC0 1.0.
+Source: https://opengameart.org/content/victory-fanfare-short
+Artist: https://cynicmusic.com and http://pixelsphere.org
+Original filename Heavy_ConceptB.wav, sourced from a mirror of the released recording.
+The victory cue uses the final 5.55 seconds of the fanfare's musical phrase with short fades.
+Converted to mono PCM at 22050 Hz; gain adjusted for the game effects mixer.

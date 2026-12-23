@@ -2,6 +2,7 @@
 
 package org.sindibad.android.ui.science
 
+import org.sindibad.android.ui.gameClickable
 import android.graphics.Typeface
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
@@ -12,7 +13,6 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.*
@@ -69,13 +69,7 @@ class ScienceKit(private val engine: MusicEngine, private val book: QuestBook, p
     override fun play(sound: Sound) {}
     override fun stepOpened(step: Step) {}
     override fun silence() = engine.stop()
-    override fun feedback(good: Boolean, finished: Boolean) = perform {
-        when {
-            !good -> Score(listOf(Hit(0.0, Synth.piano("C3", .35, .14))), emptyList(), .4)
-            finished -> Score(listOf("C5", "E5", "G5").mapIndexed { i, n -> Hit(i * .09, Synth.piano(n, .5, .12)) }, emptyList(), .8)
-            else -> Score.EMPTY
-        }
-    }
+    override fun feedback(good: Boolean, finished: Boolean) = engine.answer(good)
     override val bookName get() = "العلوم"
     override val gainChip get() = "💎 بلّورة في المنارة"
     override val allDoneNext get() = "🎉 أضأت المنارة كلها!"
@@ -196,7 +190,7 @@ fun SciencePicture(
                 val bw = maxOf(b[2], minPx); val bh = maxOf(b[3], minPx)
                 val x = (b[0] + b[2] / 2 - bw / 2).coerceIn(0f, maxOf(0f, 320f - bw)); val y = (b[1] + b[3] / 2 - bh / 2).coerceIn(0f, maxOf(0f, 200f - bh))
                 Box(Modifier.align(AbsoluteAlignment.TopLeft).absoluteOffset(k * x, k * y).size(k * bw, k * bh)
-                    .clickable(enabled = t.enabled, role = Role.Button) { onTap(t.id) }
+                    .gameClickable(enabled = t.enabled, role = Role.Button) { onTap(t.id) }
                     .semantics { contentDescription = t.description; if (t.glow) stateDescription = "يلمع ✨" })
             }
         }

@@ -28,13 +28,14 @@ export interface QuizOptions {
   count?: number;
   /** Hudhud's first line. */
   intro?: string;
+  firstTryTarget?: number;
 }
 
-export function quiz({ questions, count = 8, intro }: QuizOptions): Render {
+export function quiz({ questions, count = 8, intro, firstTryTarget }: QuizOptions): Render {
   return (container, onComplete, ctx) => {
     const items = draw(ctx, typeof questions === 'function' ? questions() : questions, count);
     runRounds({
-      container, ctx, items, onComplete, intro,
+      container, ctx, items, onComplete, intro, firstTryTarget,
       renderRound(item, round, stage) {
         if (item.curriculum) stage.dataset.curriculum = item.curriculum;
         const opts = shuffle(item.options.map((html, idx) => ({ html, ok: idx === item.answer })));

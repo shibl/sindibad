@@ -12,8 +12,8 @@ object Treasure {
         val math = MathTopics.all.filter { it.id in listOf("math-percent", "math-fraction-ops", "math-ratio") }.flatMap { it.questions }
         val questions = choose(arabic, 2) + choose(math, 2) + choose(ReviewBank.science(), 2) +
             choose(ReviewBank.social(), 2) + choose(ReviewBank.art(), 1) + choose(ReviewBank.english(), 1)
-        return Topic("review-treasure", "قفل الكنز", "مراجعة من كل الجزر", ActivityKind.Choice,
-            listOf(LearnCard("الحكمة من الرحلة", "قفل الصندوق له عشرة أرقام سرية، وكل رقم سؤال من جزيرة زرتها. تذكّر جيداً!\nيمكنك مراجعة التلميح والشرح في كل سؤال.")) +
+        return Topic("review-treasure", "تحدّي الكنز", "مراجعة من كل الجزر", ActivityKind.Choice,
+            listOf(LearnCard("الحكمة من الرحلة", "أجب عن 5 من الأسئلة الـ10 على الأقل من المحاولة الأولى لتفتح صندوق الكنز.\nيمكنك مراجعة التلميح والشرح في كل سؤال.")) +
                 questions.map { LearnCard("نتذكّر مع هُدهُد", it.hint) },
             questions, 10)
     }

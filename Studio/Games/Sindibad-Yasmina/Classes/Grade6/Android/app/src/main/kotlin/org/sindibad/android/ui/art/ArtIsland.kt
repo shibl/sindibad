@@ -2,6 +2,9 @@
 
 package org.sindibad.android.ui.art
 
+import org.sindibad.android.ui.MotionOutlinedButton
+import org.sindibad.android.ui.MotionButton
+import org.sindibad.android.ui.PressSurface
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -80,7 +83,7 @@ fun ArtIsland(profile: Profile, vm: GameViewModel) {
             }
         }
         item {
-            Surface(onClick = {
+            PressSurface(onClick = {
                 line = next?.let { Line("الدرس التالي: **${it.title}** في ${station(it.station)?.name.orEmpty()}. اضغط على اسم المكان فوقه السهم الذهبي! ✨", Mood.Think) }
                     ?: Line("علّقت لوحات الكتاب كلّها في الرواق! 🖼️ افتح «مرسمي» 🖌️ وارسم ما تحبّ.", Mood.Think)
             }, color = Color.Transparent) { HelperLine(book.helper.name, line) { mood, m -> BrushHelper(mood, m) } }
@@ -88,11 +91,11 @@ fun ArtIsland(profile: Profile, vm: GameViewModel) {
         item { WallCard(done, total) { line = Line(wallLine(done, total), if (done > 0) Mood.Cheer else Mood.Happy) } }
         item {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = { vm.navigate(Screen.Easel) }, Modifier.weight(1f).heightIn(min = 52.dp),
+                MotionButton(onClick = { vm.navigate(Screen.Easel) }, Modifier.weight(1f).heightIn(min = 52.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Ink), shape = RoundedCornerShape(16.dp)) {
                     Text("🖌️ مرسمي", style = MaterialTheme.typography.titleMedium)
                 }
-                Button(onClick = { vm.navigate(Screen.ArtGallery) }, Modifier.weight(1f).heightIn(min = 52.dp),
+                MotionButton(onClick = { vm.navigate(Screen.ArtGallery) }, Modifier.weight(1f).heightIn(min = 52.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = Paper, contentColor = Ink), shape = RoundedCornerShape(16.dp)) {
                     Text("🖼️ رواق اللوحات", style = MaterialTheme.typography.titleMedium)
                 }
@@ -135,7 +138,7 @@ private fun WallCard(n: Int, total: Int, say: () -> Unit) {
             }
         }
         if (n == total) Text("✨ امتلأ رواق اللوحات", color = Teal, fontWeight = FontWeight.Bold)
-        OutlinedButton(onClick = say, Modifier.heightIn(min = 48.dp)) { Text("🖼️ الرواق") }
+        MotionOutlinedButton(onClick = say, Modifier.heightIn(min = 48.dp)) { Text("🖼️ الرواق") }
     }
 }
 
@@ -167,9 +170,9 @@ private fun StationCard(st: Station, book: QuestBook, profile: Profile, next: Qu
                         }
                         if (done) Stars(stars)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Button(onClick = { vm.startQuest(ART, q.id) }, Modifier.heightIn(min = 48.dp).weight(1f),
+                            MotionButton(onClick = { vm.startQuest(ART, q.id) }, Modifier.heightIn(min = 48.dp).weight(1f),
                                 colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Ink)) { Text(if (done) "↻ العب مجدداً" else "ابدأ ▶") }
-                            if (done) OutlinedButton(onClick = { vm.startTopic(q.topic) }, Modifier.heightIn(min = 48.dp).weight(1f)) { Text("🔁 راجع") }
+                            if (done) MotionOutlinedButton(onClick = { vm.startTopic(q.topic) }, Modifier.heightIn(min = 48.dp).weight(1f)) { Text("🔁 راجع") }
                         }
                     }
                 }

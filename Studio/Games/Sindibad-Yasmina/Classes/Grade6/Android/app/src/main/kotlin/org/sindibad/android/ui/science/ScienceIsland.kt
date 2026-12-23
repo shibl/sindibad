@@ -2,6 +2,9 @@
 
 package org.sindibad.android.ui.science
 
+import org.sindibad.android.ui.MotionOutlinedButton
+import org.sindibad.android.ui.MotionButton
+import org.sindibad.android.ui.PressSurface
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -69,7 +72,7 @@ internal fun ScienceIsland(profile: Profile, vm: GameViewModel) {
             }
         }
         item {
-            Surface(onClick = {
+            PressSurface(onClick = {
                 line = next?.let { Line("الدرس التالي: **${it.title}** في ${station(it.station)?.name.orEmpty()}. اضغط على اسم المكان فوقه السهم الذهبي! ✨", Mood.Think) }
                     ?: Line("أضأت المنارة كلها! اضغط 💎 لترى شعاعها.", Mood.Think)
             }, color = Color.Transparent) { HelperLine(book.helper.name, line) { mood, m -> RobotHelper(mood, m) } }
@@ -116,7 +119,7 @@ private fun Lighthouse(n: Int, total: Int, say: () -> Unit) {
             }
         }
         if (n == total) Text("✨ شعاع المنارة يرشد السفن", color = Teal, fontWeight = FontWeight.Bold)
-        OutlinedButton(onClick = say, Modifier.heightIn(min = 48.dp)) { Text("💎 المنارة") }
+        MotionOutlinedButton(onClick = say, Modifier.heightIn(min = 48.dp)) { Text("💎 المنارة") }
     }
 }
 
@@ -149,9 +152,9 @@ private fun StationCard(st: Station, book: QuestBook, profile: Profile, next: Qu
                         }
                         if (done) Stars(stars)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Button(onClick = { vm.startQuest(ISLAND, q.id) }, Modifier.heightIn(min = 48.dp).weight(1f),
+                            MotionButton(onClick = { vm.startQuest(ISLAND, q.id) }, Modifier.heightIn(min = 48.dp).weight(1f),
                                 colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Ink)) { Text(if (done) "↻ العب مجدداً" else "ابدأ ▶") }
-                            if (done) OutlinedButton(onClick = { vm.startTopic(q.topic) }, Modifier.heightIn(min = 48.dp).weight(1f)) { Text("🔁 راجع") }
+                            if (done) MotionOutlinedButton(onClick = { vm.startTopic(q.topic) }, Modifier.heightIn(min = 48.dp).weight(1f)) { Text("🔁 راجع") }
                         }
                     }
                 }
@@ -173,7 +176,7 @@ fun StickerBook(stickers: List<Sticker>, owned: List<String>, title: String) {
         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             stickers.forEach { s ->
                 val have = s.id in owned
-                Surface(onClick = { if (have) open = if (open == s.id) null else s.id }, enabled = have, shape = RoundedCornerShape(14.dp),
+                PressSurface(onClick = { if (have) open = if (open == s.id) null else s.id }, enabled = have, shape = RoundedCornerShape(14.dp),
                     color = if (have) Color.White else Color(0xFFEDE6DA), border = BorderStroke(if (open == s.id) 3.dp else 1.dp, if (open == s.id) Gold else Sand),
                     modifier = Modifier.width(96.dp).heightIn(min = 88.dp).semantics { contentDescription = if (have) "ملصق ${s.name}" else "ملصق لم تجمعه بعد" }) {
                     Column(Modifier.padding(6.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
@@ -183,7 +186,10 @@ fun StickerBook(stickers: List<Sticker>, owned: List<String>, title: String) {
                 }
             }
         }
-        stickers.firstOrNull { it.id == open && it.id in owned }?.let { StickerCard(it) } ?: Text("اضغط على ملصق لتقرأ معلومته.", style = MaterialTheme.typography.bodySmall)
+        GamePanelSwap(stickers.firstOrNull { it.id == open && it.id in owned }) { sticker ->
+            if (sticker == null) Text("اضغط على ملصق لتقرأ معلومته.", style = MaterialTheme.typography.bodySmall)
+            else StickerCard(sticker)
+        }
     }
 }
 

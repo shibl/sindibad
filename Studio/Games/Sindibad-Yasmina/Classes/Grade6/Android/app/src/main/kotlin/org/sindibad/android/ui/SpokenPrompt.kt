@@ -2,7 +2,6 @@ package org.sindibad.android.ui
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.text.style.TextDirection
@@ -19,8 +18,10 @@ internal fun SpokenPrompt(text: String, sound: Boolean) {
     val voice = rememberEnglishVoice(sound)
     var showText by rememberSaveable(text) { mutableStateOf(false) }
     if (voice.ready) {
-        TextButton(onClick = { voice.say(text) }) { Text("استمع") }
-        TextButton(onClick = { showText = !showText }) { Text("النصّ") }
+        MotionTextButton(onClick = { voice.say(text) }) { Text("استمع") }
+        MotionTextButton(onClick = { showText = !showText }) { Text("النصّ") }
     }
-    if (!voice.ready || showText) Text(text, style = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Ltr))
+    GamePanel(!voice.ready || showText) {
+        Text(text, style = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Ltr))
+    }
 }

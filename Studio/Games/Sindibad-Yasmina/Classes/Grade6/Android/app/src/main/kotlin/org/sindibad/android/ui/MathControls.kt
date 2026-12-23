@@ -34,7 +34,7 @@ fun MathControl(session: LessonSession, topic: Topic, vm: GameViewModel) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             LessonSession.coins.forEach { coin ->
                 val count = session.payment.count { it == coin }
-                if (count > 0) OutlinedButton({ vm.pay(coin, false) }, enabled = enabled,
+                if (count > 0) MotionOutlinedButton({ vm.pay(coin, false) }, enabled = enabled,
                     modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = "أعِد قطعة $coin، لديك $count" }) {
                     Text("$coin × $count")
                 }
@@ -43,13 +43,13 @@ fun MathControl(session: LessonSession, topic: Topic, vm: GameViewModel) {
         Text("اضغط على النقود لتضعها على الطاولة، واضغط على قطعة فوق الطاولة لتعيدها.")
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             LessonSession.coins.forEach { coin ->
-                Button({ vm.pay(coin, true) }, enabled = enabled && session.payment.sum() + coin <= 1000 && session.payment.size < 200,
+                MotionButton({ vm.pay(coin, true) }, enabled = enabled && session.payment.sum() + coin <= 1000 && session.payment.size < 200,
                     modifier = Modifier.heightIn(min = 52.dp).semantics { contentDescription = "أضِف $coin درهم" }) { Text("$coin") }
             }
         }
         Row {
-            TextButton(vm::clearPayment, enabled = enabled) { Text("أفرغ الطاولة") }
-            Button(vm::submit, enabled = enabled && session.payment.isNotEmpty()) { Text("ادفع") }
+            MotionTextButton(vm::clearPayment, enabled = enabled) { Text("أفرغ الطاولة") }
+            MotionButton(vm::submit, enabled = enabled && session.payment.isNotEmpty()) { Text("ادفع") }
         }
         return
     }
@@ -100,12 +100,12 @@ fun MathControl(session: LessonSession, topic: Topic, vm: GameViewModel) {
                 else -> "مستوى الماء في الدلو"
             }; stateDescription = accessibleValue })
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-            OutlinedButton({ vm.selectNumber(selected - 1) }, enabled = enabled && selected > 0,
+            MotionOutlinedButton({ vm.selectNumber(selected - 1) }, enabled = enabled && selected > 0,
                 modifier = Modifier.sizeIn(minWidth = 52.dp, minHeight = 48.dp).semantics { contentDescription = "أنقِص جزءاً" }) { Text("−") }
-            Button(vm::submit, enabled = enabled && (topic.kind != ActivityKind.Fill || selected > 0)) {
+            MotionButton(vm::submit, enabled = enabled && (topic.kind != ActivityKind.Fill || selected > 0)) {
                 Text(if (topic.kind == ActivityKind.Fill) "اسكب" else "أبحر")
             }
-            OutlinedButton({ vm.selectNumber(selected + 1) }, enabled = enabled && selected < number.ticks,
+            MotionOutlinedButton({ vm.selectNumber(selected + 1) }, enabled = enabled && selected < number.ticks,
                 modifier = Modifier.sizeIn(minWidth = 52.dp, minHeight = 48.dp).semantics { contentDescription = "أضِف جزءاً" }) { Text("+") }
         }
     }

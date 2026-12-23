@@ -13,10 +13,10 @@ registerTopic({
     region: 'treasure',
     order: 1,
     icon: '💎',
-    title: 'قفل الكنز',
+    title: 'تحدّي الكنز',
     blurb: 'مراجعة من كل الجزر',
     render: quiz({
-        questions, count: 10,
-        intro: 'قفل الصندوق له عشرة أرقام سرية، وكل رقم سؤال من جزيرة زرتها. تذكّر جيداً!',
+        questions, count: 10, firstTryTarget: 5,
+        intro: 'أجب عن 5 من الأسئلة الـ10 على الأقل من المحاولة الأولى لتكسب جوهرة الحكمة.',
     }),
 });

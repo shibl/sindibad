@@ -2,6 +2,10 @@
 
 package org.sindibad.android.ui.art
 
+import org.sindibad.android.ui.MotionOutlinedButton
+import org.sindibad.android.ui.MotionTextButton
+import org.sindibad.android.ui.MotionButton
+import org.sindibad.android.ui.PressSurface
 import android.graphics.Bitmap
 import androidx.core.graphics.createBitmap
 import android.graphics.DashPathEffect
@@ -167,11 +171,11 @@ fun EaselScreen(profile: Profile, vm: GameViewModel) {
             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Easel.COLORS.forEachIndexed { i, (c, name) ->
                     val on = !erase && color == i
-                    Surface(onClick = { color = i; erase = false }, shape = CircleShape, color = Color(c),
+                    PressSurface(onClick = { color = i; erase = false }, shape = CircleShape, color = Color(c),
                         border = BorderStroke(if (on) 4.dp else 2.dp, if (on) Gold else Ink),
                         modifier = Modifier.size(48.dp).semantics { contentDescription = "فرشاة $name"; selected = on }) {}
                 }
-                Surface(onClick = { erase = true }, shape = CircleShape, color = Color(Easel.PAPER),
+                PressSurface(onClick = { erase = true }, shape = CircleShape, color = Color(Easel.PAPER),
                     border = BorderStroke(if (erase) 4.dp else 2.dp, if (erase) Gold else Ink),
                     modifier = Modifier.size(48.dp).semantics { contentDescription = "ممحاة"; selected = erase }) {
                     Box(contentAlignment = Alignment.Center) { Text("🧽", fontSize = 22.sp) }
@@ -188,14 +192,14 @@ fun EaselScreen(profile: Profile, vm: GameViewModel) {
                 MODES.forEachIndexed { i, (_, icon, name) -> Choice("$icon $name", modeIndex == i, Modifier.weight(1f)) { modeIndex = i } }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                OutlinedButton(onClick = { strokes = strokes.dropLast(1) }, Modifier.weight(1f).heightIn(min = 48.dp), enabled = strokes.isNotEmpty()) { Text("↩️ تراجع") }
-                OutlinedButton(onClick = {
+                MotionOutlinedButton(onClick = { strokes = strokes.dropLast(1) }, Modifier.weight(1f).heightIn(min = 48.dp), enabled = strokes.isNotEmpty()) { Text("↩️ تراجع") }
+                MotionOutlinedButton(onClick = {
                     strokes = emptyList(); id = UUID.randomUUID().toString(); savedAs = null
                     line = Line("لوحة جميلة! 🎨 كل فنّان يبدأ بخطّ ودائرة.", Mood.Happy)
                 }, Modifier.weight(1f).heightIn(min = 48.dp), enabled = strokes.isNotEmpty()) { Text("📄 ورقة جديدة") }
             }
-            Button(onClick = {
-                if (roomFull) { line = Line("في «لوحاتي» ${Easel.MAX_WORKS} لوحة، وهذا أكثر ما يتّسع له. احذف لوحة من رواق اللوحات لتحفظ هذه. 🖼️", Mood.Think); return@Button }
+            MotionButton(onClick = {
+                if (roomFull) { line = Line("في «لوحاتي» ${Easel.MAX_WORKS} لوحة، وهذا أكثر ما يتّسع له. احذف لوحة من رواق اللوحات لتحفظ هذه. 🖼️", Mood.Think); return@MotionButton }
                 vm.saveArtwork(id, code); savedAs = code
                 if (profile.preferences.haptics) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 line = Line("حفظنا لوحتك في «لوحاتي»! 🖼️ تجدها في رواق اللوحات.", Mood.Cheer)
@@ -203,14 +207,14 @@ fun EaselScreen(profile: Profile, vm: GameViewModel) {
                 colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Ink)) {
                 Text(if (saved) "✓ محفوظة في لوحاتي" else "💾 احفظ في لوحاتي", style = MaterialTheme.typography.titleMedium)
             }
-            TextButton(onClick = { vm.navigate(Screen.ArtGallery) }, Modifier.heightIn(min = 48.dp)) { Text("🖼️ رواق اللوحات (${profile.artworks.size + profile.gallery.size})") }
+            MotionTextButton(onClick = { vm.navigate(Screen.ArtGallery) }, Modifier.heightIn(min = 48.dp)) { Text("🖼️ رواق اللوحات (${profile.artworks.size + profile.gallery.size})") }
         }
     }
 }
 
 @Composable
 private fun Choice(label: String, on: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    Surface(onClick = onClick, modifier = modifier.heightIn(min = 48.dp).semantics { selected = on; role = Role.RadioButton },
+    PressSurface(onClick = onClick, modifier = modifier.heightIn(min = 48.dp).semantics { selected = on; role = Role.RadioButton },
         shape = RoundedCornerShape(12.dp), color = if (on) Gold.copy(alpha = .35f) else Color.White, border = BorderStroke(if (on) 3.dp else 1.dp, if (on) Ink else Sand)) {
         Box(contentAlignment = Alignment.Center) { Text(label, Modifier.padding(6.dp), textAlign = TextAlign.Center, fontWeight = if (on) FontWeight.Bold else FontWeight.Normal) }
     }

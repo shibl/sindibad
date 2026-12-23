@@ -1,0 +1,296 @@
+{
+  "port": {
+    "ar": "ميناء أرواد",
+    "en": "Arwad Harbour"
+  },
+  "stops": {
+    "arabic": {
+      "name": {
+        "ar": "جزيرة الحروف",
+        "en": "Letters Island"
+      },
+      "subject": {
+        "ar": "اللغة العربية",
+        "en": "Arabic"
+      }
+    },
+    "farm": {
+      "name": {
+        "ar": "مزرعتي السعيدة",
+        "en": "My Happy Farm"
+      },
+      "subject": {
+        "ar": "التربية الزراعية",
+        "en": "Agriculture"
+      }
+    },
+    "music": {
+      "name": {
+        "ar": "جزيرة الأنغام",
+        "en": "Melodies Island"
+      },
+      "subject": {
+        "ar": "التربية الموسيقية",
+        "en": "Music Education"
+      }
+    },
+    "math": {
+      "name": {
+        "ar": "جزيرة الأرقام",
+        "en": "Numbers Island"
+      },
+      "subject": {
+        "ar": "الرياضيات",
+        "en": "Mathematics"
+      }
+    },
+    "art": {
+      "name": {
+        "ar": "جزيرة الألوان",
+        "en": "Colours Island"
+      },
+      "subject": {
+        "ar": "التربية الفنية",
+        "en": "Art Education"
+      }
+    },
+    "science": {
+      "name": {
+        "ar": "جزيرة العلوم",
+        "en": "Science Island"
+      },
+      "subject": {
+        "ar": "العلوم",
+        "en": "Science"
+      }
+    },
+    "social": {
+      "name": {
+        "ar": "جزيرة الأطلس",
+        "en": "Atlas Island"
+      },
+      "subject": {
+        "ar": "الدراسات الاجتماعية",
+        "en": "Social Studies"
+      }
+    },
+    "english": {
+      "name": {
+        "ar": "جزيرة Hello",
+        "en": "Hello Island"
+      },
+      "subject": {
+        "ar": "اللغة الإنكليزية",
+        "en": "English"
+      }
+    },
+    "treasure": {
+      "name": {
+        "ar": "جزيرة الكنز",
+        "en": "Treasure Island"
+      },
+      "subject": {
+        "ar": "مراجعة شاملة",
+        "en": "Grand Review"
+      }
+    }
+  },
+  "stages": [
+    {
+      "icon": "🏘️",
+      "color": "#e8962a",
+      "name": {
+        "ar": "الطفل المستكشف",
+        "en": "Young explorer"
+      },
+      "from": 1,
+      "to": 3,
+      "exam": null
+    },
+    {
+      "icon": "🏝️",
+      "color": "#2f9e8f",
+      "name": {
+        "ar": "البحّار الصغير",
+        "en": "Young sailor"
+      },
+      "from": 4,
+      "to": 6,
+      "exam": null
+    },
+    {
+      "icon": "🧭",
+      "color": "#3b6fd8",
+      "name": {
+        "ar": "الربّان اليافع",
+        "en": "Young captain"
+      },
+      "from": 7,
+      "to": 9,
+      "exam": {
+        "ar": "الشهادة الإعدادية",
+        "en": "Preparatory certificate"
+      }
+    },
+    {
+      "icon": "🚢",
+      "color": "#7a4ac2",
+      "name": {
+        "ar": "قائد الأسطول",
+        "en": "Fleet commander"
+      },
+      "from": 10,
+      "to": 12,
+      "exam": {
+        "ar": "البكالوريا",
+        "en": "Baccalaureate"
+      }
+    }
+  ],
+  "voyages": [
+    {
+      "grade": 1,
+      "open": false,
+      "name": {
+        "ar": "الرحلة الأولى",
+        "en": "Voyage One"
+      },
+      "gradeName": {
+        "ar": "الصف الأول",
+        "en": "Grade 1"
+      }
+    },
+    {
+      "grade": 2,
+      "open": false,
+      "name": {
+        "ar": "الرحلة الثانية",
+        "en": "Voyage Two"
+      },
+      "gradeName": {
+        "ar": "الصف الثاني",
+        "en": "Grade 2"
+      }
+    },
+    {
+      "grade": 3,
+      "open": false,
+      "name": {
+        "ar": "الرحلة الثالثة",
+        "en": "Voyage Three"
+      },
+      "gradeName": {
+        "ar": "الصف الثالث",
+        "en": "Grade 3"
+      }
+    },
+    {
+      "grade": 4,
+      "open": false,
+      "name": {
+        "ar": "الرحلة الرابعة",
+        "en": "Voyage Four"
+      },
+      "gradeName": {
+        "ar": "الصف الرابع",
+        "en": "Grade 4"
+      }
+    },
+    {
+      "grade": 5,
+      "open": false,
+      "name": {
+        "ar": "الرحلة الخامسة",
+        "en": "Voyage Five"
+      },
+      "gradeName": {
+        "ar": "الصف الخامس",
+        "en": "Grade 5"
+      }
+    },
+    {
+      "grade": 6,
+      "open": true,
+      "name": {
+        "ar": "الرحلة السادسة",
+        "en": "Voyage Six"
+      },
+      "gradeName": {
+        "ar": "الصف السادس",
+        "en": "Grade 6"
+      }
+    },
+    {
+      "grade": 7,
+      "open": false,
+      "name": {
+        "ar": "الرحلة السابعة",
+        "en": "Voyage Seven"
+      },
+      "gradeName": {
+        "ar": "الصف السابع",
+        "en": "Grade 7"
+      }
+    },
+    {
+      "grade": 8,
+      "open": false,
+      "name": {
+        "ar": "الرحلة الثامنة",
+        "en": "Voyage Eight"
+      },
+      "gradeName": {
+        "ar": "الصف الثامن",
+        "en": "Grade 8"
+      }
+    },
+    {
+      "grade": 9,
+      "open": false,
+      "name": {
+        "ar": "الرحلة التاسعة",
+        "en": "Voyage Nine"
+      },
+      "gradeName": {
+        "ar": "الصف التاسع",
+        "en": "Grade 9"
+      }
+    },
+    {
+      "grade": 10,
+      "open": false,
+      "name": {
+        "ar": "الرحلة العاشرة",
+        "en": "Voyage Ten"
+      },
+      "gradeName": {
+        "ar": "الصف العاشر",
+        "en": "Grade 10"
+      }
+    },
+    {
+      "grade": 11,
+      "open": false,
+      "name": {
+        "ar": "الرحلة الحادية عشرة",
+        "en": "Voyage Eleven"
+      },
+      "gradeName": {
+        "ar": "الصف الحادي عشر",
+        "en": "Grade 11"
+      }
+    },
+    {
+      "grade": 12,
+      "open": false,
+      "name": {
+        "ar": "الرحلة الثانية عشرة",
+        "en": "Voyage Twelve"
+      },
+      "gradeName": {
+        "ar": "الصف الثاني عشر",
+        "en": "Grade 12"
+      }
+    }
+  ]
+}

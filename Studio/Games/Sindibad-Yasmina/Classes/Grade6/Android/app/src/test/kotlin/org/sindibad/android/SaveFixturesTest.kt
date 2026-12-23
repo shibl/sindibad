@@ -82,6 +82,15 @@ class SaveFixturesTest {
         assertEquals(store.profiles[1], once.profiles[1], "the other profile is untouched")
     }
 
+    @Test fun `volume settings survive serialization and old profiles retain full volume`() {
+        val changed = Preferences(soundVolume = .25f, musicVolume = .6f)
+        val encoded = GameRepository.json.encodeToString(changed)
+        assertEquals(changed, GameRepository.json.decodeFromString<Preferences>(encoded))
+        val older = GameRepository.json.decodeFromString<Preferences>("""{"sound":true,"music":true}""")
+        assertEquals(1f, older.soundVolume)
+        assertEquals(1f, older.musicVolume)
+    }
+
     @Test fun `corrupt or foreign saves are refused, never silently replaced`() {
         val good = fixture("0.11")
         val bad = listOf(

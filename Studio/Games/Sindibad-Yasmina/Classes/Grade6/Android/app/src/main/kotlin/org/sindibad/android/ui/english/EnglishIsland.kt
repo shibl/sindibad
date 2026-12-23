@@ -2,6 +2,9 @@
 
 package org.sindibad.android.ui.english
 
+import org.sindibad.android.ui.MotionOutlinedButton
+import org.sindibad.android.ui.MotionButton
+import org.sindibad.android.ui.PressSurface
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -76,7 +79,7 @@ internal fun EnglishIsland(profile: Profile, vm: GameViewModel) {
             }
         }
         item {
-            Surface(onClick = {
+            PressSurface(onClick = {
                 line = next?.let { Line("الدرس التالي: **${it.title}** في ${station(it.station)?.name.orEmpty()}. اضغط على اسم المكان فوقه السهم الذهبي! ✨", Mood.Think) }
                     ?: Line("أضأت لافتة HELLO كلها! 🌟", Mood.Think)
             }, color = Color.Transparent) { HelperLine(book.helper.name, line) { mood, m -> ParrotHelper(mood, m) } }
@@ -88,7 +91,7 @@ internal fun EnglishIsland(profile: Profile, vm: GameViewModel) {
             }
         }
         item {
-            Button(onClick = { vm.navigate(Screen.WordBook) }, Modifier.fillMaxWidth().heightIn(min = 52.dp),
+            MotionButton(onClick = { vm.navigate(Screen.WordBook) }, Modifier.fillMaxWidth().heightIn(min = 52.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = Paper, contentColor = Ink), shape = RoundedCornerShape(16.dp)) {
                 Text("📖 دفتر كلماتي", style = MaterialTheme.typography.titleMedium)
             }
@@ -144,7 +147,7 @@ private fun HelloSignCard(n: Int, total: Int, say: () -> Unit) {
             }
         }
         if (n == total) Text("✨ لافتة HELLO تضيء الشاطئ كله", color = Teal, fontWeight = FontWeight.Bold)
-        OutlinedButton(onClick = say, Modifier.heightIn(min = 48.dp)) { Text("⭐ اللافتة") }
+        MotionOutlinedButton(onClick = say, Modifier.heightIn(min = 48.dp)) { Text("⭐ اللافتة") }
     }
 }
 
@@ -175,9 +178,9 @@ private fun StationCard(st: Station, book: QuestBook, profile: Profile, next: Qu
                         }
                         if (done) Stars(stars)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Button(onClick = { vm.startQuest(ENGLISH, q.id) }, Modifier.heightIn(min = 48.dp).weight(1f),
+                            MotionButton(onClick = { vm.startQuest(ENGLISH, q.id) }, Modifier.heightIn(min = 48.dp).weight(1f),
                                 colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Ink)) { Text(if (done) "↻ العب مجدداً" else "ابدأ ▶") }
-                            if (done) OutlinedButton(onClick = { vm.startTopic(q.topic) }, Modifier.heightIn(min = 48.dp).weight(1f)) { Text("🔁 راجع") }
+                            if (done) MotionOutlinedButton(onClick = { vm.startTopic(q.topic) }, Modifier.heightIn(min = 48.dp).weight(1f)) { Text("🔁 راجع") }
                         }
                     }
                 }
@@ -211,8 +214,12 @@ internal fun WordBookScreen(profile: Profile, vm: GameViewModel) {
                 Tab("🃏 لعبة البطاقات", cards, pool.size >= WordBook.CARDS_MIN, Modifier.weight(1f)) { cards = true }
             }
         }
-        if (cards && pool.size >= WordBook.CARDS_MIN) item { FlashCards(pool, profile.wordCardsBest, voice, profile.preferences.sound, vm::cardStreak) }
-        else {
+        item {
+            GamePanel(cards && pool.size >= WordBook.CARDS_MIN) {
+                FlashCards(pool, profile.wordCardsBest, voice, profile.preferences.sound, vm::cardStreak)
+            }
+        }
+        if (!cards || pool.size < WordBook.CARDS_MIN) {
             if (pool.size < WordBook.CARDS_MIN) item {
                 Text("🃏 لعبة البطاقات تُفتح حين يصير في دفترك ${WordBook.CARDS_MIN} كلمات أو أكثر.", color = Paper, style = MaterialTheme.typography.bodyMedium)
             }
@@ -229,7 +236,7 @@ internal fun WordBookScreen(profile: Profile, vm: GameViewModel) {
 
 @Composable
 private fun Tab(text: String, on: Boolean, enabled: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    Surface(onClick = onClick, enabled = enabled, shape = RoundedCornerShape(14.dp), color = if (on) Gold else if (enabled) Paper else Color(0xFFEDE6DA),
+    PressSurface(onClick = onClick, enabled = enabled, shape = RoundedCornerShape(14.dp), color = if (on) Gold else if (enabled) Paper else Color(0xFFEDE6DA),
         border = BorderStroke(1.dp, Sand), modifier = modifier.heightIn(min = 48.dp).semantics { role = Role.Tab; selected = on }) {
         Box(contentAlignment = Alignment.Center) { Text(text, Modifier.padding(8.dp), color = if (enabled) Ink else Ink.copy(alpha = .45f), style = MaterialTheme.typography.titleSmall) }
     }
@@ -257,7 +264,7 @@ private fun WordGroupCard(g: WordGroup, profile: Profile, voice: EnglishVoice, v
             }
             repeat((3 - g.words.size % 3) % 3) { Spacer(Modifier.weight(1f)) }
         }
-        g.words.firstOrNull { it.en == open }?.let { w ->
+        GamePanelValue(g.words.firstOrNull { it.en == open }) { w ->
             val quest = g.quest ?: WordBook.find(QuestBooks.get(ENGLISH), w.en)?.first
             VocabCard(w, saved = profile.hasWord(w.en), voice = voice, onToggle = {
                 // The old saved words (with no picture or quest) keep what they had when taken out and put back.

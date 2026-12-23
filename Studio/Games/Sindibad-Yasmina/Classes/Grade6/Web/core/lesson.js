@@ -265,6 +265,10 @@ const LINES = [
 ];
 function showResult(topic, result, hero) {
     const stars = starsFor(result);
+    const treasure = topic.id === 'review-treasure';
+    const line = treasure ? (stars
+        ? 'كسبت جوهرة الحكمة! عُد إلى الجزيرة واضغط على الصندوق.'
+        : 'اقتربت من الكنز! راجع التلميحات ثم جرّب مرّة أخرى.') : LINES[stars];
     progress(1, 1);
     const el = $('result');
     const confetti = stars >= 2 ? Array.from({ length: 36 }, (_, i) => `<i style="--x:${(i * 37) % 100}%;--d:${(i % 7) * 0.12}s;--c:${['#f2c14e', '#d0507e', '#1f9aa0', '#2f8a5f', '#fff'][i % 5]};--r:${(i * 53) % 360}deg"></i>`).join('') : '';
@@ -283,11 +287,11 @@ function showResult(topic, result, hero) {
         ${result.streak >= 2 ? chip('🔥', result.streak, 'أفضل سلسلة', 1.45) : ''}
         ${lastPearls ? chip('🦪', lastPearls, 'لؤلؤة للسوق', 1.6) : ''}
       </div>
-      <p class="result__line">${LINES[stars]}</p>
+      <p class="result__line">${line}</p>
       ${goalHit ? `<p class="result__goal">🎯 أنجزت هدف اليوم: ${num(DAILY_GOAL)} دروس!<br><small>مكافأة ${num(GOAL_BONUS)} لآلئ 🦪 — 🔥 ${num(streak())} ${streak() > 1 ? 'أيام متتالية' : 'يوم'}</small></p>` : ''}
       <div class="actions">
         <button class="btn btn--ghost" data-result="again">مرة أخرى</button>
-        <button class="btn btn--gold" data-result="map">إلى الخريطة</button>
+        <button class="btn btn--gold" data-result="map">${treasure ? "العودة إلى الجزيرة" : "إلى الخريطة"}</button>
       </div>
     </div>`;
     // Count the numbers up once the stars have landed.
@@ -302,7 +306,7 @@ function showResult(topic, result, hero) {
         setTimeout(() => shake(el.querySelector('.result__card'), 0.4), 780 + i * 280);
     el.hidden = false;
     el.classList.toggle('is-great', stars >= 2);
-    say(LINES[stars], stars >= 2 ? 'cheer' : 'think');
+    say(line, stars >= 2 ? 'cheer' : 'think');
     if (stars >= 1)
         sfx.win();
     else

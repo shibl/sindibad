@@ -71,6 +71,11 @@ const part = (name: string) => !ONLY || ONLY.includes(name);
 let failures = 0;
 const check = (ok: unknown, msg: string) => { console.log(`${ok ? '✓' : '✗'} ${msg}`); if (!ok) failures += 1; };
 
+async function playIsland(p: Page, id: string) {
+  await p.click(`.isle[data-region="${id}"]`);
+  await p.click('[data-island-play]');
+}
+
 async function perfectLesson(p: Page) {
   for (let step = 0; step < 800; step++) {   // the helm can take ~36 small turns a question
     if (await p.isVisible('#result:not([hidden])')) return true;
@@ -102,6 +107,43 @@ async function perfectLesson(p: Page) {
 // The test plays silently: no sound from the game's browser (--mute-audio),
 // and core/voice.ts does not read aloud in a test.
 const browser = await chromium.launch({ args: ['--mute-audio'] });
+if (part('route')) {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
+  await ctx.addInitScript(() => { window.__SINDBAD_TEST__ = true; });
+  const p = await ctx.newPage();
+  await p.goto(URL_);
+  await p.tap('#screen-title [data-go=who]');
+  await p.fill('#child-name', 'سارة');
+  await p.tap('#who-form [type=submit]');
+  await p.tap('[data-hero=yasmina]');
+  await p.tap('#select-go');
+  await p.tap('[data-st=skip]');
+  await p.tap('.voyage--open');
+  const island = p.locator('[data-route-select]');
+  await island.waitFor();
+  check((await island.textContent())!.includes('جزيرة الحروف'), 'the route starts at Letters Island');
+  check(await p.locator('[data-island-play]').count() === 0, 'browsing does not show Play until a tap');
+  const box = (await island.boundingBox())!;
+  const cdp = await ctx.newCDPSession(p);
+  const start = { x: box.x + box.width * .2, y: box.y + box.height / 2 };
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [start] });
+  for (const dx of [16, 36, 60, 90]) {
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: start.x + dx, y: start.y }] });
+  }
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await island.locator('b').filter({ hasText: 'مزرعتي السعيدة' }).waitFor();
+  check(await p.locator('[data-island-play]').count() === 0, 'swiping over an island browses without selecting');
+  check((await p.locator('[data-route-step="-1"]').textContent())!.includes('★ 0'), 'the previous island shows its score');
+  await p.tap('[data-route-step="-1"]');
+  await island.tap();
+  check(await p.isVisible('#screen-map[data-active]'), 'an island tap stays on the route');
+  await p.tap('[data-language="en"]');
+  await p.getByRole('button', { name: 'Play', exact: true }).waitFor();
+  await p.getByRole('button', { name: 'Play', exact: true }).tap();
+  await p.waitForSelector('#screen-island[data-active]');
+  check(true, 'only the localized Play button enters an island');
+  await ctx.close();
+}
 if (part('journey')) for (const [name, viewport] of [['phone', { width: 390, height: 844 }], ['tablet', { width: 1024, height: 768 }]] as const) {
   console.log(`— ${name}`);
   const ctx = await browser.newContext({ viewport });
@@ -111,7 +153,7 @@ if (part('journey')) for (const [name, viewport] of [['phone', { width: 390, hei
   p.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   p.on('pageerror', e => errors.push(e.message));
 
-  await p.goto(URL_);
+  await p.goto(`${URL_}?map=2d`);
   await p.evaluate(() => navigator.serviceWorker.ready);
   await p.click('text=ابدأ الرحلة');
   check(await p.isVisible('#screen-who'), 'start → who is playing?');
@@ -138,7 +180,7 @@ if (part('journey')) for (const [name, viewport] of [['phone', { width: 390, hei
   check(true, 'the sea map leads back up to the voyages chart');
   check(await p.locator('.isle--locked').count() === 0, 'all islands are open to a new player');
 
-  await p.click('.isle[data-region=arabic]');
+  await playIsland(p, 'arabic');
   await p.waitForSelector('#screen-island[data-active]', { timeout: 6000 });
   check(true, 'sailing to the Arabic island goes ashore');
   const pos = async () => (await p.evaluate(() => window.__island()))!;
@@ -191,7 +233,7 @@ if (part('journey')) for (const [name, viewport] of [['phone', { width: 390, hei
   await p.click('.voyage--open');
   await p.waitForSelector('#screen-map[data-active]', { timeout: 5000 });
   check(await p.locator('.isle').count() === (await import('../worlds/grade6.js')).default.regions.length + 1, 'map works offline');
-  await p.click('.isle[data-region=arabic]');
+  await playIsland(p, 'arabic');
   await p.waitForSelector('#screen-island[data-active]', { timeout: 6000 });
   check(true, 'the island works offline');
   check(errors.length === 0, `no console errors${errors.length ? `: ${errors.join(' | ')}` : ''}`);
@@ -213,7 +255,7 @@ if (part('feel')) {
   // Rings fade after 0.7 s: count them as they appear (a slow machine may
   // still be loading the map when the check runs; the page may reload once).
   await p.addInitScript(() => { window.__rings = 0; addEventListener('DOMContentLoaded', () => new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) if ((n as Element).classList?.contains('touch-ring')) window.__rings += 1; }).observe(document.body, { childList: true })); });
-  await p.goto(URL_);
+  await p.goto(`${URL_}?map=2d`);
   await p.tap('text=ابدأ الرحلة');
   await p.fill('#child-name', 'سارة');
   await p.tap('#who-form [type=submit]');
@@ -276,7 +318,7 @@ if (part('maps')) {
   const ctx = await browser.newContext({ viewport: { width: 1024, height: 768 } });
   await ctx.addInitScript(() => { window.__SINDBAD_TEST__ = true; });
   const p = await ctx.newPage();
-  await p.goto(URL_);
+  await p.goto(`${URL_}?map=2d`);
   await p.click('text=ابدأ الرحلة');
   await p.fill('#child-name', 'سارة');
   await p.click('#who-form [type=submit]');
@@ -286,7 +328,7 @@ if (part('maps')) {
   await p.click('[data-st=skip]');
   await p.click('.voyage--open');
   await p.waitForSelector('#screen-map[data-active]', { timeout: 5000 });
-  await p.click('.isle[data-region=arabic]');
+  await playIsland(p, 'arabic');
   await p.waitForSelector('#screen-island[data-active]', { timeout: 6000 });
   const maps = await p.evaluate(async () => {
     const STEP = 0.05;  // grid spacing, in tiles
@@ -347,7 +389,7 @@ if (part('kinds')) {
   const errors: string[] = [];
   p.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   p.on('pageerror', e => errors.push(e.message));
-  await p.goto(URL_);
+  await p.goto(`${URL_}?map=2d`);
   await p.click('text=ابدأ الرحلة');
   await p.fill('#child-name', 'سارة');
   await p.click('#who-form [type=submit]');
@@ -391,7 +433,7 @@ if (part('farm')) {
   const errors: string[] = [];
   p.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   p.on('pageerror', e => errors.push(e.message));
-  await p.goto(URL_);
+  await p.goto(`${URL_}?map=2d`);
   await p.evaluate(() => navigator.serviceWorker.ready);
   await p.click('text=ابدأ الرحلة');
   await p.fill('#child-name', 'سارة');
@@ -403,7 +445,7 @@ if (part('farm')) {
   await p.click('.voyage--open');
   await p.waitForSelector('#screen-map[data-active]', { timeout: 5000 });
   check(await p.locator('.isle[data-region=farm]:not(.isle--locked)').count() === 1, 'the farm island is open from the start');
-  await p.click('.isle[data-region=farm]');
+  await playIsland(p, 'farm');
   await p.waitForSelector('#screen-farm[data-active]', { timeout: 20000 });
   check(await p.locator('#farm-stage canvas').count() === 1, 'sailing to the farm opens the 3D farm');
   await p.waitForSelector('#farm-modal [data-helper]', { timeout: 10000 });
@@ -464,7 +506,7 @@ if (part('farm')) {
   await p.click('#screen-title [data-go]');
   await p.click('.voyage--open');
   await p.waitForSelector('#screen-map[data-active]', { timeout: 5000 });
-  await p.click('.isle[data-region=farm]');
+  await playIsland(p, 'farm');
   await p.waitForSelector('#screen-farm[data-active]', { timeout: 20000 });
   check(await p.locator('#farm-stage canvas').count() === 1 && !(await p.isVisible('#farm-modal [data-helper]')), 'the farm works offline, with its helper');
   check(errors.length === 0, `no console errors${errors.length ? `: ${errors.join(' | ')}` : ''}`);
@@ -503,7 +545,7 @@ if (part('music')) {
   const errors: string[] = [];
   p.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   p.on('pageerror', e => errors.push(e.message));
-  await p.goto(URL_);
+  await p.goto(`${URL_}?map=2d`);
   await p.evaluate(() => navigator.serviceWorker.ready);
   await p.click('text=ابدأ الرحلة');
   await p.fill('#child-name', 'سارة');
@@ -515,7 +557,7 @@ if (part('music')) {
   await p.click('.voyage--open');
   await p.waitForSelector('#screen-map[data-active]', { timeout: 5000 });
   check(await p.locator('.isle[data-region=music]:not(.isle--locked)').count() === 1, 'the music island is open from the start');
-  await p.click('.isle[data-region=music]');
+  await playIsland(p, 'music');
   await p.waitForSelector('#screen-tunes[data-active]', { timeout: 20000 });
   check(await p.locator('#tunes-stage canvas').count() === 1, 'sailing there opens the 3D music island');
   await p.waitForTimeout(800);
@@ -577,7 +619,7 @@ if (part('music')) {
   await p.click('#screen-title [data-go]');
   await p.click('.voyage--open');
   await p.waitForSelector('#screen-map[data-active]', { timeout: 5000 });
-  await p.click('.isle[data-region=music]');
+  await playIsland(p, 'music');
   await p.waitForSelector('#screen-tunes[data-active]', { timeout: 20000 });
   check(await p.locator('#tunes-stage canvas').count() === 1 && (await p.textContent('#tunes-notes')) === '2', 'the music island works offline, with its golden notes');
   check(errors.length === 0, `no console errors${errors.length ? `: ${errors.join(' | ')}` : ''}`);
@@ -617,7 +659,7 @@ if (part('science')) {
   const errors: string[] = [];
   p.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   p.on('pageerror', e => errors.push(e.message));
-  await p.goto(URL_);
+  await p.goto(`${URL_}?map=2d`);
   await p.evaluate(() => navigator.serviceWorker.ready);
   await p.click('text=ابدأ الرحلة');
   await p.fill('#child-name', 'سارة');
@@ -628,7 +670,7 @@ if (part('science')) {
   await p.click('[data-st=skip]');
   await p.click('.voyage--open');
   await p.waitForSelector('#screen-map[data-active]', { timeout: 5000 });
-  await p.click('.isle[data-region=science]');
+  await playIsland(p, 'science');
   await p.waitForSelector('#screen-lab[data-active]', { timeout: 20000 });
   check(await p.locator('#lab-stage canvas').count() === 1, 'sailing directly from the port opens the 3D science island');
   await p.waitForTimeout(800);
@@ -700,7 +742,7 @@ if (part('science')) {
   await p.click('#screen-title [data-go]');
   await p.click('.voyage--open');
   await p.waitForSelector('#screen-map[data-active]', { timeout: 5000 });
-  await p.click('.isle[data-region=science]');
+  await playIsland(p, 'science');
   await p.waitForSelector('#screen-lab[data-active]', { timeout: 20000 });
   check(await p.locator('#lab-stage canvas').count() === 1 && (await p.textContent('#lab-gems')) === '3', 'the science island works offline, with its crystals');
   check(errors.length === 0, `no console errors${errors.length ? `: ${errors.join(' | ')}` : ''}`);
@@ -743,7 +785,7 @@ if (part('atlas')) {
   const errors: string[] = [];
   p.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   p.on('pageerror', e => errors.push(e.message));
-  await p.goto(URL_);
+  await p.goto(`${URL_}?map=2d`);
   await p.evaluate(() => navigator.serviceWorker.ready);
   await p.click('text=ابدأ الرحلة');
   await p.fill('#child-name', 'سارة');
@@ -754,7 +796,7 @@ if (part('atlas')) {
   await p.click('[data-st=skip]');
   await p.click('.voyage--open');
   await p.waitForSelector('#screen-map[data-active]', { timeout: 5000 });
-  await p.click('.isle[data-region=social]');
+  await playIsland(p, 'social');
   await p.waitForSelector('#screen-atlas[data-active]', { timeout: 20000 });
   check(await p.locator('#atlas-stage canvas').count() === 1, 'sailing directly from the port opens the 3D atlas island');
   await p.waitForTimeout(800);
@@ -835,7 +877,7 @@ if (part('atlas')) {
   await p.click('#screen-title [data-go]');
   await p.click('.voyage--open');
   await p.waitForSelector('#screen-map[data-active]', { timeout: 5000 });
-  await p.click('.isle[data-region=social]');
+  await playIsland(p, 'social');
   await p.waitForSelector('#screen-atlas[data-active]', { timeout: 20000 });
   check(await p.locator('#atlas-stage canvas').count() === 1 && (await p.textContent('#atlas-gems')) === '2', 'the atlas island works offline, with its compass');
   await p.click('#atlas-globe-btn');
@@ -897,7 +939,7 @@ async function artIsland(half: 1 | 2) {
   const errors: string[] = [];
   p.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   p.on('pageerror', e => errors.push(e.message));
-  await p.goto(URL_);
+  await p.goto(`${URL_}?map=2d`);
   await p.evaluate(() => navigator.serviceWorker.ready);
   await p.click('text=ابدأ الرحلة');
   await p.fill('#child-name', 'سارة');
@@ -909,7 +951,7 @@ async function artIsland(half: 1 | 2) {
   await p.click('.voyage--open');
   await p.waitForSelector('#screen-map[data-active]', { timeout: 5000 });
   check(await p.locator('.isle[data-region=art]:not(.isle--locked)').count() === 1, 'the art island is open from the start');
-  await p.click('.isle[data-region=art]');
+  await playIsland(p, 'art');
   await p.waitForSelector('#screen-studio[data-active]', { timeout: 20000 });
   check(await p.locator('#studio-stage canvas').count() === 1, 'sailing there opens the 3D art island');
   await p.waitForTimeout(800);
@@ -997,7 +1039,7 @@ async function artIsland(half: 1 | 2) {
     await p.click('#screen-title [data-go]');
     await p.click('.voyage--open');
     await p.waitForSelector('#screen-map[data-active]', { timeout: 5000 });
-    await p.click('.isle[data-region=art]');
+    await playIsland(p, 'art');
     await p.waitForSelector('#screen-studio[data-active]', { timeout: 20000 });
     check(await p.locator('#studio-stage canvas').count() === 1 && (await p.textContent('#studio-gems')) === String(first + mine.length), 'the art island works offline, with its gallery');
   }
@@ -1035,7 +1077,7 @@ async function englishIsland(half: 1 | 2) {
   const errors: string[] = [];
   p.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   p.on('pageerror', e => errors.push(e.message));
-  await p.goto(URL_);
+  await p.goto(`${URL_}?map=2d`);
   await p.evaluate(() => navigator.serviceWorker.ready);
   await p.click('text=ابدأ الرحلة');
   await p.fill('#child-name', 'سارة');
@@ -1046,7 +1088,7 @@ async function englishIsland(half: 1 | 2) {
   await p.click('[data-st=skip]');
   await p.click('.voyage--open');
   await p.waitForSelector('#screen-map[data-active]', { timeout: 5000 });
-  await p.click('.isle[data-region=english]');
+  await playIsland(p, 'english');
   await p.waitForSelector('#screen-english[data-active]', { timeout: 20000 });
   check(await p.locator('#english-stage canvas').count() === 1, 'sailing directly from the port opens the 3D English island');
   await p.waitForTimeout(800);
@@ -1155,12 +1197,12 @@ if (part('sea')) {
   await p.click('#map-view');
   await p.waitForSelector('#map .sea-canvas', { timeout: 5000 });
   check(await p.locator('#map .isle__art').count() === 0, '…and back to the 3D sea');
-  await p.click('.isle[data-region=treasure]');
+  await playIsland(p, 'treasure');
   await p.waitForSelector('#screen-island[data-active]', { timeout: 10000 });
   await p.click('#island-leave');
   await p.waitForSelector('#map .sea-canvas', { timeout: 10000 });
   check((await sea())!.at === 'treasure', 'a new player can visit Treasure and leave without completing it');
-  await p.click('.isle[data-region=arabic]');
+  await playIsland(p, 'arabic');
   await p.waitForSelector('#screen-island[data-active]', { timeout: 10000 });
   check(true, 'tapping an island sails there and goes ashore');
   await p.click('#island-leave');
@@ -1183,13 +1225,13 @@ if (part('sea')) {
   await toMap();
   check((await sea())?.fog.length === 0, 'the 3D sea works offline and remembers the open islands');
   await ctx.setOffline(false);
-  await p.goto(URL_);
+  await p.goto(`${URL_}?map=2d`);
   await p.waitForTimeout(600);
   await p.click('#screen-title [data-go]');
   await p.click('.voyage--open');
   await p.waitForSelector('#screen-map[data-active]', { timeout: 5000 });
   await p.waitForTimeout(1200);
-  check(await p.locator('#map .sea-canvas').count() === 0 && await p.isHidden('#map-view'), 'the live game keeps the flat map (no 3D button)');
+  check(await p.locator('#map .sea-canvas').count() === 0, 'the live game can still open the flat overview');
   check(errors.length === 0, `no console errors${errors.length ? `: ${errors.join(' | ')}` : ''}`);
   await ctx.close();
   await gl.close();
@@ -1205,7 +1247,7 @@ if (part('updates')) {
   const p = await ctx.newPage();
   const errors: string[] = [];
   p.on('pageerror', e => errors.push(e.message));
-  await p.goto(URL_);
+  await p.goto(`${URL_}?map=2d`);
   await p.evaluate(() => navigator.serviceWorker.ready);
   await p.reload();
   await p.waitForFunction(() => !!navigator.serviceWorker.controller);
@@ -1245,7 +1287,7 @@ if (part('staging')) {
   p.on('pageerror', e => errors.push(e.message));
   const stored = () => p.evaluate(async () => ({ keys: Object.keys(localStorage), caches: await caches.keys() }));
 
-  await p.goto(`${URL_}staging/`);
+  await p.goto(`${URL_}staging/?map=2d`);
   await p.evaluate(() => navigator.serviceWorker.ready);
   check(await p.evaluate(() => document.documentElement.dataset.env) === 'staging', 'staging wears its ribbon');
   await p.click('text=ابدأ الرحلة');
@@ -1262,7 +1304,7 @@ if (part('staging')) {
   await p.waitForSelector('#screen-map[data-active]', { timeout: 5000 });
   check(await p.locator('.isle').count() > 4 && await p.locator('.isle--locked').count() === 0, 'on staging every island is open');
 
-  await p.goto(URL_);
+  await p.goto(`${URL_}?map=2d`);
   await p.evaluate(() => navigator.serviceWorker.ready);
   check(await p.evaluate(() => !document.documentElement.dataset.env), 'the live game has no ribbon');
   await p.click('text=ابدأ الرحلة');

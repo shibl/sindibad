@@ -5,7 +5,6 @@
 // map, the ship, save data and progress. Subject content never lives here —
 // it lives in plugins/ and talks to the core through the plugin interface,
 // so adding a topic never requires editing this file.
-import { wipe } from './core/fx.js';
 import { openSettings, applySettings } from './core/settings.js';
 import { startAmbience, stopAmbience } from './core/ambience.js';
 import { defsSVG, shipSVG, palmSVG, gullSVG, cloudSVG, skylineSVG, shoreSVG, heroSVG, hudhudSVG, isHero } from './art/art.js';
@@ -24,7 +23,7 @@ import arabicIsland from './worlds/grade6/arabic.js';
 import mathIsland from './worlds/grade6/math.js';
 import treasureIsland from './worlds/grade6/treasure.js';
 import { initLesson, startLesson, streak } from './core/lesson.js';
-import { sfx } from './core/sound.js';
+import { enableAudioOnInput, sfx } from './core/sound.js';
 import world from './worlds/grade6.js';
 import { num } from './core/format.js';
 import { STAGING, storeKey } from './core/env.js';
@@ -82,9 +81,12 @@ function paintShip(el, crew) {
 // ---------- Screens ----------
 // Show one screen by name ("title", "select", "chapters", "map", "activity" …); hides the rest.
 let place = 'title'; // which music theme is playing
-export function showScreen(name, detail) {
+export function showScreen(name, detail, direction = 'forward') {
     document.querySelectorAll('.screen').forEach(el => {
-        el.toggleAttribute('data-active', el.id === `screen-${name}`);
+        const active = el.id === `screen-${name}`;
+        if (active)
+            el.setAttribute('data-arrival', direction);
+        el.toggleAttribute('data-active', active);
     });
     document.body.dataset.screen = name;
     track('screen', { screen: name });
@@ -102,7 +104,7 @@ export function showScreen(name, detail) {
             chapters: CHAPTERS,
             // Only voyage 6 is open: its world is worlds/grade6.js.
             progress: () => ({ ...totalStars(), badges: world.regions.filter(r => badgeState(r.id)).length, badgeMax: world.regions.length }),
-            open: () => wipe(() => showScreen('map')),
+            open: () => showScreen('map'),
         });
     }
     if (name === 'map') {
@@ -122,7 +124,10 @@ function wireNavigation() {
         const target = e.target.closest('[data-go]');
         if (target) {
             sfx.tap();
-            showScreen(target.dataset.go);
+            const next = target.dataset.go;
+            const back = next === 'title' || target.classList.contains('map-voyages') ||
+                (next === 'map' && document.body.dataset.screen === 'journey');
+            showScreen(next, undefined, back ? 'back' : 'forward');
         }
     });
     document.getElementById('pearl-btn').addEventListener('click', () => openShop({
@@ -215,8 +220,7 @@ function registerServiceWorker() {
         document.body.classList.add('lite');
 }
 // Browsers only allow sound after the first tap: start the music then.
-window.addEventListener('pointerdown', () => playMusic(place), { once: true });
-window.addEventListener('keydown', () => playMusic(place), { once: true });
+enableAudioOnInput(() => playMusic(place));
 // Pause every animation while the app is in the background (saves battery
 // on low-end phones).
 document.addEventListener('visibilitychange', () => {
@@ -258,8 +262,8 @@ let lessonFrom = null;
 function load3D(kind) {
     return (loaded3D[kind] ||= import(ISLANDS_3D[kind].file).then((m) => {
         m.init({
-            leave: after => wipe(() => showScreen('map', after)),
-            startLesson: id => { lessonFrom = kind; wipe(() => startLesson(id)); },
+            leave: after => showScreen('map', after, 'back'),
+            startLesson: id => { lessonFrom = kind; startLesson(id); },
         });
         return m;
     }).catch(err => { delete loaded3D[kind]; throw err; }));
@@ -267,14 +271,14 @@ function load3D(kind) {
 function enter3D(kind, region) {
     const { region: music, name } = ISLANDS_3D[kind];
     const first = !loaded3D[kind], started = performance.now();
-    load3D(kind).then(m => wipe(() => {
+    load3D(kind).then(m => {
         track('island_enter', { island: kind, load_ms: first ? Math.round(performance.now() - started) : null });
         showScreen(kind);
         m.enter(region);
         place = music;
         playMusic(music);
         sampleFps(kind);
-    }))
+    })
         .catch(err => console.error(`${name} failed to load`, err));
 }
 initMap(document.getElementById('map'), world, {
@@ -287,27 +291,32 @@ initMap(document.getElementById('map'), world, {
             return;
         }
         track('island_enter', { island: id });
-        wipe(() => { showScreen('island'); enterIsland(ISLANDS[id], region); place = id; playMusic(id); });
+        showScreen('island');
+        enterIsland(ISLANDS[id], region);
+        place = id;
+        playMusic(id);
     },
 });
 // The 3D sea map (staging) loads while the child is still on the title
 // screen, so the map is ready when they get there.
 setTimeout(() => preloadMapView(), 800);
 initOverworld({
-    startLesson: (id, host) => { lessonFrom = 'island'; wipe(() => startLesson(id, { host })); },
-    leave: (after) => wipe(() => showScreen('map', after)),
+    startLesson: (id, host) => { lessonFrom = 'island'; startLesson(id, { host }); },
+    leave: (after) => showScreen('map', after, 'back'),
 });
 initLesson({
     showScreen,
     onReturn: (after) => {
         const from = lessonFrom;
         lessonFrom = null;
-        if (from === 'island')
-            wipe(() => { showScreen('island'); lessonReturned(after); });
+        if (from === 'island') {
+            showScreen('island', undefined, 'back');
+            lessonReturned(after);
+        }
         else if (from)
-            load3D(from).then(m => wipe(() => { showScreen(from); m.lessonReturned(after); }));
+            load3D(from).then(m => { showScreen(from, undefined, 'back'); m.lessonReturned(after); });
         else
-            showScreen('map', after);
+            showScreen('map', after, 'back');
     },
 });
 // The staging copy wears a ribbon, so nobody mistakes it for the live game.

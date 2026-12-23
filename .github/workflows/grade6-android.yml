@@ -10,6 +10,8 @@ on:
       - 'Studio/Games/Sindibad-Yasmina/Classes/Grade6/Web/worlds/grade6/**'
       - 'Studio/Games/Sindibad-Yasmina/Classes/Grade6/Web/core/**'
       - 'Studio/Games/Sindibad-Yasmina/Classes/Grade6/Web/plugins/**'
+      - 'Studio/Games/Sindibad-Yasmina/Classes/Grade6/Web/service-worker.js'
+      - 'Studio/Games/Sindibad-Yasmina/Classes/Grade6/docs/**'
   workflow_dispatch:
 
 permissions:
@@ -43,11 +45,13 @@ jobs:
           node tools/import-places.mjs
           node tools/import-math.ts
           node tools/import-review.ts
+          node tools/import-opening.mjs
+          node tools/import-walk.mjs
       - name: Imported content is current
         run: |
           git status --short -- .
-          git diff --exit-code -- app/src/main/resources/islands app/src/main/kotlin/org/sindibad/android/content app/src/test/resources
-          test -z "$(git status --porcelain -- app/src/main/resources/islands app/src/test/resources)"
+          git diff --exit-code -- app/src/main/resources app/src/main/kotlin/org/sindibad/android/content app/src/test/resources
+          test -z "$(git status --porcelain -- app/src/main/resources app/src/test/resources)"
       - name: Content parity with the web
         run: node tools/parity-report.mjs
 
@@ -65,14 +69,17 @@ jobs:
         with:
           distribution: temurin
           java-version: '25'
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
       - name: Install Android SDK
         run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;37.0.0"'
       # lint { abortOnError = true } in app/build.gradle.kts: any lint error fails this step.
       - name: JVM tests, lint, debug and release packages
-        run: ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease
+        run: ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease :webapp:testDebugUnitTest :webapp:assembleDebug
       - name: No internet permission in the packages
         run: |
-          for apk in app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/release/app-release-unsigned.apk; do
+          for apk in app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/release/app-release-unsigned.apk webapp/build/outputs/apk/debug/webapp-debug.apk; do
             "$ANDROID_HOME/build-tools/37.0.0/aapt2" dump permissions "$apk" | tee /dev/stderr | grep -q 'android.permission.INTERNET' && { echo "::error::$apk asks for INTERNET"; exit 1; } || true
           done
       - name: Package sizes
@@ -81,6 +88,11 @@ jobs:
         with:
           name: sindibad-grade6-debug
           path: Studio/Games/Sindibad-Yasmina/Classes/Grade6/Android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        with:
+          name: sindibad-grade6-web-debug
+          path: Studio/Games/Sindibad-Yasmina/Classes/Grade6/Android/webapp/build/outputs/apk/debug/webapp-debug.apk
           if-no-files-found: error
       - uses: actions/upload-artifact@v7
         with:

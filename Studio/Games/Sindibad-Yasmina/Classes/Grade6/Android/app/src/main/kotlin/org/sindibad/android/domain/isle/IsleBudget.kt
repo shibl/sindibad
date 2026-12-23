@@ -14,7 +14,7 @@ data class Quality(
     val scale: Double,
     /** At most one frame every this many milliseconds. */
     val frameMs: Long,
-    val msaa: Boolean,
+    val antialias: Boolean,
     /** Drifting mist puffs over the water (the "fog particles"). */
     val mist: Boolean,
     /** Gulls over the sea. */
@@ -29,8 +29,8 @@ data class Quality(
         fun of(lowRam: Boolean, calm: Boolean) = Quality(
             lowRam = lowRam,
             scale = if (lowRam) 0.7 else 1.0,
-            frameMs = if (lowRam) 50 else 33,
-            msaa = !lowRam,
+            frameMs = if (lowRam) 33 else 16,
+            antialias = !lowRam,
             mist = !lowRam,
             gulls = if (lowRam || calm) 0 else 3,
             idle = !calm,

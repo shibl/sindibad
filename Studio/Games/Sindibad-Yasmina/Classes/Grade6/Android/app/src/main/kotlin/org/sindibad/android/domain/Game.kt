@@ -9,7 +9,14 @@ enum class Hero(val arabic: String, val asset: String) {
 }
 
 @Serializable
-data class Preferences(val sound: Boolean = true, val haptics: Boolean = true, val calm: Boolean = false, val largeText: Boolean = false)
+enum class GameLanguage { Arabic, English }
+
+@Serializable
+data class Preferences(
+    val sound: Boolean = true, val haptics: Boolean = true, val calm: Boolean = false, val largeText: Boolean = false,
+    val music: Boolean = true,
+    val soundVolume: Float = 1f, val musicVolume: Float = 1f,
+)
 
 @Serializable
 data class TopicRecord(val stars: Int = 0, val best: Float = 0f, val plays: Int = 0, val missed: List<String> = emptyList())
@@ -44,13 +51,20 @@ data class Profile(
     val wordCardsBest: Int = 0,
     /** «مرسمي»: drawings saved on this device, oldest first (Artwork's compact strokes; the web keeps none). */
     val artworks: List<org.sindibad.android.domain.art.Artwork> = emptyList(),
+    /** Existing profiles have already sailed. Only a new player gets the opening story once. */
+    val introSeen: Boolean = true,
+    val curriculum: CurriculumProgress = CurriculumProgress(),
+    val lettersWalk: org.sindibad.android.domain.walk.WalkProgress = org.sindibad.android.domain.walk.WalkProgress(),
 ) {
     val totalStars get() = topics.values.sumOf { it.stars }
     fun starsIn(region: String) = topics.filterKeys { it.startsWith("$region-") || (region == "treasure" && it == "review-treasure") }.values.sumOf { it.stars }
 }
 
 @Serializable
-data class GameStore(val version: Int = 1, val activeId: String? = null, val profiles: List<Profile> = emptyList()) {
+data class GameStore(
+    val version: Int = 1, val activeId: String? = null, val profiles: List<Profile> = emptyList(),
+    val language: GameLanguage = GameLanguage.Arabic,
+) {
     val active get() = profiles.find { it.id == activeId }
     fun updateProfile(id: String, update: (Profile) -> Profile): GameStore {
         require(profiles.any { it.id == id }) { "Unknown profile" }
@@ -136,6 +150,9 @@ val islands = listOf(
     Island("english", "جزيرة Hello", "اللغة الإنكليزية", "english", 0xFF2F6FD0, nativeReady = true),
     Island("treasure", "جزيرة الكنز", "مراجعة شاملة", "treasure", 0xFFE0A93A, nativeReady = true),
 )
+
+// A single optional stop with two book tracks. Neither changes the core star totals or certificate gates.
+internal val sailingIslands = islands.filterNot { it.id == "farm" }
 
 /**
  * A word kept in the child's word book. Saves before 0.9.0 hold only en, ar and sentence; [pic] and [quest] (the

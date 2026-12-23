@@ -11,6 +11,7 @@ import org.sindibad.android.ui.sea.FilamentStage
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
+import kotlin.math.exp
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.sin
@@ -29,7 +30,7 @@ internal class IsleRenderer(
     private val world: IsleWorld,
     quality: Quality,
     /** The camera or the hero moved: the overlay should be placed again. */
-    private val onMoved: () -> Unit,
+    private val onMoved: (time: Double, stride: Double) -> Unit,
     /** The hero reached a place. */
     private val onArrive: (String) -> Unit,
     onError: (Throwable) -> Unit,
@@ -38,9 +39,15 @@ internal class IsleRenderer(
     private val isle = world.isle
     private val helper: FilamentAsset?
     private val mist = mutableListOf<Int>()
+    private val gulls = mutableListOf<Int>()
+    private val trees = mutableListOf<Pair<Places.Prop, Int>>()
     private var time = 0.0
+    private var strideWeight = 0.0
     private var helperYaw = 0.0
     private var lastHelper = world.helper
+    private var cameraTarget: P3? = null
+    private var cameraDistance = 0.0
+    private var overlayDirty = true
 
     init {
         try {
@@ -53,10 +60,14 @@ internal class IsleRenderer(
             for (p in isle.places) p.model?.let { place(load(it).root, p.x, p.y, p.z, yaw = p.ry) }
             for ((model, props) in Quality.props(isle, quality.lowRam).groupBy { it.model }) {
                 val roots = if (props.size == 1) listOf(load(model).root) else loadMany(model, props.size)
-                props.zip(roots).forEach { (p, root) -> place(root, p.x, p.y, p.z, yaw = p.ry) }
+                props.zip(roots).forEach { (p, root) ->
+                    place(root, p.x, p.y, p.z, yaw = p.ry)
+                    if (quality.idle && (model.endsWith("/palm") || model.endsWith("/tree"))) trees += p to root
+                }
             }
             helper = isle.helper?.let { load(it) }
             if (quality.mist) mist += loadMany("sea/cloud", MIST.size)
+            if (quality.gulls > 0) gulls += loadMany("sea/gull", quality.gulls.coerceAtMost(2))
         } catch (t: Throwable) { destroy(); throw t }
         attach()
     }
@@ -67,7 +78,7 @@ internal class IsleRenderer(
     private fun water() {
         val b = isle.isle
         val half = max(b.hx, b.hz) + 140
-        val n = 120
+        val n = 154
         val y = if (isle.ground != null) -0.45f else 0f
         val xyz = FloatArray((n + 1) * (n + 1) * 3)
         val rgb = IntArray((n + 1) * (n + 1))
@@ -80,7 +91,7 @@ internal class IsleRenderer(
             xyz[k * 3] = x.toFloat(); xyz[k * 3 + 1] = y; xyz[k * 3 + 2] = z.toFloat()
             val d = roundRect(x - b.cx, z - b.cz, b.hx - 1.5, b.hz - 1.5, 12.0)
             var c = mix(shallow, deep, smooth(0.0, 14.0, d))
-            c = mix(c, 0xFFFFFF, (1 - smooth(0.0, 1.8, abs(d))) * 0.7)
+            c = mix(c, 0xFFFFFF, (1 - smooth(.22, .88, abs(d))) * .93)
             rgb[k] = mix(c, far, smooth(40.0, 130.0, d))
         }
         mesh(xyz, rgb, grid(n))
@@ -161,23 +172,35 @@ internal class IsleRenderer(
     override fun layout(width: Int, height: Int) {
         world.resize(width.toDouble(), height.toDouble())
         world.step(0.0)
-        camera()
+        camera(force = true)
         animate()
-        onMoved()
+        overlayDirty = true
     }
 
-    private fun camera() {
-        val r = world.rig
-        val eye = r.eye()
-        lookAt(eye.x, eye.y, eye.z, r.target.x, r.target.y, r.target.z, world.fov())
+    private fun camera(force: Boolean = false): Boolean {
+        val rig = world.rig
+        if (!force && rig.target == cameraTarget && rig.dist == cameraDistance) return false
+        cameraTarget = rig.target
+        cameraDistance = rig.dist
+        val eye = rig.eye()
+        lookAt(eye.x, eye.y, eye.z, rig.target.x, rig.target.y, rig.target.z, world.fov())
+        return true
     }
 
     override fun step(dt: Double) {
         time += dt
         val reached = world.step(dt)
-        if (world.lastMoved) { camera(); onMoved() }
+        val stride = if (world.inStride) 1.0 else 0.0
+        val previous = strideWeight
+        strideWeight += (stride - strideWeight) * (1 - exp(-dt * 12))
+        if (abs(stride - strideWeight) < .004) strideWeight = stride
+        if (camera() || world.lastMoved || quality.idle || previous != strideWeight) overlayDirty = true
         if (world.lastMoved || quality.idle) animate()
         reached?.let(onArrive)
+    }
+
+    override fun presented() {
+        if (overlayDirty) { overlayDirty = false; onMoved(time, strideWeight) }
     }
 
     /** The helper hops after the hero; the mist drifts. */
@@ -189,14 +212,25 @@ internal class IsleRenderer(
             val moving = hypot(dx, dz) > 1e-3
             if (moving) helperYaw = atan2(dx, dz)
             lastHelper = p
-            val bob = if (!idle) 0.0 else kotlin.math.abs(sin(time * if (moving) 9.0 else 2.6)) * if (moving) 0.35 else 0.12
-            place(h.root, p.x, p.y + 0.4 + bob, p.z, yaw = if (moving || !idle) helperYaw else world.rig.yaw + sin(time * 1.2) * 0.25)
+            val bob = if (!idle) 0.0 else .72 + .23 * sin(time * 7.5)
+            val bank = if (idle) .13 * sin(time * 5) else 0.0
+            place(h.root, p.x, p.y + .42 + bob, p.z,
+                yaw = if (moving || !idle) helperYaw else world.rig.yaw + sin(time * 1.2) * .25, roll = bank)
+        }
+        for ((tree, root) in trees) {
+            place(root, tree.x, tree.y, tree.z, yaw = tree.ry, roll = .035 * sin(time * 1.45 + tree.x * .7 + tree.z))
         }
         val b = isle.isle
         mist.forEachIndexed { i, root ->
             val (ax, az, s) = MIST[i]
             val drift = if (idle) sin(time * 0.05 + i * 1.7) * 6 else 0.0
             place(root, b.cx + ax * (b.hx + 14) + drift, 2.5 + i % 2, b.cz + az * (b.hz + 10), s, yaw = i * 0.8)
+        }
+        gulls.forEachIndexed { i, root ->
+            val angle = time * .19 + i * 2.7
+            val x = b.cx + cos(angle) * (b.hx + 8)
+            val z = b.cz + sin(angle) * (b.hz + 8)
+            place(root, x, 8 + 1.2 * sin(angle * 3), z, yaw = atan2(-cos(angle), -sin(angle)))
         }
         dirty = true
     }

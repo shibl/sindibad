@@ -25,9 +25,19 @@ Syrian national curriculum (grades 1–12) into an RPG-style adventure.
 
 ## What's playable now
 
+The native Android app links the original Grade 6 books from the subject
+islands and offers an optional Islamic or Christian Studies track. See
+[the Android curriculum guide](Android/docs/CURRICULUM.md) for the editions,
+offline file setup and the first source-based activities.
+
+**Android web edition:** [`Android/webapp/`](./Android/webapp/README.md) packages the
+actual web game for offline Android play. It installs separately from the native
+app and keeps its own web saves. On iOS the web game installs from Safari.
+
 **Native Android:** [`Android/`](./Android/README.md) contains the Kotlin/Compose
 app for Android 9+, including Arabic, mathematics, review, guardians and
-cosmetics. Build instructions and verification are inside that folder.
+cosmetics. It runs fullscreen and plays offline background music, button cues
+and lesson sounds. Build instructions and verification are inside that folder.
 [`Shared/Art/`](./Shared/Art/README.md) contains reusable artwork for Kotlin
 and future Swift clients. Full conversion progress: [#3](https://github.com/shibl/sindibad/issues/3).
 
@@ -48,6 +58,13 @@ draft pending educator review, like the original lesson content. See
 **Twelve voyages, one per school grade** («خريطة الرحلات»), grouped by the
 brief's four age stages. Voyage 6 is open; the other eleven are locked
 until their worlds are built.
+
+**The voyage route** features one stop at a time, with a visible sailor,
+the previous stop's stars and a muted preview of the next stop. Swipe or
+use Previous and Next to browse. Tap an island and then **Play** to enter.
+The full sea overview is still available and no Grade 6 stops are locked.
+The treasure challenge explains the score needed and what to do with the
+jewel before collecting the certificate.
 
 **Grade 6** (الصف السادس): pick Sindbad or Yasmina, sail a fog-covered
 archipelago guided by Hudhud the hoopoe, and learn through short
@@ -221,7 +238,7 @@ Deployments on GitHub (`github-pages` = live, `staging`). Details: step 5 of
 
 - `Web/` — the game (a web app that also installs to the home screen).
   Everything below lives in it.
-- `Android/` — native Kotlin/Compose app; `iOS/` — reserved for Swift.
+- `Android/` — native Kotlin/Compose app; `iOS/` — the [installable Safari web app](./iOS/README.md) is available today.
 - `Shared/Art/` — reusable illustrations, interaction states, models and fonts.
 - The [studio website](../../../../Website/README.md) is a separate project under Studio.
 - `docs/` — the original brief (PDF and Markdown) and screenshots.

@@ -22,6 +22,18 @@ class SeaLayoutTest {
         }
     }
 
+    @Test fun `full window still fits each island below the floating HUD`() {
+        for ((w, h) in screens) {
+            val hud = 276.0
+            val bottom = 64.0
+            val fr = SeaLayout.fit(w, h, top = hud, bottom = bottom)
+            assertEquals(w, fr.width)
+            assertEquals(h, fr.height)
+            for (p in fr.framePoints().map(fr::project))
+                assertTrue(p.ahead && p.y >= hud && p.y <= h - bottom, "hidden by the HUD at ${w.toInt()}×${h.toInt()}: $p")
+        }
+    }
+
     @Test fun `the islands keep apart and fill the screen`() {
         for ((w, h) in screens) {
             val fr = SeaLayout.fit(w, h)
@@ -31,7 +43,11 @@ class SeaLayoutTest {
                 assertTrue(gap >= SeaLayout.RR * 1.6, "islands $i and $j overlap at ${w.toInt()}×${h.toInt()} ($gap)")
             }
             val ys = fr.framePoints().map { fr.project(it).y }
-            assertTrue(ys.max() - ys.min() >= h * 0.75, "the sea uses most of the height at ${w.toInt()}×${h.toInt()}")
+            val xs = fr.framePoints().map { fr.project(it).x }
+            // The lower camera includes more horizon on tall phones. The map should
+            // still use most of both dimensions, without crowding the islands.
+            assertTrue(ys.max() - ys.min() >= h * 0.62, "the sea uses most of the height at ${w.toInt()}×${h.toInt()}")
+            assertTrue(xs.max() - xs.min() >= w * 0.75, "the sea uses most of the width at ${w.toInt()}×${h.toInt()}")
         }
     }
 

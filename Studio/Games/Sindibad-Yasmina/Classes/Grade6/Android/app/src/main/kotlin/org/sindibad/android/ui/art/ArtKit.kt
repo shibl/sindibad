@@ -2,6 +2,8 @@
 
 package org.sindibad.android.ui.art
 
+import org.sindibad.android.ui.PressSurface
+import org.sindibad.android.ui.gameClickable
 import android.graphics.RectF
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -10,7 +12,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -115,13 +116,7 @@ class ArtKit(private val engine: MusicEngine, private val scope: CoroutineScope,
     override fun play(sound: Sound) {}
     override fun stepOpened(step: Step) {}
     override fun silence() = engine.stop()
-    override fun feedback(good: Boolean, finished: Boolean) = perform {
-        when {
-            !good -> Score(listOf(Note(0.0, Synth.piano("C3", .35, .14))), emptyList(), .4)
-            finished -> Score(listOf("C5", "E5", "G5", "C6").mapIndexed { i, n -> Note(i * .08, Synth.piano(n, .5, .11)) }, emptyList(), .8)
-            else -> Score.EMPTY
-        }
-    }
+    override fun feedback(good: Boolean, finished: Boolean) = engine.answer(good)
     /** A right part inside a game: a light tick. */
     private fun tick() = perform { Score(listOf(Note(0.0, Synth.piano("G5", .18, .06))), emptyList(), .2) }
     override fun answered(step: Step, before: StepState, after: StepState) { if (step is ArtGame && !after.done) tick() }
@@ -211,7 +206,7 @@ fun SpotPicture(p: Picture, description: String, calm: Boolean, labels: Map<Stri
             val bw = maxOf(b.width(), min); val bh = maxOf(b.height(), min)
             val x = (b.centerX() - bw / 2).coerceIn(0f, maxOf(0f, p.w.toFloat() - bw)); val y = (b.centerY() - bh / 2).coerceIn(0f, maxOf(0f, p.h.toFloat() - bh))
             Box(Modifier.align(AbsoluteAlignment.TopLeft).absoluteOffset(k * x, k * y).size(k * bw, k * bh)
-                .clickable(enabled = t.enabled, role = Role.Button) { onTap(t.id) }
+                .gameClickable(enabled = t.enabled, role = Role.Button) { onTap(t.id) }
                 .semantics { contentDescription = t.description; if (t.glow) stateDescription = "يلمع ✨" })
         }
     }
@@ -249,7 +244,7 @@ private fun Count(n: Int, of: Int) = Text("$n / $of", Modifier.fillMaxWidth(), t
 @Composable
 private fun Swatch(id: String, on: Boolean, glow: Boolean, enabled: Boolean = true, used: Boolean = false, onClick: () -> Unit) {
     val name = lib.paint(id)?.name ?: id
-    Surface(onClick = onClick, enabled = enabled, shape = RoundedCornerShape(14.dp),
+    PressSurface(onClick = onClick, enabled = enabled, shape = RoundedCornerShape(14.dp),
         border = BorderStroke(if (on || glow) 3.dp else 1.dp, when { glow -> Gold; on -> Ink; else -> Sand }),
         color = when { glow -> Gold.copy(alpha = .25f); on -> Color(0xFFFFF6C8); else -> Color.White },
         modifier = Modifier.widthIn(min = 64.dp).heightIn(min = 56.dp).graphicsLayer { alpha = if (used) .45f else 1f }.semantics {
@@ -480,7 +475,7 @@ private fun CollageGame(step: ArtCollage, state: StepState, act: QuestActions, c
         ArtGames.tray(step, state).forEach { piece ->
             val used = piece.id in state.found
             val on = pick == piece.id
-            Surface(onClick = { act.tap("p:${piece.id}") }, enabled = !used && !state.done, shape = RoundedCornerShape(12.dp),
+            PressSurface(onClick = { act.tap("p:${piece.id}") }, enabled = !used && !state.done, shape = RoundedCornerShape(12.dp),
                 border = BorderStroke(if (on) 3.dp else 1.dp, if (on) Color(0xFFE0A400) else Sand), color = if (on) Color(0xFFFFF6C8) else Color.White,
                 modifier = Modifier.width(76.dp).heightIn(min = 64.dp).graphicsLayer { alpha = if (used) .3f else 1f }.semantics {
                     contentDescription = piece.label; stateDescription = when { used -> "مُلصقة"; on -> "في يدك"; else -> "" }
@@ -560,10 +555,10 @@ private fun MirrorGame(step: ArtMirror, state: StepState, act: QuestActions) {
                                     val glow = state.reveal && !state.done && id == next
                                     Box(m.background(if (done) color(ch) else if (glow) Gold.copy(alpha = .6f) else Color.White)
                                         .then(if (!done) Modifier.border(1.5.dp, if (glow) Color(0xFFE0A400) else Color(0xFFC9A96A)) else Modifier)
-                                        .clickable(enabled = !done && !state.done, role = Role.Button) { act.tap(id) }
+                                        .gameClickable(enabled = !done && !state.done, role = Role.Button) { act.tap(id) }
                                         .semantics { contentDescription = "مربّع، الصفّ ${r + 1}، العمود ${c + 1}"; stateDescription = if (done) "ملوّن" else if (glow) "يلمع ✨" else "فارغ" })
                                 }
-                                else -> Box(m.clickable(enabled = !state.done, role = Role.Button) { act.tap(id) }
+                                else -> Box(m.gameClickable(enabled = !state.done, role = Role.Button) { act.tap(id) }
                                     .semantics { contentDescription = "مربّع، الصفّ ${r + 1}، العمود ${c + 1}" })
                             }
                         }
@@ -596,7 +591,7 @@ private fun GalleryGame(step: ArtGallery, state: StepState, act: QuestActions) {
         frames.forEachIndexed { i, f ->
             val found = f.id in plates
             val glow = state.reveal && !state.done && f.id == want
-            Column(Modifier.weight(1f).clickable(enabled = !state.done && !found, role = Role.Button) { act.tap(f.id) }
+            Column(Modifier.weight(1f).gameClickable(enabled = !state.done && !found, role = Role.Button) { act.tap(f.id) }
                 .semantics(mergeDescendants = true) { contentDescription = "اللوحة ${i + 1}" + (plates[f.id]?.let { "، $it" } ?: ""); if (glow) stateDescription = "يلمع ✨" },
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Box(Modifier.border(if (found || glow) 3.dp else 0.dp, if (found) Correct else if (glow) Gold else Color.Transparent, RoundedCornerShape(6.dp)).padding(2.dp)) {

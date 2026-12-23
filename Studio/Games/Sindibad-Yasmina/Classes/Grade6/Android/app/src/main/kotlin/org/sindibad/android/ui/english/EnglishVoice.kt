@@ -1,6 +1,8 @@
 package org.sindibad.android.ui.english
 
 import android.content.Context
+import android.os.Bundle
+import org.sindibad.android.audio.LocalEffectsVolume
 import android.speech.tts.TextToSpeech
 import android.speech.tts.Voice
 import androidx.compose.runtime.*
@@ -18,6 +20,7 @@ import org.sindibad.android.domain.english.VoicePick
 
 class EnglishVoice internal constructor() {
     private var engine: TextToSpeech? = null
+    internal var volume = 1f
     /** True once an offline English voice is set: the 🔊 buttons show, the listening games speak. */
     var ready by mutableStateOf(false)
         private set
@@ -48,7 +51,8 @@ class EnglishVoice internal constructor() {
     fun say(text: String?, queue: Boolean = false) {
         val t = text?.let(Bidi::plain)?.replace(Regex("\\s+"), " ")?.trim().orEmpty()
         if (!ready || t.isEmpty()) return
-        engine?.speak(t, if (queue) TextToSpeech.QUEUE_ADD else TextToSpeech.QUEUE_FLUSH, null, "en-${t.hashCode()}")
+        engine?.speak(t, if (queue) TextToSpeech.QUEUE_ADD else TextToSpeech.QUEUE_FLUSH,
+            Bundle().apply { putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, volume) }, "en-${t.hashCode()}")
     }
 
     fun stop() { if (ready) engine?.stop() }
@@ -66,16 +70,19 @@ class EnglishVoice internal constructor() {
 fun rememberEnglishVoice(sound: Boolean): EnglishVoice {
     val context = LocalContext.current
     val voice = remember { EnglishVoice() }
+    val level = LocalEffectsVolume.current
+    val audible = sound && level > 0f
+    SideEffect { voice.volume = level }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    DisposableEffect(lifecycle, sound) {
+    DisposableEffect(lifecycle, audible) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
-                Lifecycle.Event.ON_START -> if (sound) voice.open(context)
+                Lifecycle.Event.ON_START -> if (audible) voice.open(context)
                 Lifecycle.Event.ON_STOP -> voice.close()
                 else -> {}
             }
         }
-        if (sound && lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) voice.open(context)
+        if (audible && lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) voice.open(context)
         lifecycle.addObserver(observer)
         onDispose { lifecycle.removeObserver(observer); voice.close() }
     }

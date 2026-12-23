@@ -2,12 +2,16 @@
 
 package org.sindibad.android.ui.quest
 
+import org.sindibad.android.ui.MotionOutlinedButton
+import org.sindibad.android.ui.MotionTextButton
+import org.sindibad.android.ui.MotionButton
+import org.sindibad.android.ui.PressSurface
+import org.sindibad.android.ui.gameClickable
 import android.os.SystemClock
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -104,13 +108,7 @@ class MusicKit(private val engine: MusicEngine, private val book: QuestBook, pri
 
     override fun play(sound: Sound) = perform { Synth.sound(sound, ::glassFreq) }
     override fun silence() { engine.stop(); lights.clear() }
-    override fun feedback(good: Boolean, finished: Boolean) = perform {
-        when {
-            !good -> Score(listOf(Hit(0.0, Synth.piano("C3", .35, .14))), emptyList(), .4)
-            finished -> Score(listOf("C5", "E5", "G5").mapIndexed { i, n -> Hit(i * .09, Synth.piano(n, .5, .12)) }, emptyList(), .8)
-            else -> Score.EMPTY
-        }
-    }
+    override fun feedback(good: Boolean, finished: Boolean) = engine.answer(good)
 
     override fun stepOpened(step: Step) {
         when (step) {
@@ -266,7 +264,7 @@ class MusicKit(private val engine: MusicEngine, private val book: QuestBook, pri
 
     @Composable private fun PicturePart(id: String, name: String, glow: Set<String>, state: StepState, act: QuestActions, modifier: Modifier, content: @Composable ColumnScope.() -> Unit) {
         val on = id in glow; val found = id in state.found
-        Surface(onClick = { act.tap(id) }, shape = RoundedCornerShape(12.dp),
+        PressSurface(onClick = { act.tap(id) }, shape = RoundedCornerShape(12.dp),
             border = BorderStroke(if (on) 3.dp else 1.dp, if (on) Gold else if (found) Correct else Sand),
             color = if (on) Gold.copy(alpha = .2f) else if ("hold:$id" in lights) Teal.copy(alpha = .15f) else Color.White,
             modifier = modifier.heightIn(min = 56.dp).semantics { contentDescription = name + if (found) "، اكتُشف" else ""; if (on) stateDescription = "يلمع ✨" }) {
@@ -325,7 +323,7 @@ class MusicKit(private val engine: MusicEngine, private val book: QuestBook, pri
             is NameNote -> {
                 Ask(step.q)
                 StaffCanvas(listOf(PlacedNote(MusicTheory.staffStep(step.note), 200f, lit = step.note in lights)), description = "المدرج الكبير وعليه نوتة")
-                OutlinedButton(onClick = { note(step.note) }, Modifier.heightIn(min = 48.dp)) { Text("▶ اسمع") }
+                MotionOutlinedButton(onClick = { note(step.note) }, Modifier.heightIn(min = 48.dp)) { Text("▶ اسمع") }
                 Options(step.options, state, act = QuestActions({ v -> if (v == "0") note(step.note); act.tap(v) }, act.drum, act.undo))
             }
             is RhythmStep -> RhythmGame(step, state, act)
@@ -416,7 +414,7 @@ class MusicKit(private val engine: MusicEngine, private val book: QuestBook, pri
     @Composable private fun RhythmGame(step: RhythmStep, state: StepState, act: QuestActions) {
         Ask(step.q)
         val bpm = step.bpm ?: 92
-        OutlinedButton(onClick = { perform { Synth.rhythm(step.pattern, bpm) } }, Modifier.heightIn(min = 48.dp)) { Text("▶ اسمع الإيقاع") }
+        MotionOutlinedButton(onClick = { perform { Synth.rhythm(step.pattern, bpm) } }, Modifier.heightIn(min = 48.dp)) { Text("▶ اسمع الإيقاع") }
         val cards = listOf(step.pattern) + step.others
         val order = StepMachine.permutation(state, cards.size)
         order.forEachIndexed { pos, i ->
@@ -447,8 +445,8 @@ class MusicKit(private val engine: MusicEngine, private val book: QuestBook, pri
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = { perform { Synth.rhythm(step.pattern, step.bpm) } }, Modifier.heightIn(min = 48.dp)) { Text("▶ اسمع") }
-            if (!state.done) Button(onClick = { taps.clear(); turn = true }, Modifier.heightIn(min = 48.dp),
+            MotionOutlinedButton(onClick = { perform { Synth.rhythm(step.pattern, step.bpm) } }, Modifier.heightIn(min = 48.dp)) { Text("▶ اسمع") }
+            if (!state.done) MotionButton(onClick = { taps.clear(); turn = true }, Modifier.heightIn(min = 48.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Ink)) { Text("🥁 دوري!") }
         }
         val hit: (Long) -> Unit = hit@{ at ->
@@ -467,7 +465,7 @@ class MusicKit(private val engine: MusicEngine, private val book: QuestBook, pri
         }
         if (turn) {
             Text(if (taps.isEmpty()) "اضرب الطبلة متى شئت." else "${taps.size} / ${hits.size}", style = MaterialTheme.typography.bodyLarge)
-            if (taps.isNotEmpty()) OutlinedButton(onClick = { turn = false; act.drum(taps.toList()) }, Modifier.heightIn(min = 48.dp)) { Text("✓ انتهيت") }
+            if (taps.isNotEmpty()) MotionOutlinedButton(onClick = { turn = false; act.drum(taps.toList()) }, Modifier.heightIn(min = 48.dp)) { Text("✓ انتهيت") }
         }
     }
 
@@ -504,7 +502,7 @@ class MusicKit(private val engine: MusicEngine, private val book: QuestBook, pri
                 }
             }
         }
-        if (!state.done) TextButton(onClick = act.undo, Modifier.heightIn(min = 48.dp)) { Text("↺ امسح") }
+        if (!state.done) MotionTextButton(onClick = act.undo, Modifier.heightIn(min = 48.dp)) { Text("↺ امسح") }
     }
 
     @Composable private fun FillGame(step: Fill, state: StepState, act: QuestActions) {
@@ -542,7 +540,7 @@ class MusicKit(private val engine: MusicEngine, private val book: QuestBook, pri
     }
 
     @Composable private fun GlassButton(g: Glass, glow: Boolean, lit: Boolean, label: String, enabled: Boolean = true, onClick: () -> Unit) {
-        Surface(onClick = onClick, enabled = enabled, shape = RoundedCornerShape(12.dp), color = if (lit) Gold.copy(alpha = .3f) else Color.White,
+        PressSurface(onClick = onClick, enabled = enabled, shape = RoundedCornerShape(12.dp), color = if (lit) Gold.copy(alpha = .3f) else Color.White,
             border = BorderStroke(if (glow) 4.dp else 1.dp, if (glow) Gold else Sand),
             modifier = Modifier.width(52.dp).semantics { contentDescription = "كوب ${glassLetter(g.id)}"; if (glow) stateDescription = "يلمع ✨" }) {
             Column(Modifier.padding(4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -564,7 +562,7 @@ fun Ltr(content: @Composable () -> Unit) = CompositionLocalProvider(LocalLayoutD
 
 @Composable
 private fun IconTextButton(text: String, description: String, onClick: () -> Unit) {
-    Surface(onClick = onClick, shape = CircleShape, color = Sand, modifier = Modifier.size(48.dp).semantics { contentDescription = description }) {
+    PressSurface(onClick = onClick, shape = CircleShape, color = Sand, modifier = Modifier.size(48.dp).semantics { contentDescription = description }) {
         Box(contentAlignment = Alignment.Center) { Text(text, fontSize = 20.sp) }
     }
 }
@@ -609,7 +607,7 @@ private fun Hymn(glow: Set<String>, found: Set<String>, label: ((String) -> Stri
                         label?.invoke(id)?.let { Text(it, color = Teal, fontWeight = FontWeight.Bold) }
                     }
                 }
-                if (tap == null) row() else Surface(onClick = { tap(id) }, shape = RoundedCornerShape(10.dp),
+                if (tap == null) row() else PressSurface(onClick = { tap(id) }, shape = RoundedCornerShape(10.dp),
                     border = BorderStroke(if (on) 3.dp else 1.dp, if (on) Gold else if (id in found) Correct else Sand),
                     color = if (on) Gold.copy(alpha = .2f) else Color.White, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { row() }
             }
@@ -691,7 +689,7 @@ fun Piano(
                                 val name = MusicTheory.nameOf(w) + if (w == "C4") " الوسطى" else ""
                                 // The whole key width is the touch target (≥ 48 dp); the 1 dp gap is only drawn (#15).
                                 Box(Modifier.width(keyW).fillMaxHeight()
-                                    .clickable(enabled = enabled, onClickLabel = "اعزف") { onKey(w) }
+                                    .gameClickable(enabled = enabled, onClickLabel = "اعزف") { onKey(w) }
                                     .semantics { contentDescription = name; if (g) stateDescription = "يلمع ✨" }
                                     .padding(1.dp)
                                     .background(when { on -> Gold; g -> Color(0xFFFFF1C4); w in found -> Color(0xFFE7F4EC); else -> Color.White }, RoundedCornerShape(bottomStart = 8.dp, bottomEnd = 8.dp))
@@ -710,7 +708,7 @@ fun Piano(
                             Box(Modifier.offset(x = keyW * (i + 1) - bw / 2).width(bw).height(98.dp)
                                 .background(when { on -> Gold; mark -> Rose; g -> Color(0xFF6B5A2A); b in found -> Correct; else -> Ink }, RoundedCornerShape(bottomStart = 6.dp, bottomEnd = 6.dp))
                                 .border(if (g) 4.dp else 0.dp, if (g) Gold else Color.Transparent, RoundedCornerShape(bottomStart = 6.dp, bottomEnd = 6.dp))
-                                .clickable(enabled = enabled, onClickLabel = "اعزف") { onKey(b) }
+                                .gameClickable(enabled = enabled, onClickLabel = "اعزف") { onKey(b) }
                                 .semantics { contentDescription = "ملمس أسود بين ${MusicTheory.nameOf(w)} و${MusicTheory.nameOf(whites[i + 1])}"; if (g) stateDescription = "يلمع ✨" },
                                 contentAlignment = Alignment.BottomCenter) {
                                 keyLabel?.invoke(b)?.let { Text(it, Modifier.padding(bottom = 4.dp), color = Color.White, fontSize = 10.sp, maxLines = 1) }
@@ -721,7 +719,7 @@ fun Piano(
                         (0 until n - 1).forEach { i ->
                             val g = i in gaps.glow; val done = i in gaps.found
                             Box(Modifier.offset(x = keyW * (i + 1) - keyW / 2).width(keyW).fillMaxHeight()
-                                .clickable(enabled = gaps.enabled) { gaps.onGap(i) }
+                                .gameClickable(enabled = gaps.enabled) { gaps.onGap(i) }
                                 .semantics { contentDescription = "بين ${MusicTheory.nameOf(whites[i])} و${MusicTheory.nameOf(whites[i + 1])}" + gaps.marks(i).let { if (it.isBlank() || it == "·") "" else "، $it" } }
                                 .padding(2.dp)
                                 .background(when { g -> Gold.copy(alpha = .4f); done -> Correct.copy(alpha = .15f); else -> Color.White.copy(alpha = .8f) }, RoundedCornerShape(10.dp))

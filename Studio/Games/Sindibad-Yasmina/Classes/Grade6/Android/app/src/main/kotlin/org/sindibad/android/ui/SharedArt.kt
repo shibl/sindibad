@@ -25,7 +25,7 @@ internal object ArtCache {
 
 /** Only exported bitmap assets cross into the native app; no web engine dependency. */
 @Composable
-fun SharedArt(id: String, description: String?, modifier: Modifier = Modifier) {
+fun SharedArt(id: String, description: String?, modifier: Modifier = Modifier, contentScale: ContentScale = ContentScale.Fit) {
     val context = LocalContext.current.applicationContext
     val bitmap by produceState<ImageBitmap?>(null, id) {
         value = withContext(Dispatchers.IO) {
@@ -36,7 +36,7 @@ fun SharedArt(id: String, description: String?, modifier: Modifier = Modifier) {
         }
     }
     Box(modifier) {
-        bitmap?.let { Image(it, description, Modifier.fillMaxSize(), contentScale = ContentScale.Fit) }
+        bitmap?.let { Image(it, description, Modifier.fillMaxSize(), contentScale = contentScale) }
     }
 }
 
