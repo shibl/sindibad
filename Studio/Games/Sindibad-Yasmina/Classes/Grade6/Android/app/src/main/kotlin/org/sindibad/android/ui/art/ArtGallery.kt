@@ -2,6 +2,9 @@
 
 package org.sindibad.android.ui.art
 
+import org.sindibad.android.ui.MotionOutlinedButton
+import org.sindibad.android.ui.MotionTextButton
+import org.sindibad.android.ui.MotionButton
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -87,18 +90,16 @@ fun ArtGalleryScreen(profile: Profile, vm: GameViewModel) {
                         }
                     }
                 }
-                Button(onClick = { vm.navigate(Screen.Easel) }, Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                MotionButton(onClick = { vm.navigate(Screen.Easel) }, Modifier.fillMaxWidth().heightIn(min = 52.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Ink)) { Text("🖌️ مرسمي") }
             }
         }
     }
-    asking?.let { id ->
-        AlertDialog(onDismissRequest = { asking = null },
+    GameAlert(shown = asking != null, onDismissRequest = { asking = null },
             title = { Text("نحذف هذه اللوحة؟") },
             text = { Text("لن تعود بعد الحذف.") },
-            confirmButton = { TextButton(onClick = { vm.deleteArtwork(id); asking = null }, Modifier.heightIn(min = 48.dp)) { Text("🗑️ احذفها") } },
-            dismissButton = { TextButton(onClick = { asking = null }, Modifier.heightIn(min = 48.dp)) { Text("أبقِها") } })
-    }
+            confirmButton = { MotionTextButton(onClick = { asking?.let(vm::deleteArtwork); asking = null }, Modifier.heightIn(min = 48.dp)) { Text("🗑️ احذفها") } },
+            dismissButton = { MotionTextButton(onClick = { asking = null }, Modifier.heightIn(min = 48.dp)) { Text("أبقِها") } })
 }
 
 @Composable
@@ -107,6 +108,6 @@ private fun Work(title: String, modifier: Modifier, onDelete: () -> Unit, pictur
         Box(Modifier.fillMaxWidth().aspectRatio(1f).background(Color(0xFFC98A4A), RoundedCornerShape(6.dp)).padding(5.dp)
             .background(Color(Easel.PAPER)).semantics { contentDescription = title }) { picture() }
         Text(title, fontWeight = FontWeight.Bold)
-        OutlinedButton(onClick = onDelete, Modifier.heightIn(min = 48.dp).semantics { contentDescription = "احذف $title" }) { Text("🗑️ احذف") }
+        MotionOutlinedButton(onClick = onDelete, Modifier.heightIn(min = 48.dp).semantics { contentDescription = "احذف $title" }) { Text("🗑️ احذف") }
     }
 }

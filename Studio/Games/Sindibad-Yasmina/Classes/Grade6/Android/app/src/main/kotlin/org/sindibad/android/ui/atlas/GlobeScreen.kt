@@ -1,5 +1,7 @@
 package org.sindibad.android.ui.atlas
 
+import org.sindibad.android.ui.MotionIconButton
+import org.sindibad.android.ui.MotionButton
 import android.app.ActivityManager
 import android.graphics.Paint
 import android.graphics.Typeface
@@ -30,11 +32,9 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -170,10 +170,10 @@ internal fun GlobeScreen(profile: Profile, vm: GameViewModel) {
     // the web starts facing the Arab world: face(36, 28)
     val view = rememberSaveable(saver = ViewSaver) { GlobeView(36.0, 28.0, START_DIST) }
 
-    val engine = rememberMusicEngine(prefs.sound)
+    val engine = rememberMusicEngine()
     val scope = rememberCoroutineScope()
     val kit = remember(engine, prefs.calm) { AtlasKit(engine, scope, prefs.calm) }
-    val haptic = LocalHapticFeedback.current
+    val haptics = LocalGameHaptics.current
 
     // The globe turns to the chosen country (bumped by `turn`), and every opened card is a visit (web visit()).
     val firstTurn = remember { gs.turn }
@@ -182,17 +182,17 @@ internal fun GlobeScreen(profile: Profile, vm: GameViewModel) {
     }
     LaunchedEffect(gs.card) { gs.card?.let { if (it !in profile.atlasVisited) vm.visitCountry(it) } }
     // A miss and a win sound and buzz, as in the quests; nothing plays on restoration.
-    val feedbackKey = gs.wrongTick to gs.won
-    var lastFeedback by remember { mutableStateOf(feedbackKey) }
-    LaunchedEffect(feedbackKey) {
-        if (feedbackKey != lastFeedback) {
-            val bad = feedbackKey.first != lastFeedback.first
-            if (bad || feedbackKey.second) {
-                if (prefs.haptics) haptic.performHapticFeedback(if (bad) HapticFeedbackType.LongPress else HapticFeedbackType.TextHandleMove)
+    var lastFeedback by remember { mutableStateOf(gs) }
+    LaunchedEffect(gs) {
+        val before = lastFeedback
+        lastFeedback = gs
+        if (gs.mode == before.mode && gs.answer == before.answer && before.playing) {
+            val bad = gs.wrongTick > before.wrongTick
+            if (bad || (gs.won && !before.won)) {
+                haptics.play(if (bad) HapticCue.Error else HapticCue.Success)
                 kit.feedback(!bad, !bad)
             }
         }
-        lastFeedback = feedbackKey
     }
     // Frames run only while the globe is moving.
     LaunchedEffect(view) {
@@ -222,17 +222,20 @@ internal fun GlobeScreen(profile: Profile, vm: GameViewModel) {
                 }
                 if (gs.mode == GlobeMode.Explore) SearchBox(Modifier.weight(1f)) { c -> choose(c.id) }
             }
-            gs.line?.let { HelperLine("سهيل", it) { mood, m -> StarHelper(mood, m) } }
-            if (gs.mode != GlobeMode.Explore) AskPanel(gs, onPick = { gs = GlobeGame.pickFlag(gs, it) }, onNext = { gs = GlobeGame.newRound(gs) })
+            GamePanelValue(gs.line) { HelperLine("سهيل", it) { mood, m -> StarHelper(mood, m) } }
+            GamePanelValue(gs.takeIf { it.mode != GlobeMode.Explore }) { round ->
+                AskPanel(round, onPick = { gs = GlobeGame.pickFlag(gs, it) }, onNext = { gs = GlobeGame.newRound(gs) })
+            }
             Box(Modifier.weight(1f).fillMaxWidth().clipToBounds()) {
                 val g = geo
                 if (g == null) CircularProgressIndicator(Modifier.align(Alignment.Center), color = Gold)
                 else GlobeCanvas(g, view, gs, prefs.calm, prefs.largeText, Modifier.fillMaxSize(), onTap = choose)
-                if (gs.mode == GlobeMode.Explore && gs.card == null)
-                    Text("👆 اسحب لتدير الأرض، واضغط على دولة لتفتح بطاقتها", Modifier.align(Alignment.BottomCenter).padding(4.dp),
+                GamePanel(gs.mode == GlobeMode.Explore && gs.card == null, Modifier.align(Alignment.BottomCenter), BottomOrigin) {
+                    Text("👆 اسحب لتدير الأرض، واضغط على دولة لتفتح بطاقتها", Modifier.padding(4.dp),
                         color = Paper, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
+                }
             }
-            gs.card?.let { AtlasWorld.country(it) }?.let { c ->
+            GamePanelValue(gs.card?.let { AtlasWorld.country(it) }, origin = BottomOrigin) { c ->
                 CountryCard(c, Modifier.fillMaxWidth().heightIn(max = cardMax)) { gs = GlobeGame.closeCard(gs) }
             }
         }
@@ -241,7 +244,7 @@ internal fun GlobeScreen(profile: Profile, vm: GameViewModel) {
 
 @Composable
 private fun ModeButton(text: String, on: Boolean, modifier: Modifier, click: () -> Unit) {
-    Button(onClick = click, modifier = modifier.heightIn(min = 48.dp).semantics { selected = on },
+    MotionButton(onClick = click, modifier = modifier.heightIn(min = 48.dp).semantics { selected = on },
         contentPadding = PaddingValues(horizontal = 6.dp, vertical = 4.dp),
         colors = ButtonDefaults.buttonColors(containerColor = if (on) Gold else Paper, contentColor = Ink),
         border = if (on) BorderStroke(2.dp, Ink) else null) {
@@ -257,10 +260,12 @@ private fun SearchBox(modifier: Modifier, pick: (Country) -> Unit) {
             placeholder = { Text("ابحث عن بلد") }, label = { Text("ابحث عن بلد") },
             colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = Paper, unfocusedContainerColor = Paper))
         val found = remember(query) { GlobeGame.search(query) }
-        if (found.isNotEmpty()) Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            found.forEach { c ->
-                Button(onClick = { pick(c); query = "" }, Modifier.heightIn(min = 48.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Paper, contentColor = Ink)) { Text(c.ar) }
+        GamePanelValue(found.takeIf { it.isNotEmpty() }) { matches ->
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                matches.forEach { c ->
+                    MotionButton(onClick = { pick(c); query = "" }, Modifier.heightIn(min = 48.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Paper, contentColor = Ink)) { Text(c.ar) }
+                }
             }
         }
     }
@@ -283,7 +288,7 @@ private fun AskPanel(gs: GlobeState, onPick: (String) -> Unit, onNext: () -> Uni
                     if (gs.playing) Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
                         gs.options.forEach { o ->
                             val off = o in gs.disabled
-                            Button(onClick = { onPick(o) }, enabled = !off, modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                            MotionButton(onClick = { onPick(o) }, enabled = !off, modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                                 contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp),
                                 colors = ButtonDefaults.buttonColors(containerColor = Sand, contentColor = Ink)) {
                                 Text(AtlasWorld.country(o)?.ar.orEmpty(), textAlign = TextAlign.Center)
@@ -293,7 +298,7 @@ private fun AskPanel(gs: GlobeState, onPick: (String) -> Unit, onNext: () -> Uni
                 }
                 GlobeMode.Explore -> {}
             }
-            if (gs.won) Button(onClick = onNext, Modifier.heightIn(min = 48.dp),
+            if (gs.won) MotionButton(onClick = onNext, Modifier.heightIn(min = 48.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Ink)) { Text("التالي ◀") }
         }
     }
@@ -312,7 +317,7 @@ private fun CountryCard(c: Country, modifier: Modifier, close: () -> Unit) {
                     val sub = if (c.full) c.official.orEmpty() else continent + (c.capital?.let { " • العاصمة: $it" } ?: "")
                     if (sub.isNotEmpty()) Text(sub, style = MaterialTheme.typography.bodyMedium, color = Ink.copy(alpha = .75f))
                 }
-                IconButton(onClick = close, Modifier.size(48.dp).semantics { contentDescription = "أغلق البطاقة" }) { Text("✕", color = Ink) }
+                MotionIconButton(onClick = close, Modifier.size(48.dp).semantics { contentDescription = "أغلق البطاقة" }) { Text("✕", color = Ink) }
             }
             if (c.full) {
                 FactRow("🏛️", "العاصمة", c.capital)

@@ -15,6 +15,7 @@ import org.sindibad.android.content.QuestBooks
 import org.sindibad.android.data.GameRepository
 import org.sindibad.android.domain.*
 import org.sindibad.android.domain.quest.StepMachine
+import org.sindibad.android.domain.walk.Spot
 import java.io.File
 
 /**
@@ -48,6 +49,96 @@ class ProcessRecreationTest {
 
     /** What Android keeps across process death: a copy of the handle's values. */
     private fun SavedStateHandle.copy() = SavedStateHandle(keys().associateWith { get<Any?>(it) })
+
+    @Test fun `new child chooses a hero sees the prologue and sails straight to sea`() = runBlocking {
+        repository.update { GameStore() }
+        val saved = SavedStateHandle()
+        val vm = model(saved)
+        vm.startVoyage()
+        assertEquals(Screen.Profiles, vm.ui.value.screen)
+        vm.submitName("  نور  ")
+        assertEquals(Screen.HeroSelect, vm.ui.value.screen)
+
+        val restored = model(saved.copy())
+        assertEquals(Screen.HeroSelect, restored.ui.value.screen)
+        assertEquals("نور", restored.ui.value.draftName)
+        restored.createProfile(Hero.Yasmina)
+        withTimeout(10_000) { restored.ui.first { it.screen == Screen.Story && !it.busy } }
+        assertEquals(Hero.Yasmina, restored.ui.value.store.active?.hero)
+        assertFalse(restored.ui.value.store.active!!.introSeen)
+        restored.finishIntro()
+        withTimeout(10_000) { restored.ui.first { it.screen == Screen.Sea && it.store.active?.introSeen == true && !it.busy } }
+        restored.back()
+        assertEquals(Screen.Home, restored.ui.value.screen)
+        restored.startVoyage()
+        assertEquals(Screen.Sea, restored.ui.value.screen)
+        assertFalse(restored.ui.value.guidedSeaRoute)
+    }
+
+    @Test fun `the voyage chart returns to the sea without putting the chart in Back history`() {
+        val saved = SavedStateHandle()
+        val vm = model(saved)
+        vm.startVoyage()
+        assertEquals(Screen.Sea, vm.ui.value.screen)
+        vm.showGuidedSeaRoute(true)
+        vm.navigate(Screen.Settings)
+        val restored = model(saved.copy())
+        restored.back()
+        assertTrue(restored.ui.value.guidedSeaRoute)
+        restored.navigate(Screen.Voyages)
+        restored.sail()
+        assertEquals(Screen.Sea, restored.ui.value.screen)
+        assertFalse(restored.ui.value.guidedSeaRoute)
+        restored.back()
+        assertEquals(Screen.Home, restored.ui.value.screen)
+    }
+
+    @Test fun `legacy book and curriculum screens return safely to sea`() {
+        val saved = SavedStateHandle(mapOf(
+            "screen" to "Book", "sourceBook" to "math", "sourcePage" to 15,
+            "shipAt" to "religion", "curriculumRegion" to "math",
+            "history" to arrayListOf(Screen.Home.name, "Curriculum"),
+        ))
+        val restored = model(saved)
+        assertEquals(Screen.Sea, restored.ui.value.screen)
+        assertEquals("home", restored.ui.value.shipAt)
+        restored.back()
+        assertEquals(Screen.Sea, restored.ui.value.screen)
+        restored.back()
+        assertEquals(Screen.Home, restored.ui.value.screen)
+    }
+
+    @Test fun `starting a lesson with a locked villager leaves the player on the island`() {
+        val vm = model(SavedStateHandle())
+        vm.navigate(Screen.Sea)
+        vm.openLettersWalk()
+        val locked = org.sindibad.android.domain.walk.lettersIsland.people.single { it.id == "bookseller" }
+        vm.startLettersLesson(locked.id, requireNotNull(locked.quest).topic)
+        assertEquals(Screen.LettersWalk, vm.ui.value.screen)
+        assertNull(vm.ui.value.session)
+        assertNull(vm.returnedLettersNpc())
+    }
+
+    @Test fun `walking position survives recreation but resets on the next landing`() {
+        val saved = SavedStateHandle()
+        val vm = model(saved)
+        vm.navigate(Screen.Sea)
+        vm.openLettersWalk()
+        val square = Spot(13.0, 18.0)
+        vm.saveLettersPosition(square)
+        vm.startLettersLesson("storyteller", "arabic-mubtada-khabar")
+        val restored = model(saved.copy())
+        assertEquals(Screen.Lesson, restored.ui.value.screen)
+        restored.back()
+        assertEquals(Screen.LettersWalk, restored.ui.value.screen)
+        assertEquals(square, restored.lettersPosition())
+        assertEquals("storyteller", restored.returnedLettersNpc())
+        assertNull(restored.returnedLettersNpc())
+        restored.back()
+        assertEquals(Screen.Sea, restored.ui.value.screen)
+        restored.openLettersWalk()
+        assertNull(restored.lettersPosition())
+    }
 
     @Test fun `screen, history and an unfinished quest survive process death`() {
         val saved = SavedStateHandle()

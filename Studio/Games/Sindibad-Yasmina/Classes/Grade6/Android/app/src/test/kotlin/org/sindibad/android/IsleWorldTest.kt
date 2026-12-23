@@ -2,6 +2,7 @@ package org.sindibad.android
 
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -17,6 +18,7 @@ import org.sindibad.android.domain.isle.Quality
 import org.sindibad.android.domain.isle.Rig
 import org.sindibad.android.domain.isle.Walk
 import org.sindibad.android.ui.sea.SeaLayout
+import org.sindibad.android.ui.sea.SeaPassage
 import kotlin.math.abs
 import kotlin.math.hypot
 
@@ -78,6 +80,12 @@ class IsleWorldTest {
             val world = IsleWorld(isle, calm = false, 1080.0, 1920.0)
             val far = isle.places.maxBy { it.flat(world.hero) }
             assertNull(world.walkTo(far.id), "not there yet")
+            world.step(1 / 30.0)
+            val focus = world.rig.clamp(world.hero + P3(0.0, 1.1, 0.0))
+            assertEquals(focus, world.rig.goal)
+            assertTrue(world.rig.target != focus, "the walking camera lags behind")
+            world.pan(100.0, -100.0)
+            assertEquals(focus, world.rig.goal, "the walking camera holds its goal")
             assertEquals(far.id, walkUntilArrived(world, 120.0), "${isle.region}: never reached ${far.id}")
             assertTrue(world.hero.flat(world.approach(far)) < 1e-6)
             repeat(120) { world.step(1 / 30.0) }
@@ -88,15 +96,18 @@ class IsleWorldTest {
 
     private fun Places.Place.flat(p: P3) = hypot(x - p.x, z - p.z)
 
-    @Test fun `calm - the hero is there at once, the camera jumps, nothing idles`() {
+    @Test fun `calm mode still walks the route and settles at the landmark`() {
         val isle = Places.of("science")!!
         val world = IsleWorld(isle, calm = true)
         val castle = isle.place("castle")!!
-        assertEquals("castle", world.walkTo("castle"))
+        assertNull(world.walkTo("castle"))
+        assertTrue(world.walking)
+        world.step(1 / 30.0)
+        assertTrue(world.inStride)
+        assertTrue(world.rig.goal != world.rig.target)
+        assertEquals("castle", walkUntilArrived(world, 120.0))
         assertFalse(world.walking)
-        world.step(1 / 30.0)
-        assertEquals(world.rig.goal, world.rig.target)
-        world.step(1 / 30.0)
+        repeat(120) { world.step(1 / 30.0) }
         assertFalse(world.lastMoved, "a still calm island is not redrawn")
         assertTrue(world.hero.flat(world.approach(castle)) < 1e-6)
     }
@@ -108,7 +119,8 @@ class IsleWorldTest {
         val lens = world.lens()
         val place = isle.places.first { lens.onScreen(lens.project(P3(it.x, it.y, it.z))) }
         val foot = lens.project(P3(place.x, place.y + 0.5, place.z))
-        assertEquals(place.id, world.tap(foot.x, foot.y))
+        val immediate = world.tap(foot.x, foot.y)
+        assertEquals(place.id, immediate ?: walkUntilArrived(world, 120.0))
         // Open ground near the path, away from any landmark.
         val world2 = IsleWorld(isle, calm = false, 1080.0, 1920.0)
         world2.step(0.0)
@@ -130,6 +142,19 @@ class IsleWorldTest {
         assertEquals("castle", world.nearest(0.0, -60.0).id)
     }
 
+    @Test fun `a new touch destination redirects a walk already in progress`() {
+        val isle = requireNotNull(Places.of("science"))
+        val world = IsleWorld(isle, calm = false)
+        val farthest = isle.places.maxBy { it.flat(world.hero) }
+        val other = isle.places.filterNot { it.id == farthest.id }.maxBy { it.flat(world.hero) }
+        world.walkTo(farthest.id)
+        repeat(12) { world.step(1.0 / 60) }
+        assertTrue(world.walking)
+        world.walkTo(other.id)
+        assertEquals(other.id, walkUntilArrived(world, 120.0))
+        assertFalse(world.walking)
+    }
+
     // ---------- The camera ----------
 
     @Test fun `the camera stays inside the island's bounds and its zoom limits`() {
@@ -141,8 +166,10 @@ class IsleWorldTest {
         assertEquals(spec.bounds.x, rig.target.x, 1e-9)
         assertEquals(spec.bounds.zMin, rig.target.z, 1e-9)
         rig.pinch(100.0)
+        rig.step(1 / 60.0, calm = true)
         assertEquals(spec.min, rig.dist)
         rig.pinch(0.001)
+        rig.step(1 / 60.0, calm = true)
         assertEquals(spec.max, rig.dist)
         rig.focus(0.0, 999.0, 5.0)
         assertEquals(spec.bounds.zMax, rig.goal.z)
@@ -164,12 +191,33 @@ class IsleWorldTest {
         assertFalse(r2.step(1 / 60.0, calm = false), "and comes to rest")
     }
 
+    @Test fun `drag samples do not jump the camera and the boundary cannot rebound`() {
+        val spec = requireNotNull(Places.of("science")).camera
+        val rig = Rig(spec, portrait = true)
+        val start = rig.target
+        rig.beginDrag()
+        rig.pan(500.0, -500.0, 1.0 / 30)
+        assertEquals(start, rig.target)
+        val clamped = rig.goal
+        repeat(30) {
+            val before = rig.target
+            rig.step(1.0 / 120, calm = false)
+            assertTrue(rig.target.x in before.x..clamped.x)
+            assertTrue(rig.target.z in clamped.z..before.z)
+        }
+        rig.endDrag(releaseAge = .2)
+        repeat(120) { rig.step(1.0 / 60, calm = false) }
+        assertEquals(clamped, rig.target)
+        assertFalse(rig.step(1.0 / 60, calm = false))
+    }
+
     @Test fun `the eye looks down at the rig's pitch, and the lens projects and unprojects`() {
         val spec = Places.of("music")!!.camera
         val rig = Rig(spec, portrait = true)
         val eye = rig.eye()
         assertEquals(rig.dist, Math.sqrt((eye - rig.target).let { it dot it }), 1e-9)
-        assertEquals(spec.pitch, Math.asin((eye.y - rig.target.y) / rig.dist), 1e-9)
+        assertTrue(rig.pitch < spec.pitch, "the native camera is closer to the horizon")
+        assertEquals(rig.pitch, Math.asin((eye.y - rig.target.y) / rig.dist), 1e-9)
         val lens = Lens(eye, rig.target, 34.0, 1080.0, 1920.0)
         val c = lens.project(rig.target)
         assertEquals(540.0, c.x, 1e-6); assertEquals(960.0, c.y, 1e-6)
@@ -189,7 +237,7 @@ class IsleWorldTest {
         assertTrue(Quality.lowRam(false, 192))
         assertFalse(Quality.lowRam(false, 256))
         val low = Quality.of(lowRam = true, calm = false)
-        assertTrue(low.scale < 1 && low.frameMs > Quality.of(false, false).frameMs && !low.msaa && !low.mist && low.gulls == 0)
+        assertTrue(low.scale < 1 && low.frameMs > Quality.of(false, false).frameMs && !low.antialias && !low.mist && low.gulls == 0)
         val calm = Quality.of(lowRam = false, calm = true)
         assertFalse(calm.idle); assertEquals(0, calm.gulls)
     }
@@ -221,7 +269,7 @@ class IsleWorldTest {
 
     // ---------- The sea ----------
 
-    @Test fun `the ship moors on an island's open-sea side and sails a gentle curve, at most 2,8 s`() {
+    @Test fun `the ship moors on an island's open-sea side and sails a gentle curve, long enough to see the voyage`() {
         val fr = SeaLayout.fit(1080.0, 1900.0)
         for (id in fr.islands.keys) {
             val b = SeaLayout.berth(fr, id); val p = fr.islands.getValue(id)
@@ -229,19 +277,111 @@ class IsleWorldTest {
             if (id != "home") assertTrue((b.x - p.x) * (p.x - fr.target.x) >= 0 || abs(p.x - fr.target.x) < 1e-9, "$id moors inland")
         }
         val v = SeaLayout.Voyage(SeaLayout.berth(fr, "home"), SeaLayout.berth(fr, "treasure"))
-        assertTrue(v.millis in 800.0..2800.0)
+        assertTrue(v.millis in 2250.0..4150.0)
         assertEquals(v.from, v.at(0.0).first)
         assertEquals(0.0, (v.at(v.millis).first - v.to).let { it dot it }, 1e-12)
         assertTrue(v.done(v.millis) && !v.done(v.millis / 2))
     }
 
-    @Test fun `a drag turns the sea view only a little, and the whale surfaces now and then`() {
+    @Test fun `the sea zooms and follows the sailor while keeping ground taps aligned`() {
+        val overview = SeaLayout.fit(1080.0, 1900.0, includeFarm = false)
+        val closer = SeaLayout.browse(overview, overview.target, 2.0)
+        assertTrue(closer.islandWidth("math") > overview.islandWidth("math"))
+        assertFalse(overview.islands.containsKey("farm"))
+        val voyage = SeaLayout.Voyage(SeaLayout.berth(overview, "home"), SeaLayout.berth(overview, "science"))
+        for (fraction in listOf(0.0, .25, .5, .75, 1.0)) {
+            val ship = voyage.at(voyage.millis * fraction).first
+            val following = SeaLayout.follow(overview, ship, 1.0)
+            val sailor = following.project(ship + SeaLayout.V3(0.0, 1.8, 0.0))
+            assertEquals(following.width / 2, sailor.x, 1e-7)
+            assertEquals(following.height / 2, sailor.y, 1e-7)
+            val at = following.project(ship)
+            val ground = requireNotNull(following.ground(at.x, at.y))
+            assertEquals(ship.x, ground.x, 1e-7)
+            assertEquals(ship.z, ground.z, 1e-7)
+        }
+    }
+
+    @Test fun `every native sea passage stays clear of island shorelines`() {
+        for ((width, height) in listOf(720.0 to 1250.0, 1080.0 to 1920.0, 2000.0 to 1250.0)) {
+            val map = SeaLayout.fit(width, height, top = 260.0, bottom = 72.0,
+                includeFarm = false)
+            val paths = SeaPassage(map.islands.values)
+            val ports = map.islands.keys.associateWith { paths.berth(map, it) }
+            for ((from, start) in ports) for ((to, end) in ports) {
+                if (from == to) continue
+                val route = requireNotNull(paths.route(start, end)) { "$from to $to at ${width}×${height}" }
+                assertEquals(start, route.first())
+                assertEquals(end, route.last())
+                assertTrue(route.zipWithNext().all { (a, b) -> paths.isClear(a, b) }, "$from to $to crosses a shore")
+                val voyage = SeaLayout.Voyage(start, end, route)
+                assertEquals(start, voyage.at(0.0).first)
+                assertEquals(end, voyage.at(voyage.millis).first)
+            }
+        }
+        val island = SeaLayout.V3(0.0, 0.0, 0.0)
+        val route = SeaPassage(listOf(island))
+        val west = SeaLayout.V3(-12.0, 0.0, 0.0)
+        val east = SeaLayout.V3(12.0, 0.0, 0.0)
+        assertFalse(route.isClear(west, east))
+        assertTrue(requireNotNull(route.route(west, east)).size > 2)
+    }
+
+    @Test fun `interacting nearby cancels an active tap route`() {
+        val world = IsleWorld(requireNotNull(Places.of("science")), calm = false)
+        world.walkTo(world.isle.places.maxBy { world.approach(it).flat(world.hero) }.id)
+        assertTrue(world.walking)
+        world.cancelRoute()
+        val stoppedAt = world.hero
+        repeat(200) { assertNull(world.step(1.0 / 30.0)) }
+        assertEquals(stoppedAt, world.hero)
+        assertFalse(world.walking)
+    }
+
+    @Test fun `voyage framing eases out of the chart and follows through to the dock`() {
+        val base = SeaLayout.fit(1080.0, 1920.0, includeFarm = false)
+        val start = SeaLayout.berth(base, "home")
+        val end = SeaLayout.berth(base, "science")
+        val voyage = SeaLayout.Voyage(start, end)
+        val opening = SeaLayout.voyageView(base, base, voyage, 0.0, 1.0)
+        assertEquals(base.eye, opening.eye)
+        assertEquals(base.target, opening.target)
+        val halfway = SeaLayout.voyageView(base, base, voyage, voyage.millis / 2, 1.0)
+        val actual = voyage.at(voyage.millis / 2).first
+        val projected = halfway.project(actual + SeaLayout.V3(0.0, 1.8, 0.0))
+        assertTrue(projected.ahead && projected.x in 0.0..base.width && projected.y in 0.0..base.height)
+        assertNotEquals(SeaLayout.follow(base, actual, 1.0).target, halfway.target)
+        val dock = SeaLayout.voyageView(base, base, voyage, voyage.millis, 1.0)
+        assertEquals(SeaLayout.follow(base, end, 1.0).target, dock.target)
+    }
+
+    @Test fun `returning to the current stop still sails a visible shoreline safe loop`() {
+        val map = SeaLayout.fit(1080.0, 1920.0, top = 240.0, bottom = 84.0, includeFarm = false)
+        val pilot = SeaPassage(map.islands.values)
+        for (id in map.islands.keys) {
+            val berth = pilot.berth(map, id)
+            val route = requireNotNull(pilot.voyage(berth, berth)) { id }
+            assertTrue(route.zipWithNext().all { (a, b) -> pilot.isClear(a, b) }, id)
+            val voyage = SeaLayout.Voyage(berth, berth, route)
+            assertEquals(berth, voyage.at(0.0).first)
+            assertNotEquals(berth, voyage.at(voyage.millis / 2).first)
+            assertEquals(berth, voyage.at(voyage.millis).first)
+        }
+    }
+
+    @Test fun `gulls keep the same flight path when the sea camera pans or follows the ship`() {
+        val chart = SeaLayout.fit(1080.0, 1920.0, includeFarm = false)
+        val pivot = chart.islands.getValue("science")
+        val panned = SeaLayout.browse(chart, pivot, 2.0)
+        val following = SeaLayout.follow(chart, pivot, 1.0)
+        val flight = SeaLayout.gull(chart, 7.0, 0)
+        assertEquals(flight, SeaLayout.gull(panned, 7.0, 0))
+        assertEquals(flight, SeaLayout.gull(following, 7.0, 0))
+        assertNotEquals(flight, SeaLayout.gull(chart, 8.0, 0))
+    }
+
+    @Test fun `the whale surfaces now and then`() {
         val fr = SeaLayout.fit(1080.0, 1900.0)
-        val same = SeaLayout.orbit(fr, 0.0, 0.0)
-        assertEquals(0.0, (same.eye - fr.eye).let { it dot it }, 1e-9)
-        val turned = SeaLayout.orbit(fr, 5.0, 5.0)
-        val clamped = SeaLayout.orbit(fr, SeaLayout.NUDGE_YAW, SeaLayout.NUDGE_UP)
-        assertEquals(0.0, (turned.eye - clamped.eye).let { it dot it }, 1e-9)
         val seen = (0 until 160).map { SeaLayout.whale(fr, it / 10.0) }
         assertTrue(seen.any { it == null } && seen.any { it != null })
         assertNotNull(SeaLayout.whale(fr, 16 * 0.3))

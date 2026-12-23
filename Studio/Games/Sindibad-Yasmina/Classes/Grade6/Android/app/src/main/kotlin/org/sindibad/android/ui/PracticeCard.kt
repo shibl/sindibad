@@ -26,8 +26,8 @@ internal fun PracticeCard(card: LearnCard, seed: Int, done: Boolean, complete: (
         if (count > 0 && card.sequence.isNotEmpty()) Text(card.sequence.take(count).joinToString(" ← "))
         if (!done && options.isEmpty()) {
             OutlinedTextField(entry, { entry = it }, singleLine = true, label = { Text("الإجابة") })
-            TextButton(onClick = { choose(entry) }) { Text("تحقّق") }
-        } else if (!done) options.forEach { option -> TextButton(onClick = { choose(option) }) { Text(option) } }
+            MotionTextButton(onClick = { choose(entry) }) { Text("تحقّق") }
+        } else if (!done) options.forEach { option -> MotionTextButton(onClick = { choose(option) }) { Text(option) } }
         if (retry) Text(card.clue.ifBlank { "حاول مرّة أخرى" })
         if (done) Text(card.feedback.ifBlank { "✓" })
     }

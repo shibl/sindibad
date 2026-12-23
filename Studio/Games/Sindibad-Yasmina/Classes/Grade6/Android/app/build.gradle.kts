@@ -19,6 +19,8 @@ android {
         ndk { abiFilters += listOf("arm64-v8a") }
     }
     buildFeatures { compose = true }
+    // MediaPlayer reads these recordings directly from the APK through AssetManager.openFd.
+    androidResources { noCompress += "mp3" }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

@@ -26,7 +26,7 @@ const PRAISE = [
     'أحسنت يا {name}!', 'إجابة صحيحة! ⭐', 'ممتاز! هكذا يفعل البحّارة.', 'رائع، تابع!',
     'عين الصواب!', 'بارك الله فيك!', 'صحيح! الريح في صالحنا.',
 ];
-export function runRounds({ container, ctx, items, onComplete, renderRound, intro }) {
+export function runRounds({ container, ctx, items, onComplete, renderRound, intro, firstTryTarget }) {
     let i = 0;
     let correct = 0;
     let streak = 0; // answers right first time in a row
@@ -50,6 +50,17 @@ export function runRounds({ container, ctx, items, onComplete, renderRound, intr
         const stage = document.createElement('div');
         stage.className = 'round';
         container.replaceChildren(stage);
+        const goal = firstTryTarget ? document.createElement('p') : null;
+        const showGoal = () => {
+            if (goal)
+                goal.textContent = `لفتح الصندوق: ${correct} / ${firstTryTarget} إجابات صحيحة من المحاولة الأولى`;
+        };
+        if (goal) {
+            goal.className = 'treasure-progress';
+            goal.setAttribute('aria-live', 'polite');
+            showGoal();
+            stage.append(goal);
+        }
         const advance = () => { i += 1; next(); };
         const round = {
             explain: item.explain || '',
@@ -58,8 +69,10 @@ export function runRounds({ container, ctx, items, onComplete, renderRound, intr
                 if (done)
                     return;
                 done = true;
-                if (attempts === 0)
+                if (attempts === 0) {
                     correct += 1;
+                    showGoal();
+                }
                 ctx.mark?.(item, attempts === 0);
                 ctx.sfx.good();
                 streak = attempts === 0 ? streak + 1 : 0;

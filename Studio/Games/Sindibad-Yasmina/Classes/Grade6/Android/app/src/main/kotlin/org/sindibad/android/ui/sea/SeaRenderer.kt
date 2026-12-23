@@ -6,7 +6,6 @@ import com.google.android.filament.gltfio.FilamentAsset
 import org.sindibad.android.domain.isle.Quality
 import kotlin.math.atan2
 import kotlin.math.cos
-import kotlin.math.exp
 import kotlin.math.hypot
 import kotlin.math.sin
 
@@ -18,7 +17,7 @@ import kotlin.math.sin
  * coloured per vertex: shallow and foamy by the beaches, deep further out, fading into
  * the sky's haze far away (as Web/core/sea/sea.ts does in a shader).
  *
- * A drag turns the view a little, and it eases back (sea.ts; not in calm mode).
+ * While the ship is docked the camera can pan and zoom. During a voyage it follows the ship.
  */
 internal class SeaRenderer(
     context: Context,
@@ -27,18 +26,20 @@ internal class SeaRenderer(
     private val models: Map<String, String>,
     /** Islands still under fog: clouds over them, and their colours dimmed. */
     private val fogged: Set<String>,
-    /** Calm mode: no bobbing, no whale or gulls, no swoops; the ship moves at once. */
-    private val calm: Boolean,
     quality: Quality,
     /** Where the ship is moored: "home" or an island's id. */
     shipAt: String,
+    hero: String,
     /** Called on the main thread with the sea's layout each time the view (or the ship) changes. */
-    private val onView: (SeaLayout.Frame, SeaLayout.V3) -> Unit,
+    private val onView: (SeaLayout.Frame) -> Unit,
     onError: (Throwable) -> Unit,
+    private var topHudPx: Int = 0,
+    private var bottomInsetPx: Int = 0,
 ) : FilamentStage(context, textureView, quality, SKY, onError) {
 
     private val isles = mutableMapOf<String, FilamentAsset>()
     private val ship: FilamentAsset
+    private val passenger: FilamentAsset
     private val whale: FilamentAsset?
     private val gulls = mutableListOf<FilamentAsset>()
     private val clouds = mutableMapOf<String, List<FilamentAsset>>()
@@ -48,6 +49,8 @@ internal class SeaRenderer(
     private var frame: SeaLayout.Frame? = null
     private var time = 0.0
     private var at = shipAt
+    private var destination: String? = null
+    private var passage: SeaPassage? = null
     private var shipPos = SeaLayout.V3(0.0, 0.0, 0.0)
     private var shipYaw = 0.0
     private var heading = 0.0
@@ -55,15 +58,18 @@ internal class SeaRenderer(
     private var facing = 0.0
     private var voyage: SeaLayout.Voyage? = null
     private var sailed = 0.0
+    private var dockHold = 0.0
     private var arrive: (() -> Unit)? = null
-    private var dyaw = 0.0
-    private var dpitch = 0.0
-    private var held = false
+    private var abort: (() -> Unit)? = null
+    private var zoom = 1.0
+    private var pivot: SeaLayout.V3? = null
+    private val foam = mutableListOf<Int>()
 
     init {
         try {
             for ((id, model) in models) isles[id] = load("sea/$model")
             ship = load("farm/dhow")
+            passenger = load("sea/passenger-$hero")
             whale = if (quality.idle) load("sea/whale") else null
             repeat(quality.gulls) { gulls += load("sea/gull") }
             for (id in fogged) clouds[id] = CLOUDS.map { load("sea/cloud") }
@@ -82,47 +88,81 @@ internal class SeaRenderer(
         }
     }
 
-    val sailing get() = voyage != null
+    val sailing get() = arrive != null
 
     /**
-     * Sail to an island, then call [then] (on the main thread). Calm: the ship is there at once.
+     * Sail to an island, then call [then] after the dock is visible.
      * Ignored while already sailing.
      */
-    fun sail(to: String, then: () -> Unit) {
-        if (!alive) { then(); return }
-        val fr = frame ?: run { then(); return }
-        if (voyage != null) return
-        if (to == at || calm) { at = to; moor(); publish(); then(); return }
-        voyage = SeaLayout.Voyage(SeaLayout.berth(fr, at), SeaLayout.berth(fr, to))
+    fun sail(to: String, onAbort: () -> Unit, then: () -> Unit): Boolean {
+        if (!alive) return false
+        val fr = base ?: return false
+        val pilot = passage ?: return false
+        if (sailing) return false
+        val berth = pilot.berth(fr, to)
+        val route = pilot.voyage(shipPos, berth) ?: return false
+        dockHold = 0.0
+        voyage = SeaLayout.Voyage(shipPos, berth, route)
         sailed = 0.0
-        at = to
+        destination = to
         arrive = then
-        dirty = true
+        abort = onAbort
+        reframe()
+        return true
     }
 
-    /** A drag by (dx, dy) pixels turns the view a little (not in calm mode). */
-    fun nudge(dx: Float, dy: Float) {
-        if (calm || !alive) return
-        held = true
-        dyaw = (dyaw - dx * 0.004).coerceIn(-SeaLayout.NUDGE_YAW, SeaLayout.NUDGE_YAW)
-        dpitch = (dpitch + dy * 0.003).coerceIn(SeaLayout.NUDGE_DOWN, SeaLayout.NUDGE_UP)
+    fun moveCamera(dx: Float, dy: Float, ratio: Float, x: Float, y: Float) {
+        if (sailing || !alive) return
+        val b = base ?: return
+        val current = frame ?: return
+        val centre = pivot ?: b.target
+        val from = current.ground((x - dx).toDouble(), (y - dy).toDouble())
+        zoom = (zoom * ratio).coerceIn(SeaLayout.MIN_ZOOM, SeaLayout.MAX_ZOOM)
+        val to = SeaLayout.browse(b, centre, zoom).ground(x.toDouble(), y.toDouble())
+        if (from != null && to != null) {
+            val shifted = centre + (from - to)
+            val stops = b.islands.values
+            pivot = SeaLayout.V3(
+                shifted.x.coerceIn(stops.minOf { it.x } - 8, stops.maxOf { it.x } + 8),
+                0.0,
+                shifted.z.coerceIn(stops.minOf { it.z } - 8, stops.maxOf { it.z } + 8),
+            )
+        }
         reframe()
     }
-    fun letGo() { held = false }
 
-    private fun reframe() {
-        val b = base ?: return
-        val fr = SeaLayout.orbit(b, dyaw, dpitch)
-        frame = fr
-        lookAt(fr.eye.x, fr.eye.y, fr.eye.z, fr.target.x, fr.target.y, fr.target.z, SeaLayout.FOV)
-        publish()
+    fun zoomBy(ratio: Float) {
+        val current = frame ?: return
+        moveCamera(0f, 0f, ratio, (current.width / 2).toFloat(), (current.height / 2).toFloat())
     }
 
-    private fun publish() { frame?.let { onView(it, shipPos) } }
+    private fun reframe(followShip: Boolean = sailing) {
+        val b = base ?: return
+        val overview = SeaLayout.browse(b, pivot ?: b.target, zoom)
+        val active = voyage
+        val fr = when {
+            active != null -> SeaLayout.voyageView(b, overview, active, sailed, zoom)
+            followShip -> SeaLayout.follow(b, shipPos, zoom)
+            else -> overview
+        }
+        frame = fr
+        lookAt(fr.eye.x, fr.eye.y, fr.eye.z, fr.target.x, fr.target.y, fr.target.z, SeaLayout.FOV)
+        animate()
+    }
+
+    override fun presented() {
+        frame?.let(onView)
+        if (sailing && voyage == null && dockHold <= 0.0) {
+            val then = arrive
+            arrive = null
+            abort = null
+            then?.invoke()
+        }
+    }
 
     private fun moor() {
-        val fr = frame ?: return
-        shipPos = SeaLayout.berth(fr, at)
+        val fr = base ?: return
+        shipPos = passage?.berth(fr, at) ?: SeaLayout.berth(fr, at)
         // Side-on to the camera at its berth, still facing the way it sailed (sea.ts moor()).
         heading = facing
         shipYaw = heading
@@ -146,21 +186,56 @@ internal class SeaRenderer(
             val v = j * (n + 1) + i
             xyz[v * 3] = x.toFloat(); xyz[v * 3 + 1] = 0f; xyz[v * 3 + 2] = z.toFloat()
             val d = beaches.minOf { hypot(x - it.x, z - it.z) } - SeaLayout.RR
-            var c = mix(SHALLOW, DEEP, smooth(0.2, 6.5, d))
-            // the foam line at the beach, and a softer ring rolling in further out
-            val foam = (1 - smooth(0.0, 1.4, d)) + 0.35 * (1 - smooth(0.0, 0.9, kotlin.math.abs(d - 2.6)))
-            c = mix(c, 0xFFFFFF, foam.coerceIn(0.0, 1.0) * 0.85)
+            val c = mix(SHALLOW, DEEP, smooth(0.2, 6.5, d))
             rgb[v] = mix(c, SKY, smooth(70.0, 190.0, hypot(x - centre.x, z - centre.z)))
         }
         water = mesh(xyz, rgb, grid(n))
+        foam.forEach(::destroyMesh)
+        foam.clear()
+        // Colour separate narrow strips so the shoreline stays sharp even when the water grid is distant.
+        val bands = listOf(-.22 to 0x7DE1E5, .03 to 0xF5FFFC, .40 to 0xF5FFFC, .72 to 0x79DDE3)
+        for (beach in beaches) {
+            val segments = 64
+            val ring = FloatArray(segments * bands.size * 3)
+            val colors = IntArray(segments * bands.size)
+            val triangles = ArrayList<Int>()
+            for ((j, band) in bands.withIndex()) for (i in 0 until segments) {
+                val angle = i * (2 * Math.PI / segments)
+                val ripple = .10 * sin(7 * angle + beach.x) + .06 * cos(13 * angle)
+                val radius = SeaLayout.RR + band.first + ripple
+                val k = j * segments + i
+                ring[k * 3] = (beach.x + radius * cos(angle)).toFloat()
+                ring[k * 3 + 1] = .025f
+                ring[k * 3 + 2] = (beach.z + radius * sin(angle)).toFloat()
+                colors[k] = band.second
+                if (j < bands.lastIndex) {
+                    val next = j * segments + (i + 1) % segments
+                    triangles += listOf(k, next, k + segments, next, next + segments, k + segments)
+                }
+            }
+            foam += mesh(ring, colors, triangles.toIntArray())
+        }
     }
 
     // ---------- Layout ----------
 
+    fun setHudClearance(top: Int, bottom: Int) {
+        if (topHudPx == top && bottomInsetPx == bottom) return
+        topHudPx = top
+        bottomInsetPx = bottom
+        base?.let { layout(it.width.toInt(), it.height.toInt()) }
+    }
+
     override fun layout(width: Int, height: Int) {
-        val fr = SeaLayout.fit(width.toDouble(), height.toDouble())
+        // Keep the islands below the HUD without cropping the sky or water behind it.
+        val fr = SeaLayout.fit(width.toDouble(), height.toDouble(),
+            topHudPx.toDouble().coerceAtMost(height * .44), bottomInsetPx.toDouble().coerceAtMost(height * .18),
+            includeFarm = "farm" in models)
+        val oldBase = base
         base = fr
         frame = fr
+        val pilot = SeaPassage(fr.islands.values)
+        passage = pilot
         for ((id, asset) in isles) {
             val p = fr.islands.getValue(id)
             place(asset.root, p.x, 0.0, p.z, SeaLayout.BIG)
@@ -173,38 +248,56 @@ internal class SeaRenderer(
             }
         }
         buildWater(fr)
-        moor()
-        reframe()
-        // A new screen size mid-voyage: the ship is there.
-        if (voyage != null) { voyage = null; arrive?.also { arrive = null }?.invoke() }
+        val goingTo = destination
+        if (goingTo == null) {
+            moor()
+            reframe(followShip = sailing)
+        }
+        if (goingTo != null) {
+            val projected = shipPos.copy(x = shipPos.x * fr.spread / (oldBase?.spread ?: fr.spread))
+            val start = if (pilot.isClear(projected, projected)) projected else pilot.berth(fr, at)
+            val end = pilot.berth(fr, goingTo)
+            val route = pilot.voyage(start, end)
+            if (route != null) {
+                shipPos = start
+                voyage = SeaLayout.Voyage(start, end, route)
+                sailed = 0.0
+                reframe()
+            } else {
+                voyage = null
+                destination = null
+                arrive = null
+                moor()
+                reframe()
+                val cancelled = abort
+                abort = null
+                cancelled?.invoke()
+            }
+        }
         animate()
     }
 
     override fun step(dt: Double) {
         time += dt
-        // the camera eases back after a drag
-        if (!held && (kotlin.math.abs(dyaw) > 1e-4 || kotlin.math.abs(dpitch) > 1e-4)) {
-            val k = exp(-dt * 3)
-            dyaw *= k; dpitch *= k
-            if (kotlin.math.abs(dyaw) < 1e-4) dyaw = 0.0
-            if (kotlin.math.abs(dpitch) < 1e-4) dpitch = 0.0
-            reframe()
-        }
         voyage?.let { v ->
             sailed += dt * 1000
             val (p, h) = v.at(sailed)
             shipPos = p; heading = h
             if (v.done(sailed)) {
                 voyage = null
+                destination?.let { at = it }
+                destination = null
                 facing = if (v.tangent(1.0).x >= 0) 0.0 else Math.PI
                 moor()
-                val then = arrive; arrive = null
-                publish()
-                then?.invoke()
-            } else publish()
+                dockHold = .38
+                reframe(followShip = true)
+            } else reframe()
+        }
+        if (voyage == null && dockHold > 0.0) {
+            dockHold = (dockHold - dt).coerceAtLeast(0.0)
             dirty = true
         }
-        if (quality.idle || voyage != null) animate()
+        if (quality.idle && voyage == null) animate()
     }
 
     /** The ship rocks and turns to its heading; the gulls circle; the whale surfaces. */
@@ -215,12 +308,22 @@ internal class SeaRenderer(
         turn = atan2(sin(turn), cos(turn))
         shipYaw += if (idle) turn * 0.2 else turn
         // three.js rotation.y = heading means the dhow's length (+x) points along it: yaw = heading.
-        place(ship.root, shipPos.x, if (idle) 0.06 * sin(time * 1.6) - 0.05 else -0.05, shipPos.z, 0.78,
-            yaw = shipYaw, roll = if (idle) 0.05 * sin(time * 1.1) else 0.0)
+        val lively = idle || sailing
+        val rise = if (lively) .08 * sin(time * 2.1) - .05 else -.05
+        val roll = if (lively) .06 * sin(time * 1.6) else 0.0
+        val scale = .78
+        place(ship.root, shipPos.x, rise, shipPos.z, scale, yaw = shipYaw, roll = roll)
+        val deckX = -1.65
+        val deckY = 1.06
+        val x = scale * (deckX * cos(roll) - deckY * sin(roll))
+        val deck = shipPos + SeaLayout.V3(x * cos(shipYaw),
+            rise + scale * (deckX * sin(roll) + deckY * cos(roll)), -x * sin(shipYaw))
+        val watch = if (lively) .16 * sin(time * 1.25) else 0.0
+        place(passenger.root, deck.x, deck.y, deck.z, scale = 1.21,
+            yaw = shipYaw + Math.PI * .37 + watch, roll = roll)
         gulls.forEachIndexed { i, g ->
-            val a = time * 0.25 + i * 2.1
-            val r = 9 + i * 3.5
-            place(g.root, fr.target.x + cos(a) * r, 8 + sin(a * 2) * 0.6, fr.target.z + sin(a) * r * 1.6, 1.0, yaw = atan2(-cos(a) * 1.6, -sin(a)))
+            val (point, yaw) = SeaLayout.gull(fr, time, i)
+            place(g.root, point.x, point.y, point.z, 1.0, yaw = yaw)
         }
         whale?.let { w ->
             val now = SeaLayout.whale(fr, time)

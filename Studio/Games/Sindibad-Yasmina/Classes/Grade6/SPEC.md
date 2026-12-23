@@ -323,7 +323,7 @@ right before anything else:
   HTML animation demos under `Web/demos/` — treat those as throwaway concept
   sketches, not the production codebase).
 - **Folders** *(decision 2026-10-12)*: the web app lives in `Web/`;
-  `Android/` and `iOS/` are reserved for future native apps (not started).
+  `Android/` holds the native app. iOS uses the installable web game.
 - **Staging and publishing** *(decision 2026-10-12)*: pushing to the
   `staging` branch publishes a staging copy at `/staging/` on the same
   website; merging into `main` publishes the live game. Both only when the
@@ -417,6 +417,14 @@ studies them and proposes a fix → tests → a person approves → published.
 3. Fully playable offline after first load (PWA, cached assets).
 4. Clean plugin interface documented so a third party could add a new
    subject/topic without touching core code.
+
+## Native Android Letters Island progression
+
+The December 12, 2026 Android update highlights a single active villager in
+the Golden Letters story. The storyteller, bookseller, and calligrapher unlock
+in that order as players claim their letters. Other conversations become
+available after the three letter quests. Optional exploration and the Arabic
+lesson list remain available during the story.
 
 ## Out of scope for now
 

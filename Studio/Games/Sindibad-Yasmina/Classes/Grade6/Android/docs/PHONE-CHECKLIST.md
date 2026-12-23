@@ -30,25 +30,89 @@ PRs». Run those too; where a step below says *(V-n)* it points to step n there.
 
 - [ ] Create a Sindbad profile and a Yasmina profile; switch between them; progress
       stays separate *(V-2, V-9)*.
-- [ ] «عن الرحلة»: the version reads **0.12.0**; the draft line «المحتوى التعليمي مسوّدة
-      بانتظار مراجعة معلّمين سوريين» is there; the licence lines, «اعرض نصّ رخصة الخط»
-      (the font's licence text opens and scrolls) and the libraries line are readable.
+- [ ] «عن الرحلة» shows the app version and the curriculum draft notice.
 - [ ] Settings: each switch (sound, haptics, calm, large text) toggles by tapping the
       row or the switch.
 
 ## 2. The 3D sea and the walkable islands (#8)
 
-- [ ] The sea draws; tap each island (and each label): the ship sails, the island
-      opens; come back: the ship waits there.
-- [ ] Each of the six subject islands: walk by tapping the ground, drag to pan, pinch
-      to zoom; tap three landmarks; each card's start and review buttons open the
-      right quest. «📋 قائمة الأماكن» and «⛵ البحر» work.
+- [ ] On a new profile, close Arwad Port's introduction and reopen it by
+      tapping the port. Verify the farm and Religious Studies are absent from both sea views.
+- [ ] Pinch, drag and use the zoom buttons in the sea and on a subject island.
+      Check that the zoom signs stay centered and the press animation is circular.
+      Pan while the gulls are visible and watch them stay on their flight paths.
+      Follow a complete sail and walk for each hero. The sprite stays above
+      scenery and labels, then the camera frees up at the destination.
+- [ ] Select an island, tap open water to dismiss its card, and select another
+      island. Try the close and Android Back controls too.
+- [ ] Check the white-edged labels and surf line in portrait and landscape.
+      Check the cloud transition in each direction and with Calm mode on.
+- [ ] Turn Music off while Sound stays on. Listen for surf and gulls at sea and
+      on an island. The recording should sit quietly below music and effects.
+      Turn Sound off and check that the ambience stops.
+
+- [ ] From the final story page, **Sail** opens the 3D sea without an extra
+      chart screen. On returning, **Continue voyage** opens the sea too.
+- [ ] In portrait and landscape, the sea continues behind the HUD and through
+      the screen edges. Temporarily reveal the status and navigation bars by
+      swiping. Check both navigation modes and a display cutout. The drawing
+      stays in place and the HUD buttons remain clear of the cutout.
+- [ ] Open **Voyage route**, **All voyages**, Settings and My journey from the
+      floating HUD. The chart's Sail button returns to the map. The topmost
+      islands stay visible below the HUD and tappable.
+
+- [ ] In the route, swipe over an island. It changes the preview without selecting
+      or entering it. Tap the preview, then the gold Play button. Check the
+      previous score and the muted next stop.
+- [ ] In the sea overview, drag starting over an island or its label and release
+      over another. The view moves, but no island opens. Tap an island, then Play:
+      feel the confirmation immediately, then watch the hero stay on deck through
+      turns and bobbing. On return the ship is docked there. Play the same
+      island again and watch the short harbor turn. Repeat from the guided
+      route, where the boat crosses the sea in a 2D scene.
+- [ ] Tap ground to walk there, then tap a landmark to walk up and interact.
+      Tap a different destination mid-walk. Pan slowly and flick into the
+      camera boundary. Check for smooth motion and no rebound.
 - [ ] Watch frame rate while panning (target: smooth, ≥ 30 fps on a mid phone, ≥ 20
       fps on a 2 GB phone; no stutter longer than a moment). Note the phone's warmth
       after 10 minutes.
-- [ ] The **2D** button and the flat list reach every island.
+- [ ] The **Voyage route** button switches back and every island is reachable.
+
+### Native web-experience port
+
+- [ ] Compare the web and native title, hero picker, story, chart, and selected
+      Letters Island at the same portrait size. Check both languages and 320 dp.
+- [ ] In **Letters Island**, use the analog stick to walk from the dock. Release
+      it to stop, and talk to the highlighted villager when nearby. Check that other villagers stay locked during the
+      story. Claim the letter and verify the next villager unlocks. Check the
+      walking gait, including slowing to a stop and the gentle delayed camera.
+      Watch Hudhud take off, follow, land and hop while the sailor rests.
+      Watch residents' resting movement, mouth shapes and hand gestures during
+      speech. Verify both heroes face the actual movement direction, including
+      the back view when walking north. Pinch to zoom, drag all the way to the
+      monument, then move the joystick to restore camera follow. Verify the
+      resident tap works at the new scale. Claim each golden letter; watch it
+      fly to the highlighted key counter and read the typed tooltip. Complete
+      the monument; watch the three slots light and the flag rise and flutter.
+      Watch the fountain's moving water. Relaunch and verify the saved rewards.
+- [ ] Step on a wrong word on the bridge, then cross in the correct order and
+      open the chest. Relaunch and confirm the bridge and chest stay completed.
+- [ ] Compare input response and frame pacing while walking and crossing the
+      bridge. Check the retained Arabic lesson-list route with TalkBack enabled.
 
 ## 3. Every island's games
+
+- [ ] Pinch zoom a lesson or activity, pan with two fingers, then pinch back to 100%.
+      Verify single-finger scrolling, taps, instrument keys and answer controls.
+- [ ] Submit correct and wrong answers in a quiz and a subject quest. Finish a
+      passed lesson, subject quest and farm task. Hear the distinct cues and
+      victory fanfare, see the stars and confetti, then listen for the music
+      resuming. Complete a piano exercise and check the success sound only
+      plays on completing the step. Open Settings while a lesson is active,
+      adjust both volume sliders independently, resume, and restart the app
+      to check both values persisted. Repeat with Music off, and again with
+      Sound off.
+
 
 Play at least one quest of each game; for each, try one wrong answer (a hint, never
 the answer) and a second wrong answer (the reveal), then finish and check the stars
@@ -87,14 +151,47 @@ and pearls. Replaying a finished quest must not pay its reward twice.
 
 ## 5. Calm mode, large text, sound, haptics
 
-- [ ] **Calm** on: no ship sailing animation (instant), no bobbing, gulls, whale or
-      mist; island games still complete.
+- [ ] **Calm** on: check that cloud transitions, menu growth, walking and
+      voyages all animate with gentler movement.
 - [ ] **Large text** on, and also the system font size at its largest: main questions
       and buttons stay readable and nothing important is cut off at 320/360 dp
       (Settings › Display › Display size at its largest gives about 320 dp). Known:
       words drawn *inside* science/atlas/art pictures do not grow with large text.
+- [ ] In a lesson, check that the answer feedback and correct answer stay
+      readable above **السؤال التالي** or **نتيجة الرحلة**. Repeat after a
+      mistake, on the final question, and with large text. On advancing, the
+      old feedback must disappear before the new question's answer is shown.
 - [ ] **Sound** off: no sound anywhere (including English speech). **Haptics** off: no
-      vibration.
+      vibration. Turn Haptics on and feel the preview, a zoom button tap, a
+      tap to walk, the confirmation on Play, and different pulses for a correct
+      and wrong answer. Try an ordinary lesson, a quest and its review cards.
+- [ ] On a fresh profile in airplane mode, hear Track in the title menu, alt#1
+      on the sea map and while walking islands, and alt#2 in subject stages.
+      Sailing and walking continue the island recording without restarting it.
+      Hear a button cue, a right and
+      wrong answer, then close a successful lesson and an unfinished or
+      zero-star one to hear the separate outcome cues. Music does not compete with the piano
+      or a listening exercise.
+- [ ] With **Music** off and **Sound** on, hear effects and instruments, but no
+      soundtrack. Relaunch and switch profiles to verify that the choices persist
+      independently. Hear the waves alongside the island soundtrack, and hear
+      quiet conversation only on Letters Island. Turn Music off to check that
+      the ambience and effects continue. The hardware volume buttons adjust
+      game media volume.
+
+- [ ] On Letters Island, walk and stop with the stick. Check the hero’s steps,
+      idle breathing, and the bird taking off, flapping, then settling on the
+      shoulder. Look for swaying palms and gulls landing in the crowns. Talk to
+      a character and check the hum, progressively revealed text, and **أظهر النص**.
+- [ ] On the sea map, rotate around the dhow with both characters selected in
+      turn. Look for the lit model from the front, side and back.
+- [ ] In a subject quest, open a hint and revisit an interactive teaching card
+      during practice. Return to the same answer state. Finish, then try the
+      review, retry, and next-lesson actions.
+
+- [ ] Open and close the port introduction, a landmark panel, the Letters
+      Island quest log and dialogue, a lesson hint, and the quit confirmation.
+      Check the grow and shrink animations. Repeat with Calm mode on.
 
 ## 6. Rotation and backgrounding
 
@@ -104,6 +201,10 @@ and pearls. Replaying a finished quest must not pay its reward twice.
 - [ ] Press Home in each of those, open another heavy app, come back: same state; no
       sound continues while the app is in the background (music, English voice).
 - [ ] System back walks back through the screens you came from, then exits.
+- [ ] Android's status and navigation bars stay hidden during play. Swiping from an
+      edge reveals them temporarily in both gesture and three-button navigation.
+      Confirm they hide again after returning from the system UI and that controls
+      remain usable with a display cutout and while entering a profile name.
 
 ## 7. Process death ("Don't keep activities")
 

@@ -14,3 +14,4 @@ dependencyResolutionManagement {
 }
 rootProject.name = "Sindibad"
 include(":app")
+include(":webapp")

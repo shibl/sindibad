@@ -1,4 +1,9 @@
-# Native Android
+# Android
+
+The native rebuild uses the website as its reference. The [web edition](webapp/README.md)
+still builds separately and runs the original website inside an Android WebView.
+
+## Native Android
 
 Kotlin and Jetpack Compose, **Android 9 / API 28 minimum**, compile/target
 API 37. No WebView, JavaScript runtime, HTML lesson rendering or transpiled
@@ -10,6 +15,27 @@ claimed**: it waits for every feature issue to be finished and for the owner's
 phone acceptance ([docs/PHONE-CHECKLIST.md](docs/PHONE-CHECKLIST.md)), which has
 not happened yet. Nothing in this app has been run on a phone or emulator by
 the developers.
+
+### Web experience port
+
+The native title, profile and hero selection, opening story, all-voyages chart,
+and guided sea route now use the web game's artwork and layout as their reference.
+On Letters Island, **Play** opens the original walkable 2D map, with
+analog stick movement, villagers, golden letters, the word bridge, and saved rewards.
+The star over the next villager marks who can talk. Claim their letter to
+unlock the next conversation. The Arabic lesson list is available in the
+quest log and when using TalkBack.
+Lessons use the existing native activity UI for now. The other islands, full
+English localization, and exact visual and timing comparisons are still open.
+
+`node tools/import-opening.mjs` and `node tools/import-walk.mjs` refresh the data
+from the web source. Add `--art` to either command to re-export its original
+artwork with Inkscape. Run `python3 tools/make-passengers.py` after changing
+the walking hero artwork to refresh both deck models. Run
+`node tools/make-walk-rigs.mjs` to refresh the articulated walking layers. The app uses the
+bundled results offline. The original
+island ground is rasterized ahead of time. Native walking and resting
+animations run while the island is visible and the activity is resumed.
 
 ## Status by issue (0.12.0)
 
@@ -59,9 +85,71 @@ regions.
 
 ## Grade 6 island travel
 
-All nine islands can be visited in any order on the native map. Tap an island (or its name) in 3D: the ship sails there and the island opens. The six subject islands open as walkable 3D islands whose landmarks lead to their quests; the port, the Arabic/math islands and the treasure open their native screens. The flat list (2D, and always with TalkBack) opens the activities directly. Treasure is playable on a fresh profile and its certificate is awarded for passing the review.
+Sail opens the full-screen 3D sea directly. The floating HUD includes the guided
+**Voyage route** and **All voyages**. Arwad Port introduces the controls
+on the first visit. Pinch or use the zoom buttons to explore the sea
+and the 3D islands. Dragging an island camera eases toward the touch
+position and flicks coast to a stop. The walking camera follows with a gentle delay, then settles when the sailor stops. Tap open water to close an island's
+selection card. The chosen hero stands on the dhow deck and follows its roll.
+The camera follows the sailor through a full passage and holds at the berth
+before opening the island. Play on the guided route shows the same departure
+and arrival as a 2D sailing scene. On walkable 3D islands, tap a destination to
+walk there or tap a landmark to visit it.
+Island labels show earned and available stars. The home button opens
+the main menu from the sea and island views. Visit the subject stops in any order.
+The route shows one island at a time, the preceding stop’s score and the next
+stop. Swipe or use Previous and Next to browse it, then select the island and
+use **Play**. The route also serves as the TalkBack and 3D fallback view.
+The six subject islands open as walkable 3D islands where available. Treasure
+shows the exact review goal and how to collect the certificate.
 
 The six subject ports cover 7 farm lessons, 10 music lessons, 17 science lessons, 25 Atlas lessons, 25 art lessons and 24 English units. The native app plays the farm's seven quests in a native scene with harvests and ship orders, the music island's ten quests with its piano, staff, rhythm, drum and glasses games, the science island's seventeen quests with their native experiment pictures, the atlas island's twenty-five quests with native maps and timelines, a native globe with country cards and its two games, the English island's twenty-four quests with its ten language games, word cards and word book, the art island's twenty-five quests with its ten art games, a free easel «مرسمي» with saved drawings and the gallery wall, subject practice, and offline English speech when a local voice is available. The [tracker](https://github.com/shibl/sindibad/issues/3) records outstanding specialized activities and owner phone acceptance.
+
+## Grade 6 lessons
+
+Letters Island uses the analog stick with acceleration and braking, articulated
+walking limbs, front/rear and mirrored side views, resting motion and speaking gestures for villagers. Hudhud
+follows in flight and occasionally lands and hops before returning to the
+sailor. Drag across Letters Island to explore the full map, pinch to zoom,
+and use the joystick to return to smooth camera follow. The golden-letter
+counter highlights each piece of the key as villagers award it, with a typed
+explanation and a shortcut to the monument. The final key lights the slots
+and raises a fluttering pennant; the fountain's water jets and ripples animate.
+Lesson and activity screens use pinch magnification and two-finger panning.
+Questions, lesson explanations and feedback reveal gradually in place.
+The globe retains its own map zoom. Successful stage results show a brief
+confetti celebration and larger earned stars.
+
+
+Subject islands teach through explanations, interactive examples, practice and review. The
+[lesson guide](docs/CURRICULUM.md) describes what learners can do on each island.
+
+## Fullscreen and sound
+
+The game draws edge to edge, behind Android's status and navigation areas.
+Swipe from an edge to reveal the normally hidden system controls temporarily.
+The sea HUD floats over the scene with a soft dark fade at the top. Staggered clouds close and reopen when changing screens. Menus, dialogs and
+speech panels grow in and shrink out. Calm mode uses smaller movement and
+keeps the cloud and sailing transitions.
+Game controls avoid display cutouts and the keyboard where needed.
+
+The native app streams three bundled stereo recordings offline. Track plays in the
+main menu, alt#1 accompanies sailing and island exploration, and alt#2 plays during
+subject activities. Each recording loops and continues between scenes sharing it.
+Correct and wrong answers use distinct recorded cues. Passing a stage plays a short victory fanfare with the background track paused until the fanfare finishes. Button and dialogue cues are generated locally. Music and English
+listening exercises and free instruments have no background music. In «ضبط», «الصوت» mutes all audio and «الموسيقى» turns off only
+the soundtrack. Separate sliders adjust effects and music levels. Stage settings open over the current game. Piano keys play their own notes and use the correct-answer cue only when the task is complete. The choices are saved per player. Media volume controls the app,
+and music and effects stop when it leaves the foreground. Sea and island
+scenes play a 40-second shoreline recording underneath the music. Letters Island
+adds a softer recorded crowd conversation, with short voiced greetings at the
+start of resident dialogues. The Sound switch controls both loops and effects
+independently of the soundtrack setting. The Haptics switch controls
+feedback on buttons, navigation and answers. Turning it on gives a preview.
+Correct answers and island confirmation give two short pulses. Wrong answers
+give one longer pulse. The app follows Android's touch vibration setting.
+[Shoreline recording and license](app/src/main/assets/audio/shore-source.txt).
+[Letters Island crowd recording and license](app/src/main/assets/audio/letters-crowd-source.txt).
+[Answer and victory sound licenses](app/src/main/assets/audio/feedback-source.txt).
 
 ## Version 0.11: sailing the 3D sea and walking the six islands (#8)
 
@@ -107,8 +195,8 @@ opens the island's 2D screen, «⛵ البحر» goes back to sea.
 - Lifecycle: each 3D screen creates its own Filament engine and destroys
   every entity, asset, material and buffer when it leaves; frames stop
   when the app is not resumed.
-- Calm mode: no camera swoops or sailing (moves are instant), no idle
-  bobbing, whale, gulls or drifting mist.
+- Calm mode softens transitions and reduces idle movement. Ship passages and
+  tap-to-walk still animate.
 - TalkBack: the 3D views are skipped; the labelled flat lists are used.
 - Walking, routing, the camera, voyages and the budget rules are pure
   Kotlin in `domain/isle/` and `ui/sea/SeaLayout.kt`, with JVM tests.
@@ -471,7 +559,7 @@ opens the island's 2D screen, «⛵ البحر» goes back to sea.
 - Island names and stars are Compose text placed over the 3D view; a tap on an
   island or its name opens it, with the same unlock rules as before.
 - A **2D** button switches to the flat island list; phones that cannot draw
-  in 3D get it automatically. Calm mode stills the ship and the gulls.
+  in 3D get it automatically. Calm mode reduces idle motion.
 - Only the 13 models the sea needs are bundled (`copySharedModels` in
   `app/build.gradle.kts`), and native libraries ship for 64-bit ARM phones only
   (arm64-v8a). Debug APK: about 47 MB (was 38 MB).

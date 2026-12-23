@@ -1,12 +1,12 @@
 // The world map: islands (one per subject), fog over locked ones, a dotted
 // sea route, and the ship that sails the chosen hero between islands.
-// Tapping an unlocked island sails there and opens its panel of topics.
+// Select an island first, then choose Play to sail there.
 //
 // Two ways to draw it: the flat map (SVG, below) and the 3D sea (core/sea/),
 // a preview on the staging copy. Both share the island buttons, so labels,
 // taps, stars and badges work the same.
 
-import { islandSVG, shipSVG, compassSVG, whaleSVG, cloudSVG, hudhudSVG, medalSVG, g, STYLE, styleKey } from '../art/art.js';
+import { islandSVG, shipSVG, heroSVG, compassSVG, whaleSVG, cloudSVG, hudhudSVG, medalSVG, g, STYLE, styleKey } from '../art/art.js';
 import { streak, todayLessons, DAILY_GOAL } from './lesson.js';
 import { save } from './save.js';
 import { topicsIn, getTopic } from './topics.js';
@@ -70,6 +70,12 @@ let el: HTMLElement;             // the .map element
 let onOpenTopic: (topicId: string) => void;    // callback(topicId)
 let layout: Layout | null = null;  // { w, h, size, points: {id: {x, y}} }
 let sailing = false;
+let selected: string | null = null;
+let routeIndex = 0;
+let routeMode = true;
+let swipe: { id: number; x: number; y: number; moved: boolean } | null = null;
+let blockClick = false;
+const calm = () => document.body.classList.contains('calm') || matchMedia('(prefers-reduced-motion: reduce)').matches;
 let walkable: Record<string, unknown> = {};     // island id → walkable island data (worlds/grade6/*.js)
 let onEnterIsland: (id: string) => void;    // callback(id) to go ashore
 
@@ -81,8 +87,31 @@ export function initMap(mapEl: HTMLElement, worldDef: MapWorld, { openTopic, isl
   onEnterIsland = enterIsland;
   new ResizeObserver(() => { if (el.offsetParent) render(); }).observe(el);
   el.addEventListener('click', onClick);
+  el.addEventListener('pointerdown', e => {
+    if (!e.isPrimary || e.button !== 0) return;
+    blockClick = false;
+    swipe = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false };
+  }, { passive: true });
+  window.addEventListener('pointermove', e => {
+    if (swipe && swipe.id === e.pointerId) {
+      swipe.moved ||= Math.hypot(e.clientX - swipe.x, e.clientY - swipe.y) > 10;
+    }
+  }, { passive: true });
+  window.addEventListener('pointerup', e => {
+    if (!swipe || swipe.id !== e.pointerId) return;
+    const dx = e.clientX - swipe.x, dy = e.clientY - swipe.y;
+    blockClick = swipe.moved || Math.hypot(dx, dy) > 10;
+    swipe = null;
+    if (routeMode && blockClick && Math.abs(dx) > Math.max(38, Math.abs(dy) * 1.25)) {
+      const rtl = document.documentElement.dir === 'rtl';
+      browse((dx > 0 ? 1 : -1) * (rtl ? 1 : -1));
+    }
+  }, { passive: true });
+  window.addEventListener('pointercancel', e => {
+    if (swipe?.id === e.pointerId) { swipe = null; blockClick = true; }
+  }, { passive: true });
   // Press and hold an island: Hudhud tells what is there, without sailing.
-  onLongPress(el, '.isle', b => peek(b.dataset.region!));
+  onLongPress(el, '.isle, [data-route-select]', b => peek(b.dataset.region!));
   initViewToggle();
   document.getElementById('sheet')!.addEventListener('click', e => {
     if ((e.target as Element).id === 'sheet' || (e.target as Element).closest('[data-close]')) closeSheet();
@@ -167,9 +196,14 @@ function initViewToggle() {
   let stored = null;
   try { stored = localStorage.getItem(storeKey('mapView')); } catch { /* private mode */ }
   viewChoice = (['2d', '3d'] as (string | null)[]).includes(forcedView) ? forcedView! : STAGING ? stored || '3d' : '2d';
-  const btn = document.getElementById('map-view');
-  if (!btn || !(STAGING || forcedView)) return;
-  btn.hidden = false;
+  routeMode = forcedView !== '2d' && forcedView !== '3d';
+  const btn = document.getElementById('map-view')!;
+  document.getElementById('map-route')!.addEventListener('click', () => {
+    if (sailing) return;
+    routeMode = !routeMode;
+    selected = null;
+    render();
+  });
   btn.addEventListener('click', () => {
     if (sailing) return;
     sfx.tap();
@@ -181,8 +215,10 @@ function initViewToggle() {
 }
 
 function paintToggle() {
-  const btn = document.getElementById('map-view');
-  if (!btn || btn.hidden) return;
+  const btn = document.getElementById('map-view')!;
+  btn.hidden = routeMode || !(STAGING || forcedView || hasWebGL());
+  const route = document.getElementById('map-route')!;
+  route.textContent = routeMode ? 'خريطة البحر' : 'مسار الرحلة';
   const on = viewChoice === '3d';
   btn.textContent = on ? '🗺️ 2D' : '🧊 3D';
   btn.setAttribute('aria-label', on ? 'الخريطة المسطّحة' : 'الخريطة ثلاثية الأبعاد');
@@ -191,7 +227,7 @@ function paintToggle() {
 // Load the 3D sea early (app.js calls this after start-up), so it is ready
 // when the child reaches the map. three.js comes from the offline copy.
 export function preloadMapView(): Promise<Sea | null> {
-  if (!want3D()) return Promise.resolve(null);
+  if (routeMode || !want3D()) return Promise.resolve(null);
   return (viewLoad ||= import('./sea/sea.js').then(m => {
     view = m.createSea(world, { lite: document.body.classList.contains('lite') });
     view.onLayout(placeLabels);
@@ -242,6 +278,7 @@ function render3D() {
     style: { sail: STYLE.sail, flag: STYLE.flag },
   });
   view!.relayout();
+  paintSelection();
   updateStarsBadge();
   paintToggle();
 }
@@ -286,6 +323,15 @@ function berth(id: string): Point {
 // ---------- Render ----------
 
 export function render(): void {
+  if (sailing) return;
+  el.classList.toggle('map--route', routeMode);
+  if (routeMode) {
+    if (is3D()) view?.stop();
+    el.classList.remove('map--3d');
+    renderRoute();
+    paintToggle();
+    return;
+  }
   if (want3D()) {
     if (view) { render3D(); return; }
     // Not loaded yet: show the flat map, and switch when the 3D sea is ready.
@@ -293,7 +339,110 @@ export function render(): void {
   }
   if (el.classList.contains('map--3d')) { view?.stop(); el.classList.remove('map--3d'); }
   render2D();
+  paintSelection();
   paintToggle();
+}
+
+// A guided route and the sea overview use the same progress and Play action.
+function renderRoute(direction = 0): void {
+  const region = world.regions[routeIndex];
+  const previous = world.regions[routeIndex - 1], next = world.regions[routeIndex + 1];
+  const { stars, max } = regionStars(region.id);
+  const hero = save.get().hero || 'sindbad';
+  const priorScore = previous ? regionStars(previous.id) : null;
+  el.innerHTML = `
+    <div class="voyage-route">
+      <p class="voyage-route__count">محطّة ${num(routeIndex + 1)} / ${num(world.regions.length)}</p>
+      <div class="voyage-route__scene">
+        <div class="voyage-route__sailor" aria-hidden="true">${shipSVG({ crew: [hero] })}${heroSVG(hero)}</div>
+        <button class="voyage-route__island" data-route-select data-region="${region.id}" aria-pressed="false">
+          ${islandSVG(region.art)}
+          <b>${region.name}</b><span>${region.subject}</span>
+          <span class="voyage-route__score">★ ${num(stars)} / ${num(max)}</span>
+        </button>
+      </div>
+      <div class="voyage-route__action"></div>
+      <nav class="voyage-route__stops" aria-label="مسار الرحلة">
+        <button class="btn" data-route-step="-1" ${previous ? '' : 'disabled'}>
+          <small>السابق</small><b>${previous?.name || world.home.name}</b>
+          ${priorScore ? `<span>★ ${num(priorScore.stars)} / ${num(priorScore.max)}</span>` : ''}
+        </button>
+        <button class="btn voyage-route__next" data-route-step="1" ${next ? '' : 'disabled'}>
+          <small>التالي</small><b>${next?.name || 'آخر محطّة'}</b>
+        </button>
+      </nav>
+    </div>`;
+  if (direction && !calm()) {
+    const travel = (document.documentElement.dir === 'rtl' ? -1 : 1) * direction;
+    el.querySelector('.voyage-route__scene')?.animate?.(
+      [{ transform: `translateX(${travel * 20}px)`, opacity: .72 }, { transform: 'none', opacity: 1 }],
+      { duration: 220, easing: 'ease-out' },
+    );
+    el.querySelector('.voyage-route__sailor')?.animate?.(
+      [{ transform: `translateX(${travel * 34}px) rotate(${travel * 5}deg)` }, { transform: 'none' }],
+      { duration: 300, easing: 'ease-out' },
+    );
+  }
+  paintSelection();
+  updateStarsBadge();
+}
+
+function browse(delta: number) {
+  if (sailing) return;
+  const index = Math.max(0, Math.min(world.regions.length - 1, routeIndex + delta));
+  if (index === routeIndex) return;
+  routeIndex = index;
+  selected = null;
+  renderRoute(delta);
+}
+
+function selectIsland(id: string) {
+  if (!world.regions.some(r => r.id === id)) return;
+  selected = id;
+  document.getElementById('map-toast')!.hidden = true;
+  sfx.tap();
+  paintSelection();
+}
+
+function paintSelection() {
+  const region = world.regions.find(r => r.id === selected);
+  for (const button of el.querySelectorAll<HTMLButtonElement>('.isle[data-region]:not(.isle--home), [data-route-select]')) {
+    button.setAttribute('aria-pressed', String(!!region && (button.dataset.region === region.id || button.hasAttribute('data-route-select'))));
+  }
+  let action = el.querySelector<HTMLElement>('.voyage-route__action, .map__selection');
+  if (!action) {
+    action = document.createElement('div');
+    action.className = 'map__selection';
+    el.append(action);
+  }
+  action.hidden = !routeMode && !region;
+  action.innerHTML = !region
+    ? (routeMode ? '<p>اضغط على الجزيرة، ثم اضغط «العب».</p>' : '')
+    : `${routeMode ? '' : `<b>${region.name}</b>`}<button class="btn btn--gold" data-island-play ${isUnlocked(region) ? '' : 'disabled'}>العب</button>`;
+}
+
+function playSelection() {
+  const region = world.regions.find(r => r.id === selected);
+  if (!region || !isUnlocked(region) || sailing) return;
+  const enter = () => {
+    if (!el.closest('[data-active]')) return;
+    if (walkable[region.id]) onEnterIsland(region.id); else openSheet(region);
+  };
+  sfx.tap();
+  if (!routeMode) { sailTo(region.id, enter); return; }
+  const dock = () => {
+    sailing = false;
+    if (el.closest('[data-active]')) { save.update(v => { v.at = region.id; }); enter(); }
+  };
+  if (calm() || (save.get() as MapSave).at === region.id) { dock(); return; }
+  sailing = true;
+  sfx.sail();
+  const heading = document.documentElement.dir === 'rtl' ? -1 : 1;
+  const animation = el.querySelector('.voyage-route__sailor')?.animate?.(
+    [{ transform: 'none' }, { transform: `translateX(${heading * 32}px) rotate(${heading * 5}deg)` }],
+    { duration: 310, easing: 'ease-in-out' },
+  );
+  if (animation) void animation.finished.then(dock, dock); else dock();
 }
 
 // An island's button: its label (name and stars, or what opens it), badge,
@@ -385,6 +534,9 @@ let reviewNagged = false;
 // stars just earned → fog lifting → new badges → review reminder / greeting.
 // `after` = { topicId, stars } when returning from a lesson.
 export async function enter(after?: LessonReturn): Promise<void> {
+  const suggested = nextIsland(new Set(dueReviews().map(t => t.region)));
+  routeIndex = Math.max(0, world.regions.findIndex(r => r.id === suggested));
+  selected = null;
   render();
   const s = save.get() as MapSave;
   let spoke = false;
@@ -407,14 +559,14 @@ export async function enter(after?: LessonReturn): Promise<void> {
   const info = rankInfo(s.hero || 'sindbad', total, maxStars);
   if (s.rankLevel === undefined) save.update(v => { v.rankLevel = info.level; });
   else if (info.level > s.rankLevel) { await showRankUp(info); spoke = true; }
-  // Grade complete: the treasure island has at least one star.
+  // Grade complete after the child places the jewel in the treasure chest.
   const last = world.regions[world.regions.length - 1];
-  if (!s.finale && regionStars(last.id).stars > 0) { await showFinale(totalStars()); render(); return; }
+  if (!s.finale && s.world?.[last.id]?.monument) { await showFinale(totalStars()); render(); return; }
   if (spoke) return;
   if (!s.greeted) {
     save.update(v => { v.greeted = true; });
     await wait(500);
-    toast(`مرحباً يا <b>${heroName()}</b>! هذه خريطة بحر الصف السادس. الضباب يخفي الجزر… ابدأ بـ<b>جزيرة الحروف</b>!`, 7000);
+    toast(`مرحباً يا <b>${heroName()}</b>! ابدأ بجزيرة الحروف أو تصفّح المحطّات. اختر جزيرة واضغط «العب»!`, 7000);
     return;
   }
   const due = dueReviews();
@@ -555,6 +707,7 @@ function placeShip({ x, y }: Point) {
 
 function sailTo(id: string, then: () => void) {
   const s = save.get() as MapSave;
+  if (calm()) { save.update(v => { v.at = id; }); render(); then(); return; }
   if (is3D()) {
     const fromId = s.at && (s.at === 'home' || world.regions.some(r => r.id === s.at)) ? s.at : 'home';
     if (fromId === id) { then(); return; }
@@ -608,7 +761,7 @@ function peek(id: string) {
     toast(`<b>${r.name}</b> (${r.subject}) تحت الضباب. 🌫️ اجمع <b>${num(r.unlock!.stars)}</b> نجوم في <b>${req.name}</b> ليتبدّد.`);
     return;
   }
-  toast(`<b>${r.name}</b> — ${r.subject}. ${r.intro}<br>⭐ ${num(stars)} من ${num(max)} • 📚 ${num(n)} ${n > 10 ? 'درساً' : 'دروس'}${badge ? ` • ${r.badge.icon} ${r.badge.name}` : ''}<br><small>اضغط عليها لتبحر إليها ⛵</small>`, 7000);
+  toast(`<b>${r.name}</b> — ${r.subject}. ${r.intro}<br>⭐ ${num(stars)} من ${num(max)} • 📚 ${num(n)} ${n > 10 ? 'درساً' : 'دروس'}${badge ? ` • ${r.badge.icon} ${r.badge.name}` : ''}<br><small>اختر الجزيرة، ثم اضغط «العب» ⛵</small>`, 7000);
 }
 
 // The sea answers a tap too: a ripple, and now and then a fish jumps.
@@ -625,6 +778,18 @@ function splash(e: MouseEvent) {
 }
 
 function onClick(e: MouseEvent) {
+  if ((e.detail > 0 && blockClick) || sailing) return;
+  const target = e.target as Element;
+  if (target.closest('[data-island-play]')) { playSelection(); return; }
+  const step = target.closest<HTMLElement>('[data-route-step]');
+  if (step) {
+    const key = step.dataset.routeStep!;
+    browse(Number(key));
+    if (e.detail === 0) (el.querySelector<HTMLElement>(`[data-route-step="${key}"]:not(:disabled)`) ||
+      el.querySelector<HTMLElement>('[data-route-select]'))?.focus();
+    return;
+  }
+  if (target.closest('[data-route-select]')) { selectIsland(world.regions[routeIndex].id); return; }
   const btn = (e.target as Element).closest<HTMLElement>('.isle');
   if (!btn && !sailing && (e.target as Element).closest('.map__whale')) {
     const w = el.querySelector<HTMLElement>('.map__whale')!;
@@ -649,8 +814,7 @@ function onClick(e: MouseEvent) {
     toast(`الضباب كثيف هنا! اجمع <b>${num(region.unlock!.stars)}</b> نجوم في <b>${req.name}</b> ليتبدّد. معك الآن ${num(stars)}.`);
     return;
   }
-  sfx.tap();
-  sailTo(id, () => (walkable[id] ? onEnterIsland(id) : openSheet(region)));
+  selectIsland(id);
 }
 
 let toastTimer: ReturnType<typeof setTimeout> | undefined;

@@ -66,10 +66,10 @@ fun PearlShop(profile: Profile, busy: Boolean, vm: GameViewModel) {
             }
             FlowRow {
                 listOf("sail" to "الأشرعة", "flag" to "الرايات", "outfit" to "الثياب", "hat" to "هُدهُد").forEach { (key, label) ->
-                    FilterChip(slot == key, { slot = key; previewId = null }, { Text(label) })
+                    MotionFilterChip(slot == key, { slot = key; previewId = null }, { Text(label) })
                 }
             }
-            TextButton({ previewId = null; vm.wear(slot, null) }, enabled = !busy) { Text("ارتدِ الأصلي") }
+            MotionTextButton({ previewId = null; vm.wear(slot, null) }, enabled = !busy) { Text("ارتدِ الأصلي") }
             if (item != null) {
                 Text("معاينة: ${item.title}")
                 val owned = item.id in profile.owned
@@ -80,7 +80,7 @@ fun PearlShop(profile: Profile, busy: Boolean, vm: GameViewModel) {
             }
         } }
         items(cosmetics.filter { it.slot == slot }, key = { it.id }) { cosmetic ->
-            OutlinedButton({ previewId = cosmetic.id }, modifier = Modifier.fillMaxWidth().heightIn(min = 58.dp),
+            MotionOutlinedButton({ previewId = cosmetic.id }, modifier = Modifier.fillMaxWidth().heightIn(min = 58.dp),
                 colors = ButtonDefaults.outlinedButtonColors(containerColor = Paper, contentColor = Ink)) {
                 Text("${cosmetic.title}  •  " + when {
                     profile.style[slot] == cosmetic.id -> "مُرتدى"
@@ -97,10 +97,13 @@ fun TreasureIsland(profile: Profile, vm: GameViewModel) {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(18.dp)) {
         item { PaperCard(Modifier.fillMaxWidth()) {
             SharedArt("objects/chest", "صندوق الكنز", Modifier.fillMaxWidth().height(200.dp))
-            Text("الحكيم لقمان", style = MaterialTheme.typography.headlineLarge)
-            Text("الصندوق لا يُفتح بالقوة، بل بالحكمة. نستعيد ما تعلّمناه من الجزر.")
-            GoldButton("قفل الكنز") { vm.startTopic("review-treasure") }
-            if (profile.certificateEarned) GoldButton("افتح شهادتي") { vm.navigate(Screen.Certificate) }
+            Text("افتح صندوق الكنز", style = MaterialTheme.typography.headlineLarge)
+            Text("تحدّي لقمان: 10 أسئلة من رحلتك. أجب عن 5 منها على الأقل من المحاولة الأولى لتفتح الصندوق وتكسب شهادتك.")
+            if (profile.certificateEarned) {
+                Text("✓ فتحت الكنز وأكملت رحلة الصف السادس!", color = Teal)
+                GoldButton("استلم شهادتي") { vm.navigate(Screen.Certificate) }
+                MotionTextButton(onClick = { vm.startTopic("review-treasure") }) { Text("أعد التحدّي") }
+            } else GoldButton("ابدأ تحدّي الكنز") { vm.startTopic("review-treasure") }
         } }
     }
 }

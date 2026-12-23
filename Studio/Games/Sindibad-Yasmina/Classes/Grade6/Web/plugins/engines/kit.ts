@@ -65,13 +65,14 @@ export interface Round {
   wrong(hint?: string): void;
 }
 
-export function runRounds<T extends Item>({ container, ctx, items, onComplete, renderRound, intro }: {
+export function runRounds<T extends Item>({ container, ctx, items, onComplete, renderRound, intro, firstTryTarget }: {
   container: HTMLElement;
   ctx: LessonCtx;
   items: T[];
   onComplete: (result: Result) => void;
   renderRound: (item: T, round: Round, stage: HTMLElement) => void;
   intro?: string;
+  firstTryTarget?: number;
 }) {
   let i = 0;
   let correct = 0;
@@ -91,6 +92,16 @@ export function runRounds<T extends Item>({ container, ctx, items, onComplete, r
     const stage = document.createElement('div');
     stage.className = 'round';
     container.replaceChildren(stage);
+    const goal = firstTryTarget ? document.createElement('p') : null;
+    const showGoal = () => {
+      if (goal) goal.textContent = `لفتح الصندوق: ${correct} / ${firstTryTarget} إجابات صحيحة من المحاولة الأولى`;
+    };
+    if (goal) {
+      goal.className = 'treasure-progress';
+      goal.setAttribute('aria-live', 'polite');
+      showGoal();
+      stage.append(goal);
+    }
 
     const advance = () => { i += 1; next(); };
     const round: Round = {
@@ -99,7 +110,7 @@ export function runRounds<T extends Item>({ container, ctx, items, onComplete, r
       right(note?: string) {
         if (done) return;
         done = true;
-        if (attempts === 0) correct += 1;
+        if (attempts === 0) { correct += 1; showGoal(); }
         ctx.mark?.(item, attempts === 0);
         ctx.sfx.good();
         streak = attempts === 0 ? streak + 1 : 0;

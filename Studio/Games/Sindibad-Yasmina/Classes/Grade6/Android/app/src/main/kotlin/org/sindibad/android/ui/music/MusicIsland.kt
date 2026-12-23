@@ -2,6 +2,9 @@
 
 package org.sindibad.android.ui.music
 
+import org.sindibad.android.ui.MotionOutlinedButton
+import org.sindibad.android.ui.MotionButton
+import org.sindibad.android.ui.PressSurface
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -57,7 +60,7 @@ private const val ISLAND = "music"
 @Composable
 internal fun MusicIsland(profile: Profile, vm: GameViewModel) {
     val book = remember { QuestBooks.get(ISLAND) }
-    val engine = rememberMusicEngine(profile.preferences.sound)
+    val engine = rememberMusicEngine()
     val scope = rememberCoroutineScope()
     val kit = remember(engine) { MusicKit(engine, book, scope) }
     val notes = profile.goldenNotes(ISLAND)
@@ -82,7 +85,7 @@ internal fun MusicIsland(profile: Profile, vm: GameViewModel) {
             }
         }
         item {
-            Surface(onClick = {
+            PressSurface(onClick = {
                 line = next?.let { Line("الدرس التالي: **${it.title}** في ${station(it.station)?.name.orEmpty()}. اضغط على اسم المكان فوقه السهم الذهبي! ✨", Mood.Think) }
                     ?: Line("جمعت كل النوتات الذهبية! اضغط 🎵 لتسمع أغنية السماء. 🎶", Mood.Think)
             }, color = Color.Transparent) { HelperLine(book.helper.name, line) { mood, m -> NoteHelper(mood, m) } }
@@ -123,7 +126,7 @@ private fun GoldenNotes(book: QuestBook, n: Int, say: (Line) -> Unit) {
                     contentAlignment = Alignment.Center) { Text(if (i < n) "🎵" else "", fontSize = 14.sp) }
             }
         }
-        OutlinedButton(onClick = {
+        MotionOutlinedButton(onClick = {
             say(when {
                 n == 0 -> Line("لم نجمع نوتات ذهبية بعد! أنهِ درساً لتعلّق أول نوتة على قوس قزح. 🌈", Mood.Think)
                 n == book.skySong.size -> Line("أغنية السماء كاملة! 🌈🎶 كل نوتة فيها درس تعلّمته.", Mood.Cheer)
@@ -158,16 +161,16 @@ private fun StationCard(st: Station, book: QuestBook, profile: Profile, next: Qu
                 "piano" -> Piano("C4", "C5", "names", lit = kit.lights.on.keys, onKey = { kit.note(it) })
                 "drums" -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf("dum" to "دُم", "tak" to "تَك").forEach { (k, t) ->
-                        OutlinedButton(onClick = { kit.drumHit(k) }, Modifier.heightIn(min = 56.dp).weight(1f)) { Text("🥁 $t") }
+                        MotionOutlinedButton(onClick = { kit.drumHit(k) }, Modifier.heightIn(min = 56.dp).weight(1f)) { Text("🥁 $t") }
                     }
                 }
-                "metronome" -> OutlinedButton(onClick = { kit.perform { Synth.metronome(90, 8) } }, Modifier.heightIn(min = 48.dp)) {
+                "metronome" -> MotionOutlinedButton(onClick = { kit.perform { Synth.metronome(90, 8) } }, Modifier.heightIn(min = 48.dp)) {
                     Text(if (kit.lights.on.keys.any { it.startsWith("beat:") }) "⏱️ ●" else "⏱️ ○")
                 }
                 "glasses" -> if (glassesReady) Ltr {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                         book.glasses.forEach { g ->
-                            Surface(onClick = { kit.glass(g.id) }, color = if (g.id in kit.lights) Gold.copy(alpha = .3f) else Color.White, shape = RoundedCornerShape(10.dp),
+                            PressSurface(onClick = { kit.glass(g.id) }, color = if (g.id in kit.lights) Gold.copy(alpha = .3f) else Color.White, shape = RoundedCornerShape(10.dp),
                                 modifier = Modifier.weight(1f).heightIn(min = 72.dp).semantics { contentDescription = "كوب ${glassLetter(g.id)}" }) {
                                 GlassView(glassColor(g.color), g.n.toFloat() / g.d, Modifier.padding(2.dp).height(64.dp))
                             }
@@ -190,9 +193,9 @@ private fun StationCard(st: Station, book: QuestBook, profile: Profile, next: Qu
                         }
                         if (done) Stars(stars)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Button(onClick = { vm.startQuest(ISLAND, q.id) }, Modifier.heightIn(min = 48.dp).weight(1f),
+                            MotionButton(onClick = { vm.startQuest(ISLAND, q.id) }, Modifier.heightIn(min = 48.dp).weight(1f),
                                 colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Ink)) { Text(if (done) "↻ العب مجدداً" else "ابدأ ▶") }
-                            if (done) OutlinedButton(onClick = { vm.startTopic(q.topic) }, Modifier.heightIn(min = 48.dp).weight(1f)) { Text("🔁 راجع") }
+                            if (done) MotionOutlinedButton(onClick = { vm.startTopic(q.topic) }, Modifier.heightIn(min = 48.dp).weight(1f)) { Text("🔁 راجع") }
                         }
                     }
                 }
@@ -235,7 +238,7 @@ internal fun IslandQuest(state: org.sindibad.android.AppUiState, vm: GameViewMod
     val book = remember(run.island) { QuestBooks.get(run.island) }
     val profile = state.store.active ?: return
     val prefs = profile.preferences
-    val engine = rememberMusicEngine(prefs.sound)
+    val engine = rememberMusicEngine()
     val scope = rememberCoroutineScope()
     // Each island brings its own part of the player: music its instruments, science its pictures.
     val science = run.island == "science"
@@ -259,6 +262,7 @@ internal fun IslandQuest(state: org.sindibad.android.AppUiState, vm: GameViewMod
     }
     LaunchedEffect(run.id, run.finished) { if (run.finished && state.questReward?.runId != run.id) vm.saveQuest() }
     QuestScreen(run, book, kit, prefs, state.questReward, nextAfter(book, profile, run),
+        saved = run.id in profile.completedSessions, openQuest = { vm.startQuest(run.island, it) },
         helperFace = { mood, m -> when { science -> RobotHelper(mood, m); atlas -> StarHelper(mood, m); english -> ParrotHelper(mood, m); art -> org.sindibad.android.ui.art.BrushHelper(mood, m); else -> NoteHelper(mood, m) } },
         act = QuestActions(vm::questTap, vm::questDrum, vm::questUndo), next = vm::questNext, close = vm::back, saveAgain = vm::saveQuest, busy = state.busy)
 }

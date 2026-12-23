@@ -1,0 +1,10 @@
+Large Crowd Talking by JonasTisell
+License: CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/)
+Original recording: https://freesound.org/people/JonasTisell/sounds/727501/
+MP3 excerpt: https://github.com/maartenba/SlopeTycoon/blob/main/public/audio/sfx/bed-crowd-queue-01.mp3
+Excerpt and license documented in https://github.com/maartenba/SlopeTycoon/blob/main/public/audio/README.md
+
+The downloaded MP3 is preserved in tools/audio/letters-crowd.mp3. The game
+uses a mono 22,050 Hz signed 16-bit PCM loop, filtered to 140–1800 Hz and
+crossfaded over 0.7 seconds, for quiet background conversation on Letters
+Island. The recording was made in a real crowd.

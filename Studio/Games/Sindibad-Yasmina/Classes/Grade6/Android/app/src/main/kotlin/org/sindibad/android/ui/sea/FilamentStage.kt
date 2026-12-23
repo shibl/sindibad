@@ -45,7 +45,7 @@ import kotlin.math.roundToInt
  * models (packaged as assets/models/, see app/build.gradle.kts) loaded with gltfio's
  * ubershader materials, so no compiled material of our own is shipped; flat vertex-coloured
  * meshes for water, ground and paths; and a frame loop that runs only while the screen is
- * resumed, at most every [Quality.frameMs], drawing only when something changed.
+ * resumed, at an even display-vsync cadence, drawing only when something changed.
  *
  * Owns every Filament object it makes. The owner calls [resume]/[pause] with the lifecycle
  * and [destroy] exactly once when the screen goes; after that nothing of it is left.
@@ -89,6 +89,8 @@ internal abstract class FilamentStage(
     /** False once [destroy] ran: nothing may touch a Filament object after that. */
     protected val alive get() = !destroyed
     private var lastNanos = 0L
+    private var frameNumber = 0
+    private var frameDivider = 1
     /** Something changed: draw the next frame. */
     protected var dirty = true
 
@@ -108,7 +110,22 @@ internal abstract class FilamentStage(
         // The game's flat cartoon colours: no filmic tone curve, like the web.
         grading = ColorGrading.Builder().toneMapper(ToneMapper.Linear()).build(engine)
         view.colorGrading = grading
-        view.multiSampleAntiAliasingOptions = View.MultiSampleAntiAliasingOptions().apply { enabled = quality.msaa; sampleCount = 4 }
+        view.antiAliasing = if (quality.antialias) View.AntiAliasing.FXAA else View.AntiAliasing.NONE
+        if (!quality.lowRam) {
+            view.dynamicResolutionOptions = View.DynamicResolutionOptions().apply {
+                enabled = true
+                minScale = .72f
+                maxScale = 1f
+                homogeneousScaling = true
+                quality = View.QualityLevel.LOW
+            }
+            renderer.frameRateOptions = Renderer.FrameRateOptions().apply {
+                interval = 1
+                headRoomRatio = .12f
+                scaleRate = .10f
+                history = 12
+            }
+        }
         view.setShadowingEnabled(false)
 
         sun = EntityManager.get().create()
@@ -295,6 +312,9 @@ internal abstract class FilamentStage(
         if (running || destroyed) return
         running = true
         lastNanos = 0L
+        frameNumber = 0
+        val refresh = textureView.display?.refreshRate ?: 60f
+        frameDivider = if (quality.lowRam) (refresh / 30f).roundToInt().coerceAtLeast(1) else 1
         dirty = true
         Choreographer.getInstance().postFrameCallback(this)
     }
@@ -304,10 +324,12 @@ internal abstract class FilamentStage(
         Choreographer.getInstance().removeFrameCallback(this)
     }
 
+    protected open fun presented() = Unit
+
     override fun doFrame(frameTimeNanos: Long) {
         if (!running) return
         Choreographer.getInstance().postFrameCallback(this)
-        if (lastNanos != 0L && frameTimeNanos - lastNanos < quality.frameMs * 1_000_000L - 2_000_000L) return
+        if (frameNumber++ % frameDivider != 0) return
         val dt = if (lastNanos == 0L) 0.0 else ((frameTimeNanos - lastNanos) / 1e9).coerceAtMost(0.1)
         lastNanos = frameTimeNanos
         try {
@@ -319,6 +341,7 @@ internal abstract class FilamentStage(
                 renderer.render(view)
                 renderer.endFrame()
                 dirty = false
+                presented()
             }
         } catch (t: Throwable) { fail(t) }
     }

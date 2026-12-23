@@ -1,0 +1,9 @@
+Birds With Ocean Waves on the Beach, by Naturthusiast
+License: CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/)
+Original: https://archive.org/details/naturesounds-soundtheraphy/Birds+With+Ocean+Waves+on+the+Beach.mp3
+MP3 mirror and license: https://github.com/betterthanwell/wisdom-timer#-audio-attribution
+Downloaded from public/audio/ambient/ocean.mp3 in that repository.
+
+Sindibad edit: 4–45 second excerpt, filtered and leveled for quiet playback,
+with a one-second crossfade. The bundled file is 40 seconds of mono signed
+16-bit little-endian PCM at 22,050 Hz for the shared Android audio mixer.

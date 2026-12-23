@@ -54,13 +54,7 @@ class AtlasKit(private val engine: MusicEngine, private val scope: CoroutineScop
     override fun play(sound: Sound) {}
     override fun stepOpened(step: Step) {}
     override fun silence() = engine.stop()
-    override fun feedback(good: Boolean, finished: Boolean) = perform {
-        when {
-            !good -> Score(listOf(Hit(0.0, Synth.piano("C3", .35, .14))), emptyList(), .4)
-            finished -> Score(listOf("C5", "E5", "G5").mapIndexed { i, n -> Hit(i * .09, Synth.piano(n, .5, .12)) }, emptyList(), .8)
-            else -> Score.EMPTY
-        }
-    }
+    override fun feedback(good: Boolean, finished: Boolean) = engine.answer(good)
     override val bookName get() = "الدراسات الاجتماعية"
     override val gainChip get() = "🧭 شعاع في البوصلة"
     override val allDoneNext get() = "🎉 أضأت بوصلة الرحّالة كلها!"

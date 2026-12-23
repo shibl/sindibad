@@ -2,6 +2,9 @@
 
 package org.sindibad.android.ui.atlas
 
+import org.sindibad.android.ui.MotionOutlinedButton
+import org.sindibad.android.ui.MotionButton
+import org.sindibad.android.ui.PressSurface
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
@@ -77,14 +80,14 @@ internal fun AtlasIsland(profile: Profile, vm: GameViewModel) {
             }
         }
         item {
-            Surface(onClick = {
+            PressSurface(onClick = {
                 line = next?.let { Line("الدرس التالي: **${it.title}** في ${station(it.station)?.name.orEmpty()}. اضغط على اسم المكان فوقه السهم الذهبي! ✨", Mood.Think) }
                     ?: Line("أضأت البوصلة كلها! 🧭 افتح الأطلس 🌍 وتجوّل في دول العالم.", Mood.Think)
             }, color = Color.Transparent) { HelperLine(book.helper.name, line) { mood, m -> StarHelper(mood, m) } }
         }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = { vm.navigate(Screen.Globe) }, Modifier.heightIn(min = 48.dp).weight(1f),
+                MotionButton(onClick = { vm.navigate(Screen.Globe) }, Modifier.heightIn(min = 48.dp).weight(1f),
                     colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Ink)) { Text("افتح الأطلس 🌍") }
             }
         }
@@ -149,7 +152,7 @@ private fun Compass(n: Int, total: Int, say: () -> Unit) {
             drawPath(star, if (n == total) Color(0xFFFFD36B) else Color(0xFFD8CCB4))
         }
         if (n == total) Text("✨ نجمة سهيل فوق البوصلة", color = Teal, fontWeight = FontWeight.Bold)
-        OutlinedButton(onClick = say, Modifier.heightIn(min = 48.dp)) { Text("🧭 البوصلة") }
+        MotionOutlinedButton(onClick = say, Modifier.heightIn(min = 48.dp)) { Text("🧭 البوصلة") }
     }
 }
 
@@ -165,7 +168,7 @@ private fun StationCard(st: Station, book: QuestBook, profile: Profile, next: Qu
             }
             if (st.id == "atlas") {
                 Text(GLOBE_LINE, style = MaterialTheme.typography.bodyMedium)
-                OutlinedButton(onClick = { vm.navigate(Screen.Globe) }, Modifier.heightIn(min = 48.dp)) { Text("افتح الأطلس 🌍") }
+                MotionOutlinedButton(onClick = { vm.navigate(Screen.Globe) }, Modifier.heightIn(min = 48.dp)) { Text("افتح الأطلس 🌍") }
             }
             book.questsAt(st.id).forEach { q ->
                 val done = profile.questDone(ISLAND, q.id)
@@ -184,9 +187,9 @@ private fun StationCard(st: Station, book: QuestBook, profile: Profile, next: Qu
                         }
                         if (done) Stars(stars)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Button(onClick = { vm.startQuest(ISLAND, q.id) }, Modifier.heightIn(min = 48.dp).weight(1f),
+                            MotionButton(onClick = { vm.startQuest(ISLAND, q.id) }, Modifier.heightIn(min = 48.dp).weight(1f),
                                 colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Ink)) { Text(if (done) "↻ العب مجدداً" else "ابدأ ▶") }
-                            if (done) OutlinedButton(onClick = { vm.startTopic(q.topic) }, Modifier.heightIn(min = 48.dp).weight(1f)) { Text("🔁 راجع") }
+                            if (done) MotionOutlinedButton(onClick = { vm.startTopic(q.topic) }, Modifier.heightIn(min = 48.dp).weight(1f)) { Text("🔁 راجع") }
                         }
                     }
                 }

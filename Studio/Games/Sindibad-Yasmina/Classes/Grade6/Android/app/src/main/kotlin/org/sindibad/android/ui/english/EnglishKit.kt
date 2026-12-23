@@ -2,12 +2,12 @@
 
 package org.sindibad.android.ui.english
 
+import org.sindibad.android.ui.MotionOutlinedButton
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -150,13 +150,7 @@ class EnglishKit(
     }
 
     override fun silence() { engine.stop(); voice.stop() }
-    override fun feedback(good: Boolean, finished: Boolean) = perform {
-        when {
-            !good -> Score(listOf(Hit(0.0, Synth.piano("C3", .35, .14))), emptyList(), .4)
-            finished -> Score(listOf("C5", "E5", "G5").mapIndexed { i, n -> Hit(i * .09, Synth.piano(n, .5, .12)) }, emptyList(), .8)
-            else -> Score.EMPTY
-        }
-    }
+    override fun feedback(good: Boolean, finished: Boolean) = engine.answer(good)
 
     // ---------- The games ----------
 
@@ -235,8 +229,8 @@ fun VocabCard(word: Word, saved: Boolean, voice: EnglishVoice, onToggle: () -> U
             }
             Text(markWord(word.ex, word.en), style = enStyle(MaterialTheme.typography.bodyLarge), modifier = Modifier.fillMaxWidth())
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (voice.ready) OutlinedButton(onClick = { voice.say("${word.en}. ${word.ex}") }, Modifier.heightIn(min = 48.dp).semantics { contentDescription = "استمع إلى ${word.en}" }) { Text("🔊") }
-                OutlinedButton(onClick = onToggle, Modifier.heightIn(min = 48.dp).semantics { stateDescription = if (saved) "في كلماتي" else "ليست في كلماتي" }) {
+                if (voice.ready) MotionOutlinedButton(onClick = { voice.say("${word.en}. ${word.ex}") }, Modifier.heightIn(min = 48.dp).semantics { contentDescription = "استمع إلى ${word.en}" }) { Text("🔊") }
+                MotionOutlinedButton(onClick = onToggle, Modifier.heightIn(min = 48.dp).semantics { stateDescription = if (saved) "في كلماتي" else "ليست في كلماتي" }) {
                     Text(if (saved) "⭐ في كلماتي (اضغط للحذف)" else "☆ أضف إلى كلماتي")
                 }
             }
@@ -282,7 +276,7 @@ private fun ReadingCard(read: Reading, voice: EnglishVoice) {
                 }
             }
             Text(text, Modifier.fillMaxWidth(), style = enStyle(MaterialTheme.typography.bodyLarge))
-            if (voice.ready) OutlinedButton(onClick = { voice.say(read.text.replace("[", "").replace("]", "")) }, Modifier.heightIn(min = 48.dp)) { Text("🔊 اقرأ لي النص") }
+            if (voice.ready) MotionOutlinedButton(onClick = { voice.say(read.text.replace("[", "").replace("]", "")) }, Modifier.heightIn(min = 48.dp)) { Text("🔊 اقرأ لي النص") }
         }
     }
 }
@@ -301,7 +295,7 @@ private fun PickView(step: EnglishGame, items: List<PicItem>, state: StepState, 
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (p.mode == "word") WordPicture(p.pic, Modifier.size(110.dp), emoji = 72.sp, description = if (isEmoji(p.pic)) "الصورة: ${p.pic}" else "الصورة")
         if (p.showWord) Text(p.word, style = enStyle(MaterialTheme.typography.headlineMedium), fontWeight = FontWeight.Bold, color = Sea)
-        if (p.mode != "word" && voice.ready) OutlinedButton(onClick = { voice.say(p.word) }, Modifier.heightIn(min = 56.dp).semantics { contentDescription = "استمع مرة أخرى" }) {
+        if (p.mode != "word" && voice.ready) MotionOutlinedButton(onClick = { voice.say(p.word) }, Modifier.heightIn(min = 56.dp).semantics { contentDescription = "استمع مرة أخرى" }) {
             Text("🔊", fontSize = 26.sp)
         }
         p.note?.let { Text(it, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = Rose, style = MaterialTheme.typography.bodyLarge) }
@@ -419,7 +413,7 @@ private fun SpellView(step: Spell, state: StepState, act: QuestActions, voice: E
                 item.show?.let { Text(it, style = enStyle(MaterialTheme.typography.titleLarge), fontWeight = FontWeight.Bold) }
                 item.ar?.let { Text(it, style = MaterialTheme.typography.titleMedium) }
             }
-            if (voice.ready) OutlinedButton(onClick = { voice.say(word) }, Modifier.heightIn(min = 48.dp).semantics { contentDescription = "استمع إلى الكلمة" }) { Text("🔊") }
+            if (voice.ready) MotionOutlinedButton(onClick = { voice.say(word) }, Modifier.heightIn(min = 48.dp).semantics { contentDescription = "استمع إلى الكلمة" }) { Text("🔊") }
         }
         Ltr {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {

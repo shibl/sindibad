@@ -29,7 +29,7 @@ function chirp(a, t, f0, f1, dur, vol, type = 'sine') {
 }
 function tick() {
     const a = ac();
-    if (!a || !on)
+    if (!a || a.state !== 'running' || document.hidden || !on)
         return;
     const now = a.currentTime;
     // Waves: a slow swell every ~7 s, scaled by how much sea is in view.

@@ -39,6 +39,7 @@ data class P3(val x: Double, val y: Double, val z: Double) {
 class PathGraph(lines: List<List<P3>>) {
     val nodes: List<P3>
     private val adj: List<MutableList<Int>>
+    private val segments: List<Pair<Int, Int>>
 
     /** Where a point is nearest to the network: on the edge a–b, at fraction t. */
     data class Snap(val a: Int, val b: Int, val t: Double, val point: P3, val distance: Double)
@@ -78,6 +79,7 @@ class PathGraph(lines: List<List<P3>>) {
             edges += best!!
         }
         nodes = pts
+        segments = edges.toList()
         adj = List(pts.size) { mutableListOf() }
         for ((a, b) in edges) { adj[a] += b; adj[b] += a }
     }
@@ -87,16 +89,28 @@ class PathGraph(lines: List<List<P3>>) {
 
     /** The nearest point of the network to (x, z). */
     fun snap(x: Double, z: Double): Snap {
-        val p = P3(x, 0.0, z)
-        var best: Snap? = null
-        for (a in adj.indices) for (b in adj[a]) if (a < b) {
-            val t = along(nodes[a], nodes[b], p).coerceIn(0.0, 1.0)
-            val q = lerp(nodes[a], nodes[b], t)
-            val d = q.flat(p)
-            if (best == null || d < best.distance) best = Snap(a, b, t, q, d)
+        var bestA = 0
+        var bestB = 0
+        var bestT = 0.0
+        var bestDistance = Double.POSITIVE_INFINITY
+        for ((a, b) in segments) {
+            val from = nodes[a]
+            val to = nodes[b]
+            val dx = to.x - from.x
+            val dz = to.z - from.z
+            val t = (((x - from.x) * dx + (z - from.z) * dz) / (dx * dx + dz * dz)).coerceIn(0.0, 1.0)
+            val offX = from.x + dx * t - x
+            val offZ = from.z + dz * t - z
+            val distance = offX * offX + offZ * offZ
+            if (distance < bestDistance) {
+                bestA = a
+                bestB = b
+                bestT = t
+                bestDistance = distance
+            }
         }
-        if (best == null) return Snap(0, 0, 0.0, nodes[0], nodes[0].flat(p))
-        return best
+        if (bestA == bestB) return Snap(0, 0, 0.0, nodes[0], hypot(nodes[0].x - x, nodes[0].z - z))
+        return Snap(bestA, bestB, bestT, lerp(nodes[bestA], nodes[bestB], bestT), sqrt(bestDistance))
     }
 
     /** The shortest way along the network from one point to another (both snapped onto it first). */
@@ -211,11 +225,11 @@ class Lens(val eye: P3, val target: P3, val fovDeg: Double, val width: Double, v
 /**
  * The camera rig: a target on the ground looked at from above at a fixed yaw and pitch
  * (scene.ts `rig`). Drag pans, pinch zooms between [min] and [max], a flick glides, and the
- * target stays inside the island's bounds. Calm: no easing, the camera jumps.
+ * target stays inside the island's bounds. Walking uses a gentle follow in both motion modes.
  */
 class Rig(spec: Places.CameraSpec, portrait: Boolean) {
     val yaw = spec.yaw
-    val pitch = spec.pitch
+    val pitch = (spec.pitch - .13).coerceAtLeast(.42)
     val min = spec.min
     val max = spec.max
     private val bounds = spec.bounds
@@ -223,9 +237,11 @@ class Rig(spec: Places.CameraSpec, portrait: Boolean) {
     var goal = target; private set
     var dist = if (portrait) spec.dist[0] else spec.dist[1]; private set
     var goalDist = dist; private set
+    private var following = false
     private var velX = 0.0
     private var velZ = 0.0
     var held = false
+        private set
 
     fun eye() = P3(
         target.x + sin(yaw) * cos(pitch) * dist,
@@ -233,46 +249,72 @@ class Rig(spec: Places.CameraSpec, portrait: Boolean) {
         target.z + cos(yaw) * cos(pitch) * dist,
     )
 
-    fun clamp(p: P3) = P3(p.x.coerceIn(-bounds.x, bounds.x), 0.0, p.z.coerceIn(bounds.zMin, bounds.zMax))
+    fun clamp(p: P3) = P3(p.x.coerceIn(-bounds.x, bounds.x), p.y, p.z.coerceIn(bounds.zMin, bounds.zMax))
 
-    /** Drag: move by the ground distance between two finger points (keeps the ground under the finger). */
-    fun pan(dx: Double, dz: Double) {
-        goal = clamp(P3(goal.x + dx, 0.0, goal.z + dz))
-        target = P3(target.x + dx, 0.0, target.z + dz)
-        velX = dx; velZ = dz
+    fun beginDrag() {
+        held = true
+        following = false
+        stop()
+        goal = target
+        goalDist = dist
     }
+
+    /** Gesture samples update the destination. Display frames ease toward it. */
+    fun pan(dx: Double, dz: Double, dt: Double = 1.0 / 60) {
+        following = false
+        val next = clamp(P3(goal.x + dx, goal.y, goal.z + dz))
+        val rate = 1.0 / dt.coerceIn(.008, .06)
+        val blend = 1 - exp(-dt.coerceIn(.008, .06) * 22)
+        velX += ((next.x - goal.x) * rate - velX) * blend
+        velZ += ((next.z - goal.z) * rate - velZ) * blend
+        goal = next
+    }
+
+    fun endDrag(releaseAge: Double) {
+        held = false
+        if (releaseAge > .08) stop()
+    }
+
     /** Pinch: fingers apart by [ratio] (new / old) zoom in. */
     fun pinch(ratio: Double) {
-        if (ratio <= 0) return
-        goalDist = (goalDist / ratio).coerceIn(min, max)
-        dist = goalDist
+        if (ratio > 0) goalDist = (goalDist / ratio).coerceIn(min, max)
     }
     /** Look at a point (and zoom), easing there. */
     fun focus(x: Double, z: Double, d: Double? = null) {
+        following = false
         goal = clamp(P3(x, 0.0, z))
         if (d != null) goalDist = d.coerceIn(min, max)
         velX = 0.0; velZ = 0.0
     }
+    fun track(hero: P3) {
+        following = true
+        goal = clamp(hero + P3(0.0, 1.1, 0.0))
+        stop()
+    }
+
     fun stop() { velX = 0.0; velZ = 0.0 }
 
     /** One frame: glide, clamp, ease. True while it still moves. */
     fun step(dt: Double, calm: Boolean): Boolean {
-        val k60 = dt * 60
-        if (!held && velX * velX + velZ * velZ > 1e-5) {
-            if (calm) { velX = 0.0; velZ = 0.0 } else {
-                goal = P3(goal.x + velX * k60, 0.0, goal.z + velZ * k60)
-                val decay = 0.88.pow(k60); velX *= decay; velZ *= decay
+        if (!held && (velX * velX + velZ * velZ) > .01) {
+            if (calm) stop() else {
+                val decay = exp(-dt * 11)
+                val travel = (1 - decay) / 11
+                goal = clamp(P3(goal.x + velX * travel, goal.y, goal.z + velZ * travel))
+                velX *= decay
+                velZ *= decay
             }
         }
-        goal = clamp(goal)
         val before = target to dist
-        if (calm) { target = goal; dist = goalDist } else {
-            val a = 1 - exp(-dt * 7)
-            target = target + (goal - target) * a
-            dist += (goalDist - dist) * (1 - exp(-dt * 6))
+        if (calm && !following) { target = goal; dist = goalDist } else {
+            val panEase = 1 - exp(-dt * if (following) 5.0 else if (held) 31.0 else 19.0)
+            target = target + (goal - target) * panEase
+            dist += (goalDist - dist) * (if (calm) 1.0 else 1 - exp(-dt * if (held) 25 else 16))
+            if (target.flat(goal) < 1e-4 && kotlin.math.abs(target.y - goal.y) < 1e-4) target = goal
+            if (kotlin.math.abs(goalDist - dist) < 1e-4) dist = goalDist
         }
-        val moved = before.first.flat(target) > 1e-4 || kotlin.math.abs(before.second - dist) > 1e-4
-        return moved || velX * velX + velZ * velZ > 1e-5
+        val moved = before.first.flat(target) > 1e-4 || kotlin.math.abs(before.first.y - target.y) > 1e-4 || kotlin.math.abs(before.second - dist) > 1e-4
+        return moved || (!held && velX * velX + velZ * velZ > .01)
     }
 }
 
@@ -291,10 +333,9 @@ class IsleWorld(val isle: Places.Isle, val calm: Boolean, width: Double = 1080.0
     var helper: P3 = hero + P3(1.6, 0.0, 1.2); private set
     private var walk: Walk? = null
     private var walked = 0.0
+    private val approachPoints = isle.places.associate { it.id to graph.snap(it.x, it.z).point }
     /** The place the hero is walking to, if any. */
     var destination: String? = null; private set
-    /** The camera follows the hero until the player drags it away. */
-    var following = true; private set
     val walking get() = walk != null
 
     /** The hero starts on the path nearest the camera's start (where the web's helper waits). */
@@ -313,7 +354,18 @@ class IsleWorld(val isle: Places.Isle, val calm: Boolean, width: Double = 1080.0
     fun lens() = Lens(rig.eye(), rig.target, fov(), width, height)
 
     /** Where the hero stands to visit a place: the path point nearest it. */
-    fun approach(place: Places.Place) = graph.snap(place.x, place.z).point.let { P3(it.x, it.y, it.z) }
+    fun approach(place: Places.Place) = approachPoints.getValue(place.id)
+
+    fun nearestInteraction(): Places.Place? = isle.places.filter { canInteract(it) }
+        .minByOrNull { hypot(it.x - hero.x, it.z - hero.z) }
+
+    fun canInteract(place: Places.Place): Boolean =
+        hypot(hero.x - place.x, hero.z - place.z) <= place.r + 2.0 || hero.flat(approach(place)) <= ARRIVE + 1.5
+
+    fun cancelRoute() {
+        walk = null
+        destination = null
+    }
 
     /** The landmark at a ground point: within its reach, or at its approach point; nearest first. */
     fun placeAt(x: Double, z: Double): Places.Place? = isle.places
@@ -323,7 +375,7 @@ class IsleWorld(val isle: Places.Isle, val calm: Boolean, width: Double = 1080.0
     /** The landmark nearest a ground point, however far. */
     fun nearest(x: Double, z: Double): Places.Place = isle.places.minBy { hypot(it.x - x, it.z - z) }
 
-    /** Walk to a place; calm moves the hero there at once and says so. */
+    /** Walk to a place and report arrival when the route finishes. */
     fun walkTo(id: String): String? {
         val place = isle.place(id) ?: return null
         destination = id
@@ -333,10 +385,10 @@ class IsleWorld(val isle: Places.Isle, val calm: Boolean, width: Double = 1080.0
     /** A tap at pixel (x, y): a landmark → walk there; the ground → walk to the nearest path point. */
     fun tap(x: Double, y: Double): String? {
         val lens = lens()
+        placeHit(lens, x, y)?.let { return walkTo(it.id) }
         // The terraces stand at different heights: settle the hit on its own terrace.
         var hit = lens.ground(x, y, 0.0) ?: return null
         repeat(3) { hit = lens.ground(x, y, isle.levelAt(hit.z)) ?: hit }
-        placeHit(lens, x, y)?.let { return walkTo(it.id) }
         destination = null
         return go(graph.snap(hit.x, hit.z).point)
     }
@@ -350,17 +402,18 @@ class IsleWorld(val isle: Places.Isle, val calm: Boolean, width: Double = 1080.0
     }.minByOrNull { p -> lens.project(P3(p.x, p.y, p.z)).let { hypot(it.x - x, it.y - y) } }
 
     private fun go(to: P3): String? {
-        following = true
         val route = graph.route(hero, to)
-        if (calm || route.size < 2) {
+        if (route.size < 2) {
             hero = route.last()
             if (route.size >= 2) heading = Walk(route).heading(Double.MAX_VALUE)
             walk = null
-            rig.focus(hero.x, hero.z)
+            rig.track(hero)
+            lastMoved = true
             helper = hero + P3(1.6, 0.0, 1.2)
             return arrive()
         }
         walk = Walk(route); walked = 0.0
+        rig.track(hero)
         return null
     }
 
@@ -370,7 +423,9 @@ class IsleWorld(val isle: Places.Isle, val calm: Boolean, width: Double = 1080.0
         return id
     }
 
-    fun pan(dx: Double, dz: Double) { following = false; rig.pan(dx, dz) }
+    fun pan(dx: Double, dz: Double, dt: Double = 1.0 / 60) {
+        if (!walking) rig.pan(dx, dz, dt)
+    }
     fun pinch(ratio: Double) { rig.pinch(ratio) }
 
     /**
@@ -379,24 +434,32 @@ class IsleWorld(val isle: Places.Isle, val calm: Boolean, width: Double = 1080.0
      */
     fun step(dt: Double): String? {
         var reached: String? = null
+        val lastHero = hero
+        val usedRoute = walk != null
         walk?.let { w ->
             walked += dt * SPEED
             hero = w.at(walked)
             heading = w.heading(walked)
             if (walked >= w.length) { walk = null; reached = arrive() }
         }
-        if (following && (walk != null || reached != null)) rig.focus(hero.x, hero.z)
+        val movedHero = usedRoute
+        if (movedHero) rig.track(hero)
+        val distance = lastHero.flat(hero)
+        inStride = distance > 1e-4
+        stride += distance * 1.45
         // The helper trots after the hero (island.ts stepHelper: straight, a little slower).
         val goal = hero + P3(1.6, 0.0, 1.2)
         val d = helper.flat(goal)
-        helper = if (calm || d < 0.05) goal.copy(y = groundY(goal)) else {
+        helper = if (d < 1e-4) helper else if (calm || d < 0.05) goal.copy(y = groundY(goal)) else {
             val k = minOf(d, dt * HELPER_SPEED) / d
             P3(helper.x + (goal.x - helper.x) * k, 0.0, helper.z + (goal.z - helper.z) * k).let { it.copy(y = groundY(it)) }
         }
-        lastMoved = rig.step(dt, calm) || walk != null || d > 0.05 || reached != null
+        lastMoved = rig.step(dt, calm) || movedHero || d > 0.05 || reached != null
         return reached
     }
     var lastMoved = true; private set
+    var stride = 0.0; private set
+    var inStride = false; private set
 
     /** The ground's height under a point: the path's where it climbs, else the terrace's. */
     fun groundY(p: P3): Double {

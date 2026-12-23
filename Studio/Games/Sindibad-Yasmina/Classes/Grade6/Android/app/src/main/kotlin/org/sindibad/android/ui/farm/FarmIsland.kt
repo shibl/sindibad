@@ -2,13 +2,14 @@
 
 package org.sindibad.android.ui.farm
 
-import android.media.AudioManager
-import android.media.ToneGenerator
+import org.sindibad.android.ui.MotionOutlinedButton
+import org.sindibad.android.ui.MotionTextButton
+import org.sindibad.android.ui.PressSurface
+import org.sindibad.android.ui.gameClickable
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -22,12 +23,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.*
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
@@ -36,9 +37,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import org.sindibad.android.GameViewModel
+import org.sindibad.android.audio.JourneySound
+import org.sindibad.android.audio.LocalGameAudio
 import org.sindibad.android.content.Topics
 import org.sindibad.android.domain.*
 import org.sindibad.android.ui.*
@@ -76,7 +78,7 @@ internal fun FarmIsland(profile: Profile, vm: GameViewModel) {
     BackHandler(selected != null || dialog != null) { if (dialog != null) dialog = null else selected = null }
     val run = selected?.let { barn.runs[it] }
     val quest = run?.let { book.quest(it.quest) }
-    FarmFeedback(run, profile.preferences)
+    FarmFeedback(run)
 
     fun open(place: String) {
         note = null
@@ -118,45 +120,45 @@ internal fun FarmIsland(profile: Profile, vm: GameViewModel) {
                 b.runs[p]?.let { r -> b.copy(runs = b.runs + (p to r.copy(say = hint, mood = Mood.Think))) } ?: b
             }
         }
-        if (run != null && run.lapses.isNotEmpty()) PaperCard(Modifier.fillMaxWidth()) {
-            run.lapses.forEach { Text("⏳ $it", Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = Teal) }
+        GamePanelValue(run?.lapses?.takeIf { it.isNotEmpty() }) { alerts ->
+            PaperCard(Modifier.fillMaxWidth()) {
+                alerts.forEach { Text("⏳ $it", Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = Teal) }
+            }
         }
-        val place = selected
-        when {
-            place == null -> {}
-            run == null || quest == null -> if (place.startsWith("plot-")) CropChooser(placeName(place), barn.plotChoices(played, book)) { vm.startFarm(place, it) }
-            run.phase(quest) == FarmPhase.Steps && run.picking != null -> PickPanel(place, run, quest.steps[run.step].pickFor(run.picking)!!, vm)
-            run.phase(quest) == FarmPhase.Steps -> ToolTray(place, run, quest, book, vm)
-            run.phase(quest) == FarmPhase.Review -> ReviewPanel(place, run, quest, vm)
-            else -> ResultPanel(run, quest, book) {
-                vm.finishFarm(place)
-                selected = null
-                val next = book.quests.getOrNull(barn.quest + if (run.forQuest) 1 else 0)
-                note = if (run.forQuest) next?.let { "المهمّة التالية: ${it.goal}. اتبع السهم الذهبي! ✨" }
-                    ?: "أنت مزارع ماهر! ازرع ما تحبّ، ولبِّ طلبات السفينة، وزيّن مزرعتك. 🌾" else null
+        GamePanelValue(selected?.let { Triple(it, run, quest) }) { (place, run, quest) ->
+            when {
+                run == null || quest == null -> if (place.startsWith("plot-")) CropChooser(placeName(place), barn.plotChoices(played, book)) { vm.startFarm(place, it) }
+                run.phase(quest) == FarmPhase.Steps && run.picking != null -> PickPanel(place, run, quest.steps[run.step].pickFor(run.picking)!!, vm)
+                run.phase(quest) == FarmPhase.Steps -> ToolTray(place, run, quest, book, vm)
+                run.phase(quest) == FarmPhase.Review -> ReviewPanel(place, run, quest, vm)
+                else -> ResultPanel(run, quest, book) {
+                    vm.finishFarm(place)
+                    selected = null
+                    val next = book.quests.getOrNull(barn.quest + if (run.forQuest) 1 else 0)
+                    note = if (run.forQuest) next?.let { "المهمّة التالية: ${it.goal}. اتبع السهم الذهبي! ✨" }
+                        ?: "أنت مزارع ماهر! ازرع ما تحبّ، ولبِّ طلبات السفينة، وزيّن مزرعتك. 🌾" else null
+                }
             }
         }
         Text("المحتوى التعليمي مسوّدة بانتظار مراجعة معلّمين سوريين.", color = Paper.copy(alpha = .8f), style = MaterialTheme.typography.bodySmall)
     }
-    when (dialog) {
-        "helpers" -> HelperDialog(barn, book, dismissable = barn.helperChosen, close = { dialog = null }) { id ->
-            vm.updateBarn { it.chooseHelper(id) }
-            note = book.helpers[id]?.fact
-            dialog = null
-        }
-        "quests" -> QuestsDialog(profile, book, { dialog = null }, { dialog = "helpers" }) { dialog = null; vm.startTopic(it) }
-        "barn" -> BarnDialog(barn, book) { dialog = null }
-        "orders" -> OrdersDialog(barn, book, { dialog = null }) { i ->
-            val order = barn.board[i]
-            vm.farmWithBook { b, p -> b.deliver(i, p) }
-            note = "أبحرت السفينة بطلب ${order.who}! ربحنا ${order.coins} 🪙. في الدرس الأول من الكتاب: نختار المنتج، ونحسب التكاليف والربح. 🧮"
-            dialog = null
-        }
-        "decor" -> DecorDialog(barn, book, { dialog = null }) { id ->
-            vm.updateBarn { it.decorate(id) }
-            note = book.decorations.getValue(id).let { it.name + " " + it.fact }
-            dialog = null
-        }
+    HelperDialog(dialog == "helpers", barn, book, dismissable = barn.helperChosen, close = { dialog = null }) { id ->
+        vm.updateBarn { it.chooseHelper(id) }
+        note = book.helpers[id]?.fact
+        dialog = null
+    }
+    QuestsDialog(dialog == "quests", profile, book, { dialog = null }, { dialog = "helpers" }) { dialog = null; vm.startTopic(it) }
+    BarnDialog(dialog == "barn", barn, book) { dialog = null }
+    OrdersDialog(dialog == "orders", barn, book, { dialog = null }) { i ->
+        val order = barn.board[i]
+        vm.farmWithBook { b, p -> b.deliver(i, p) }
+        note = "أبحرت السفينة بطلب ${order.who}! ربحنا ${order.coins} 🪙. في الدرس الأول من الكتاب: نختار المنتج، ونحسب التكاليف والربح. 🧮"
+        dialog = null
+    }
+    DecorDialog(dialog == "decor", barn, book, { dialog = null }) { id ->
+        vm.updateBarn { it.decorate(id) }
+        note = book.decorations.getValue(id).let { it.name + " " + it.fact }
+        dialog = null
     }
 }
 
@@ -175,7 +177,7 @@ private fun FarmHud(barn: Barn, book: FarmBook, open: (String) -> Unit) {
 
 @Composable
 private fun Chip(text: String, description: String?, onClick: () -> Unit) {
-    Surface(onClick = onClick, color = Paper, shape = RoundedCornerShape(50), border = BorderStroke(1.dp, Sand),
+    PressSurface(onClick = onClick, color = Paper, shape = RoundedCornerShape(50), border = BorderStroke(1.dp, Sand),
         modifier = Modifier.heightIn(min = 48.dp).semantics { if (description != null) contentDescription = description }) {
         Box(Modifier.padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
             Text(text, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(vertical = 12.dp))
@@ -264,7 +266,7 @@ private fun FarmScene(barn: Barn, played: Set<String>, selected: String?, calm: 
             // At least 48 dp, centred on the place: a plot is about 49 × 45 dp on a 320 dp phone (#15).
             val w = maxOf(unit * r.w, 48.dp); val h = maxOf(unit * r.h, 48.dp)
             Box(Modifier.offset(unit * r.x - (w - unit * r.w) / 2, unit * r.y - (h - unit * r.h) / 2).size(w, h)
-                .clickable(onClickLabel = "افتح") { open(place) }
+                .gameClickable(onClickLabel = "افتح") { open(place) }
                 .semantics { contentDescription = label; role = Role.Button; this.selected = place == selected })
         }
     }
@@ -302,16 +304,20 @@ private fun HelperPortrait(id: String, modifier: Modifier = Modifier) {
 
 @Composable
 private fun HelperBubble(helper: String, name: String, say: String, mood: Mood, ask: () -> Unit) {
+    DialogueHum(name.ifBlank { helper }, say)
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Surface(onClick = ask, shape = CircleShape, color = Paper, border = BorderStroke(2.dp, Gold),
+        PressSurface(onClick = ask, shape = CircleShape, color = Paper, border = BorderStroke(2.dp, Gold),
             modifier = Modifier.size(64.dp).semantics { contentDescription = "$name: اطلب تلميحاً" }) {
-            HelperPortrait(helper, Modifier.fillMaxSize())
+            HelperPortrait(helper, Modifier.fillMaxSize().dialogueBreath())
         }
-        Surface(Modifier.weight(1f), color = if (mood == Mood.Oops) Color(0xFFFFF0E0) else Paper, shape = RoundedCornerShape(18.dp),
+        SpeechTrail()
+        Surface(Modifier.weight(1f).speechEntrance(TransformOrigin.Center), color = if (mood == Mood.Oops) Color(0xFFFFF0E0) else Paper, shape = RoundedCornerShape(18.dp),
             border = BorderStroke(1.dp, if (mood == Mood.Oops) Rose else Sand)) {
-            Column(Modifier.padding(12.dp)) {
-                Text(name, style = MaterialTheme.typography.labelLarge, color = Teal)
-                Text(say, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.bodyLarge)
+            GamePanelSwap(say, Modifier.padding(12.dp)) { message ->
+                Column {
+                    Text(name, style = MaterialTheme.typography.labelLarge, color = Teal)
+                    TypedSpeech(AnnotatedString(message), style = MaterialTheme.typography.bodyLarge)
+                }
             }
         }
     }
@@ -322,7 +328,7 @@ private fun CropChooser(plot: String, crops: List<FarmQuest>, plant: (String) ->
     PaperCard(Modifier.fillMaxWidth()) {
         Text("ماذا نزرع في $plot؟", style = MaterialTheme.typography.titleMedium)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            crops.forEach { q -> OutlinedButton(onClick = { plant(q.id) }, Modifier.heightIn(min = 52.dp)) { Text("${q.icon} ${q.name}") } }
+            crops.forEach { q -> MotionOutlinedButton(onClick = { plant(q.id) }, Modifier.heightIn(min = 52.dp)) { Text("${q.icon} ${q.name}") } }
         }
     }
 }
@@ -356,7 +362,7 @@ private fun ToolTray(place: String, run: FarmRun, quest: FarmQuest, book: FarmBo
                 val tool = book.tools.getValue(id)
                 val done = id in run.done
                 val glow = run.glows(quest, id)
-                Surface(onClick = { vm.updateBarn { it.act(place, id) } },
+                PressSurface(onClick = { vm.updateBarn { it.act(place, id) } },
                     color = when { glow -> Color(0xFFFFF59D); done -> Color(0xFFE3F2E1); else -> Color.White },
                     border = BorderStroke(if (glow) 3.dp else 1.dp, if (glow) Gold else Sand), shape = RoundedCornerShape(14.dp),
                     modifier = Modifier.widthIn(min = 64.dp).heightIn(min = 64.dp).semantics {
@@ -383,8 +389,8 @@ private fun PickPanel(place: String, run: FarmRun, pick: FarmPick, vm: GameViewM
     }
     PaperCard(Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(pick.ask, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-            TextButton(onClick = { vm.updateBarn { it.pickClose(place) } }, Modifier.semantics { contentDescription = "إغلاق الاختيار" }) { Text("✕") }
+            TypedNarration(AnnotatedString(pick.ask), MaterialTheme.typography.titleMedium, Modifier.weight(1f))
+            MotionTextButton(onClick = { vm.updateBarn { it.pickClose(place) } }, Modifier.semantics { contentDescription = "إغلاق الاختيار" }) { Text("✕") }
         }
         if (pick.type == "dial") {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -395,7 +401,7 @@ private fun PickPanel(place: String, run: FarmRun, pick: FarmPick, vm: GameViewM
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOf(-10, -1, 1, 10).forEach { d ->
-                    OutlinedButton(onClick = { vm.updateBarn { it.pickDial(place, d) } }, Modifier.weight(1f).heightIn(min = 52.dp),
+                    MotionOutlinedButton(onClick = { vm.updateBarn { it.pickDial(place, d) } }, Modifier.weight(1f).heightIn(min = 52.dp),
                         contentPadding = PaddingValues(2.dp)) { Text(if (d > 0) "+$d" else "−${-d}") }
                 }
             }
@@ -411,7 +417,7 @@ private fun PickPanel(place: String, run: FarmRun, pick: FarmPick, vm: GameViewM
                 val description = listOf(o.label.ifBlank { artName(o.art) }, if (pick.type == "oneEach" && group != null) group else "",
                     if (chosen) (if (pick.type == "order") "رقم ${run.chosen.indexOf(i) + 1}" else "مختار") else "", if (shown) "هذا هو الصحيح" else "")
                     .filter(String::isNotBlank).joinToString("، ")
-                Surface(onClick = { vm.updateBarn { it.pickTap(place, i) } },
+                PressSurface(onClick = { vm.updateBarn { it.pickTap(place, i) } },
                     color = when { chosen -> Color(0xFFE3F2E1); shown -> Color(0xFFFFF59D); else -> Color.White },
                     border = BorderStroke(if (shown || chosen) 3.dp else 1.dp, if (shown) Gold else if (chosen) Correct else Sand),
                     shape = RoundedCornerShape(14.dp),
@@ -449,17 +455,17 @@ private fun ReviewPanel(place: String, run: FarmRun, quest: FarmQuest, vm: GameV
     val order = remember(run.id, run.reviewIndex) { question.choices.indices.shuffled(Random(run.id.hashCode() + run.reviewIndex)) }
     Text("مراجعة سريعة  •  ${run.reviewIndex + 1} / ${run.review.size}", color = Paper)
     PaperCard(Modifier.fillMaxWidth()) {
-        Text(question.prompt, style = MaterialTheme.typography.titleLarge)
+        TypedNarration(AnnotatedString(question.prompt), MaterialTheme.typography.titleLarge)
         order.forEach { i ->
             val isAnswer = run.reviewResolved && i in question.answer
-            OutlinedButton(onClick = { vm.updateBarn { it.answer(place, i, question) } }, Modifier.fillMaxWidth().heightIn(min = 52.dp),
+            MotionOutlinedButton(onClick = { vm.updateBarn { it.answer(place, i, question) } }, Modifier.fillMaxWidth().heightIn(min = 52.dp),
                 enabled = !run.reviewResolved, border = BorderStroke(if (isAnswer) 2.dp else 1.dp, if (isAnswer) Correct else Sand)) {
                 Text(question.choices[i], style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
             }
         }
         if (run.reviewLast != null) {
-            Text(if (run.reviewResolved) question.explanation else "ليس تماماً… ${question.hint}",
-                Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = if (run.reviewLast == true) Correct else Ink)
+            TypedNarration(AnnotatedString(if (run.reviewResolved) question.explanation else "ليس تماماً… ${question.hint}"),
+                MaterialTheme.typography.bodyLarge.copy(color = if (run.reviewLast == true) Correct else Ink))
             if (run.reviewResolved) {
                 Text("الإجابة: ${question.answerText()}", fontWeight = FontWeight.Bold)
                 GoldButton(if (run.reviewIndex == run.review.lastIndex) "النتيجة" else "السؤال التالي") { vm.updateBarn { it.nextReview(place) } }
@@ -474,7 +480,7 @@ private fun ResultPanel(run: FarmRun, quest: FarmQuest, book: FarmBook, next: ()
     PaperCard(Modifier.fillMaxWidth()) {
         Text(if (run.forQuest) "مهمّة مكتملة!" else "أحسنت!", color = Teal)
         Text("${quest.icon} ${quest.title}", style = MaterialTheme.typography.headlineSmall)
-        Stars(run.stars())
+        ResultStars(run.stars())
         Text("${run.correct} من ${run.total} صحيحة من المحاولة الأولى (الأعمال والمراجعة)")
         Text("📖 تعلّمنا من كتاب «${quest.book}»:", fontWeight = FontWeight.Bold)
         quest.learned.forEach { Text("• $it") }
@@ -484,13 +490,13 @@ private fun ResultPanel(run: FarmRun, quest: FarmQuest, book: FarmBook, next: ()
 }
 
 @Composable
-private fun HelperDialog(barn: Barn, book: FarmBook, dismissable: Boolean, close: () -> Unit, choose: (String) -> Unit) {
-    AlertDialog(onDismissRequest = { if (dismissable) close() }, title = { Text("اختر مساعدك في المزرعة") },
-        confirmButton = { if (dismissable) TextButton(onClick = close) { Text("إغلاق") } },
+private fun HelperDialog(shown: Boolean, barn: Barn, book: FarmBook, dismissable: Boolean, close: () -> Unit, choose: (String) -> Unit) {
+    GameAlert(shown = shown, onDismissRequest = { if (dismissable) close() }, title = { Text("اختر مساعدك في المزرعة") },
+        confirmButton = { if (dismissable) MotionTextButton(onClick = close) { Text("إغلاق") } },
         text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("يرافقك في كل المهمات، ويدلّك حين تحتار.")
             book.helpers.forEach { (id, h) ->
-                Surface(onClick = { choose(id) }, shape = RoundedCornerShape(16.dp), color = if (barn.helperChosen && barn.helper == id) Sand else Paper,
+                PressSurface(onClick = { choose(id) }, shape = RoundedCornerShape(16.dp), color = if (barn.helperChosen && barn.helper == id) Sand else Paper,
                     border = BorderStroke(1.dp, Sand), modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {
                         contentDescription = "${h.name}، ${h.kind}: ${h.blurb}"; role = Role.Button }) {
                     Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -506,12 +512,12 @@ private fun HelperDialog(barn: Barn, book: FarmBook, dismissable: Boolean, close
 }
 
 @Composable
-private fun QuestsDialog(profile: Profile, book: FarmBook, close: () -> Unit, changeHelper: () -> Unit, review: (String) -> Unit) {
+private fun QuestsDialog(shown: Boolean, profile: Profile, book: FarmBook, close: () -> Unit, changeHelper: () -> Unit, review: (String) -> Unit) {
     val barn = profile.barn
     val played = profile.topics.keys
-    AlertDialog(onDismissRequest = close, title = { Text("📜 مهمّات المزرعة") },
-        confirmButton = { TextButton(onClick = close) { Text("حسناً") } },
-        dismissButton = { TextButton(onClick = changeHelper) { Text("🔄 غيّر المساعد") } },
+    GameAlert(shown = shown, onDismissRequest = close, title = { Text("📜 مهمّات المزرعة") },
+        confirmButton = { MotionTextButton(onClick = close) { Text("حسناً") } },
+        dismissButton = { MotionTextButton(onClick = changeHelper) { Text("🔄 غيّر المساعد") } },
         text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("مستوى المزرعة ${barn.level(book)} · الخبرة ${barn.xp}", color = Teal)
             book.quests.forEachIndexed { i, q ->
@@ -523,7 +529,7 @@ private fun QuestsDialog(profile: Profile, book: FarmBook, close: () -> Unit, ch
                         done -> {
                             Stars(profile.topics[q.topic]?.stars ?: 0)
                             Text("كتاب «${q.book}»", style = MaterialTheme.typography.bodySmall)
-                            TextButton(onClick = { review(q.topic) }, Modifier.heightIn(min = 48.dp)) { Text("🔁 راجع") }
+                            MotionTextButton(onClick = { review(q.topic) }, Modifier.heightIn(min = 48.dp)) { Text("🔁 راجع") }
                         }
                         open -> Text(q.goal, style = MaterialTheme.typography.bodySmall)
                         else -> Text("تُفتح بعد المهمّة السابقة", style = MaterialTheme.typography.bodySmall)
@@ -534,8 +540,8 @@ private fun QuestsDialog(profile: Profile, book: FarmBook, close: () -> Unit, ch
 }
 
 @Composable
-private fun BarnDialog(barn: Barn, book: FarmBook, close: () -> Unit) {
-    AlertDialog(onDismissRequest = close, title = { Text("🧺 المخزن") }, confirmButton = { TextButton(onClick = close) { Text("حسناً") } },
+private fun BarnDialog(shown: Boolean, barn: Barn, book: FarmBook, close: () -> Unit) {
+    GameAlert(shown = shown, onDismissRequest = close, title = { Text("🧺 المخزن") }, confirmButton = { MotionTextButton(onClick = close) { Text("حسناً") } },
         text = { Column(Modifier.verticalScroll(rememberScrollState())) {
             val items = book.products.filter { (id, _) -> barn.stock.getOrDefault(id, 0) > 0 }
             if (items.isEmpty()) Text("المخزن فارغ. احصد المحاصيل لتملأه!")
@@ -545,8 +551,8 @@ private fun BarnDialog(barn: Barn, book: FarmBook, close: () -> Unit) {
 }
 
 @Composable
-private fun OrdersDialog(barn: Barn, book: FarmBook, close: () -> Unit, deliver: (Int) -> Unit) {
-    AlertDialog(onDismissRequest = close, title = { Text("⛵ طلبات سوق السبت") }, confirmButton = { TextButton(onClick = close) { Text("إغلاق") } },
+private fun OrdersDialog(shown: Boolean, barn: Barn, book: FarmBook, close: () -> Unit, deliver: (Int) -> Unit) {
+    GameAlert(shown = shown, onDismissRequest = close, title = { Text("⛵ طلبات سوق السبت") }, confirmButton = { MotionTextButton(onClick = close) { Text("إغلاق") } },
         text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("السفينة تحمل منتجاتنا إلى ميناء أرواد. لكل طلب سعر وربح!", style = MaterialTheme.typography.bodySmall)
             if (barn.board.isEmpty()) Text("لا طلبات بعد. أنهِ مهمّة البطاطا أولاً، فيأتي أول زبون! 🥔")
@@ -561,8 +567,8 @@ private fun OrdersDialog(barn: Barn, book: FarmBook, close: () -> Unit, deliver:
 }
 
 @Composable
-private fun DecorDialog(barn: Barn, book: FarmBook, close: () -> Unit, buy: (String) -> Unit) {
-    AlertDialog(onDismissRequest = close, title = { Text("🌹 زيّن مزرعتك") }, confirmButton = { TextButton(onClick = close) { Text("إغلاق") } },
+private fun DecorDialog(shown: Boolean, barn: Barn, book: FarmBook, close: () -> Unit, buy: (String) -> Unit) {
+    GameAlert(shown = shown, onDismissRequest = close, title = { Text("🌹 زيّن مزرعتك") }, confirmButton = { MotionTextButton(onClick = close) { Text("إغلاق") } },
         text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("معك ${barn.coins} 🪙. اكسب القطع الذهبية من طلبات السفينة. الزينة للجمال فقط.", style = MaterialTheme.typography.bodySmall)
             book.decorations.forEach { (id, d) ->
@@ -575,26 +581,18 @@ private fun DecorDialog(barn: Barn, book: FarmBook, close: () -> Unit, buy: (Str
 
 /** Answer sounds and haptics for farm actions, respecting the profile; nothing plays on restoration. */
 @Composable
-private fun FarmFeedback(run: FarmRun?, prefs: Preferences) {
-    val haptic = LocalHapticFeedback.current
+private fun FarmFeedback(run: FarmRun?) {
+    val haptics = LocalGameHaptics.current
+    val audio = LocalGameAudio.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    var tone by remember { mutableStateOf<ToneGenerator?>(null) }
-    DisposableEffect(lifecycle) {
-        val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_STOP) { tone?.release(); tone = null } }
-        lifecycle.addObserver(observer)
-        onDispose { lifecycle.removeObserver(observer); tone?.release(); tone = null }
-    }
     val key = run?.let { "${it.id}:${it.beat}:${it.reviewAttempts}:${it.reviewIndex}" }
     var previous by remember { mutableStateOf(key) }
     LaunchedEffect(key) {
         if (key != null && previous != null && key != previous && run.id == previous?.substringBefore(':') &&
             lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
             val bad = run.mood == Mood.Oops || run.reviewLast == false
-            if (prefs.haptics) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-            if (prefs.sound) {
-                if (tone == null) tone = runCatching { ToneGenerator(AudioManager.STREAM_MUSIC, 25) }.getOrNull()
-                tone?.startTone(if (bad) ToneGenerator.TONE_PROP_NACK else ToneGenerator.TONE_PROP_ACK, 120)
-            }
+            haptics.play(if (bad) HapticCue.Error else HapticCue.Success)
+            JourneySound.feedback(audio, !bad)
         }
         previous = key
     }

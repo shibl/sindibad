@@ -2,6 +2,9 @@
 
 package org.sindibad.android.ui.quest
 
+import org.sindibad.android.ui.MotionOutlinedButton
+import org.sindibad.android.ui.MotionTextButton
+import org.sindibad.android.ui.PressSurface
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
@@ -15,9 +18,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -113,12 +115,14 @@ fun isLatin(text: String) = LATIN.matches(text)
 fun QuestScreen(
     run: QuestRun, book: QuestBook, kit: QuestKit, prefs: Preferences, reward: QuestReward?, nextQuest: Quest?,
     helperFace: @Composable (Mood, Modifier) -> Unit, act: QuestActions, next: () -> Unit, close: () -> Unit, saveAgain: () -> Unit,
-    busy: Boolean,
+    busy: Boolean, saved: Boolean, openQuest: (String) -> Unit,
 ) {
     val quest = run.quest(book)
     val scroll = rememberScrollState()
+    var review by rememberSaveable(run.id, run.index) { mutableStateOf(false) }
+    var hint by rememberSaveable(run.id, run.index) { mutableStateOf(false) }
     LaunchedEffect(run.index, run.finished) { scroll.scrollTo(0); kit.silence() }
-    QuestFeedback(run, kit, prefs)
+    QuestFeedback(run, kit)
     // A fresh step plays its own sound once (not again after rotation or process death).
     var opened by rememberSaveable { mutableStateOf("") }
     val key = "${run.id}:${run.index}"
@@ -139,16 +143,75 @@ fun QuestScreen(
     CompositionLocalProvider(LocalEnglishLtr provides kit.ltrEnglish) {
     Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         QuestHeader(quest, run)
-        if (run.finished) { ResultCard(quest, run, book, kit, reward, nextQuest, busy, saveAgain, close); return@Column }
+        if (run.finished) {
+            ResultCard(quest, run, book, kit, reward, nextQuest, busy, saved, saveAgain, close, openQuest) { review = true }
+            return@Column
+        }
         val step = run.step(book)
         val line = run.state.line ?: Line(step.say ?: step.hint ?: quest.goal, Mood.Happy)
-        HelperLine(book.helper.name, line, helperFace)
-        PaperCard(Modifier.fillMaxWidth()) {
-            StepView(step, run.state, kit, act)
-            if (run.state.done) GoldButton(if (step is Explore) "فهمت! ◀" else "تابِع ◀", true, next)
+        HelperLine(book.helper.name, line, speak = false, face = helperFace)
+        key(run.id, run.index) {
+            PaperCard(Modifier.fillMaxWidth()) {
+                Text(if (step.teaches) "أتعلّم" else "أطبّق ما تعلّمته", color = Teal, style = MaterialTheme.typography.labelLarge)
+                StepView(step, run.state, kit, act)
+                if (run.state.done) {
+                    step.explain?.takeIf { it != run.state.note && it != line.text }?.let {
+                        TypedNarration(rich(it), dirStyle(it, MaterialTheme.typography.bodyLarge))
+                    }
+                    GoldButton(if (step is Explore) "فهمت! ◀" else "تابِع ◀", true, next)
+                } else if (!step.teaches) {
+                    step.hint?.let { help ->
+                        MotionTextButton(onClick = { hint = !hint }) { Text(if (hint) "أخفِ التلميح" else "أحتاج إلى تلميح") }
+                        GamePanel(hint) { TypedNarration(rich(help), dirStyle(help, MaterialTheme.typography.bodyLarge).copy(color = Teal)) }
+                    }
+                }
+                if (!step.teaches && (quest.steps.take(run.index).any { it.teaches } || quest.learned.isNotEmpty())) {
+                    MotionOutlinedButton(onClick = { review = true }) { Text("راجع الشرح") }
+                }
+            }
         }
         Text("مسودة محتوى، بانتظار مراجعة معلّمين سوريين", color = Paper.copy(alpha = .8f), style = MaterialTheme.typography.bodySmall)
     }
+    QuestStudyGuide(quest, run, kit, review) {
+        kit.silence()
+        review = false
+    }
+    }
+
+}
+
+@Composable
+private fun QuestStudyGuide(quest: Quest, run: QuestRun, kit: QuestKit, shown: Boolean, dismiss: () -> Unit) {
+    val cards = remember(quest, run.index, run.finished) {
+        quest.steps.take(if (run.finished) quest.steps.size else run.index).filter { it.teaches }
+    }
+    var index by remember(quest.id, run.index) { mutableIntStateOf(0) }
+    GameDialog(shown, dismiss) {
+        PaperCard(Modifier.fillMaxWidth().heightIn(max = 565.dp)) {
+            Text("مراجعة الدرس", style = MaterialTheme.typography.titleLarge)
+            Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                val step = cards.getOrNull(index)
+                if (step == null) {
+                    Text(rich(quest.goal), style = MaterialTheme.typography.bodyLarge)
+                    quest.learned.forEach { Text(rich(it), style = MaterialTheme.typography.bodyLarge) }
+                } else key(step) {
+                    var preview by remember { mutableStateOf(StepMachine.start(step, run.state.seed)) }
+                    val actions = QuestActions(
+                        tap = { preview = StepMachine.tap(step, preview, it) },
+                        drum = {},
+                        undo = { preview = StepMachine.undo(step, preview) },
+                    )
+                    StepView(step, preview, kit, actions)
+                }
+            }
+            if (cards.size > 1) Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                MotionTextButton(onClick = { kit.silence(); index-- }, enabled = index > 0) { Text("السابق") }
+                Text("${index + 1} / ${cards.size}")
+                MotionTextButton(onClick = { kit.silence(); index++ }, enabled = index < cards.lastIndex) { Text("التالي") }
+            }
+            GoldButton("العودة إلى الدرس", true, dismiss)
+        }
     }
 }
 
@@ -158,6 +221,7 @@ private fun QuestHeader(quest: Quest, run: QuestRun) {
         Text(quest.icon, fontSize = 30.sp)
         Column(Modifier.weight(1f)) {
             Text(quest.title, color = Color.White, style = MaterialTheme.typography.titleLarge)
+            Text(rich(quest.goal), color = Paper, style = dirStyle(quest.goal, MaterialTheme.typography.bodyMedium))
             val n = quest.steps.size
             val at = if (run.finished) n else run.index
             FlowRow(Modifier.semantics(mergeDescendants = true) { contentDescription = if (run.finished) "اكتمل الدرس" else "الخطوة ${at + 1} من $n" },
@@ -175,16 +239,21 @@ private fun QuestHeader(quest: Quest, run: QuestRun) {
 }
 
 @Composable
-fun HelperLine(name: String, line: Line, face: @Composable (Mood, Modifier) -> Unit) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Surface(shape = CircleShape, color = Paper, border = BorderStroke(2.dp, Gold), modifier = Modifier.size(56.dp)) {
+fun HelperLine(name: String, line: Line, speak: Boolean = true, face: @Composable (Mood, Modifier) -> Unit) {
+    DialogueHum(name.takeIf { speak }, line.text)
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Surface(shape = CircleShape, color = Paper, border = BorderStroke(2.dp, Gold),
+            modifier = Modifier.size(56.dp).dialogueBreath()) {
             face(line.mood, Modifier.fillMaxSize().clearAndSetSemantics { })
         }
-        Surface(Modifier.weight(1f), color = if (line.mood == Mood.Oops) Color(0xFFFFF0E0) else Paper, shape = RoundedCornerShape(18.dp),
+        SpeechTrail()
+        Surface(Modifier.weight(1f).speechEntrance(TransformOrigin(.5f, .5f)), color = if (line.mood == Mood.Oops) Color(0xFFFFF0E0) else Paper, shape = RoundedCornerShape(18.dp),
             border = BorderStroke(1.dp, if (line.mood == Mood.Oops) Rose else Sand)) {
-            Column(Modifier.padding(12.dp)) {
-                Text(name, style = MaterialTheme.typography.labelLarge, color = Teal)
-                Text(rich(line.text), Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.bodyLarge)
+            GamePanelSwap(line.text, Modifier.padding(12.dp)) { message ->
+                Column {
+                    Text(name, style = MaterialTheme.typography.labelLarge, color = Teal)
+                    TypedSpeech(rich(message), style = dirStyle(message, MaterialTheme.typography.bodyLarge))
+                }
             }
         }
     }
@@ -192,41 +261,50 @@ fun HelperLine(name: String, line: Line, face: @Composable (Mood, Modifier) -> U
 
 /** Answer sounds and haptics on each miss and each finished step; nothing plays on restoration. */
 @Composable
-private fun QuestFeedback(run: QuestRun, kit: QuestKit, prefs: Preferences) {
-    val haptic = LocalHapticFeedback.current
-    val key = Triple(run.id, run.index, run.state.wrongTick to run.state.done)
-    var previous by remember { mutableStateOf(key) }
-    LaunchedEffect(key) {
-        if (key != previous && key.first == previous.first && key.second == previous.second) {
-            val bad = run.state.wrongTick != previous.third.first
-            if (prefs.haptics) haptic.performHapticFeedback(if (bad) HapticFeedbackType.LongPress else HapticFeedbackType.TextHandleMove)
-            if (bad || run.state.done) kit.feedback(!bad, run.state.done)
+private fun QuestFeedback(run: QuestRun, kit: QuestKit) {
+    val haptics = LocalGameHaptics.current
+    var previous by remember { mutableStateOf(run) }
+    LaunchedEffect(run) {
+        val before = previous
+        previous = run
+        if (run.id == before.id && run.index == before.index && !before.state.done) {
+            val bad = run.state.wrongTick > before.state.wrongTick
+            val correct = run.state.done || run.state.part > before.state.part ||
+                run.state.okParts > before.state.okParts || run.state.found.size > before.state.found.size
+            if (bad || correct) haptics.play(if (bad) HapticCue.Error else HapticCue.Success)
+            if (bad || (correct && (kit !is MusicKit || run.state.done))) kit.feedback(!bad, run.state.done)
         }
-        previous = key
     }
 }
 
 @Composable
-private fun ResultCard(quest: Quest, run: QuestRun, book: QuestBook, kit: QuestKit, reward: QuestReward?, next: Quest?, busy: Boolean, saveAgain: () -> Unit, close: () -> Unit) {
-    val saved = reward?.runId == run.id
+private fun ResultCard(
+    quest: Quest, run: QuestRun, book: QuestBook, kit: QuestKit, reward: QuestReward?, next: Quest?,
+    busy: Boolean, saved: Boolean, saveAgain: () -> Unit, close: () -> Unit, openQuest: (String) -> Unit, review: () -> Unit,
+) {
     PaperCard(Modifier.fillMaxWidth()) {
         Text("درس مكتمل!", color = Teal, style = MaterialTheme.typography.labelLarge)
         Text("${quest.icon} ${quest.title}", style = MaterialTheme.typography.headlineSmall)
-        Stars(run.stars)
+        ResultStars(run.stars)
         Text("📖 تعلّمنا من كتاب «${kit.bookName}»:", fontWeight = FontWeight.Bold)
         quest.learned.forEach { Text("• ${it}", style = MaterialTheme.typography.bodyLarge) }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (saved && reward!!.first) Chip("+1 ${kit.gainChip}")
-            if (saved && reward!!.pearls > 0) Chip("+${reward.pearls} 🦪")
+            if (saved && reward?.first == true) Chip("+1 ${kit.gainChip}")
+            if (saved && reward != null && reward.pearls > 0) Chip("+${reward.pearls} 🦪")
             Chip("✔ ${fmt(run.ok)}/${fmt(run.total)}")
         }
         book.sticker(reward?.sticker)?.takeIf { saved }?.let { StickerCard(it, "📒 ملصق جديد في ألبومك!") }
         if (!saved) {
             Text(if (busy) "نحفظ النتيجة…" else "لم تُحفظ النتيجة بعد.", style = MaterialTheme.typography.bodyMedium)
-            if (!busy) TextButton(onClick = saveAgain, modifier = Modifier.heightIn(min = 48.dp)) { Text("احفظ النتيجة") }
+            if (!busy) MotionTextButton(onClick = saveAgain, modifier = Modifier.heightIn(min = 48.dp)) { Text("احفظ النتيجة") }
         }
         Text(if (next != null) "الدرس التالي: ${next.icon} ${next.title}" else kit.allDoneNext, fontWeight = FontWeight.Bold)
-        GoldButton("تابِع", saved, close)
+        if (next != null) GoldButton("ابدأ الدرس التالي", saved && !busy) { openQuest(next.id) }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            MotionOutlinedButton(onClick = review) { Text("راجع الشرح") }
+            MotionOutlinedButton(onClick = { openQuest(quest.id) }, enabled = saved && !busy) { Text("جرّب مجدداً") }
+        }
+        GoldButton("العودة إلى الجزيرة", saved && !busy, close)
     }
 }
 
@@ -263,15 +341,15 @@ private fun StepView(step: Step, state: StepState, kit: QuestKit, act: QuestActi
         is Learn -> {
             Text(step.title, style = MaterialTheme.typography.titleLarge)
             step.show?.let { kit.Show(it) }
-            Text(rich(step.html), style = MaterialTheme.typography.bodyLarge)
-            step.play?.let { p -> OutlinedButton(onClick = { kit.play(p) }, Modifier.heightIn(min = 48.dp)) { Text("▶ اسمع") } }
+            TypedNarration(rich(step.html), MaterialTheme.typography.bodyLarge)
+            step.play?.let { p -> MotionOutlinedButton(onClick = { kit.play(p) }, Modifier.heightIn(min = 48.dp)) { Text("▶ اسمع") } }
             if (!state.done) GoldButton("فهمت ✓", true) { act.tap("next") }
         }
         is Choice -> {
             Ask(step.q)
             step.pic?.let { kit.QuestionPicture(step, it) }
             step.show?.let { kit.Show(it) }
-            step.listen?.let { p -> OutlinedButton(onClick = { kit.play(p) }, Modifier.heightIn(min = 48.dp)) { Text(if (p.tempo != null) "▶ اسمع السرعة" else "▶ اسمع") } }
+            step.listen?.let { p -> MotionOutlinedButton(onClick = { kit.play(p) }, Modifier.heightIn(min = 48.dp)) { Text(if (p.tempo != null) "▶ اسمع السرعة" else "▶ اسمع") } }
             Options(step.options, state, art = step.art?.takeIf { a -> a.all(kit::hasArt) }, kit = kit, act = act)
         }
         is TwoWay -> { TwoWayView(step, state, act) { step.pic?.let { kit.QuestionPicture(step, it) } } }
@@ -282,16 +360,16 @@ private fun StepView(step: Step, state: StepState, kit: QuestKit, act: QuestActi
         is NumberStep -> NumberView(step, state, act) { step.pic?.let { kit.QuestionPicture(step, it) } }
         is LabelStep -> {
             Ask(step.q)
-            if (!state.done) Text("👆 ${step.ask[state.part].name}", style = MaterialTheme.typography.titleMedium)
+            if (!state.done) TypedNarration(AnnotatedString("👆 ${step.ask[state.part].name}"), MaterialTheme.typography.titleMedium)
             if (!kit.labelPicture(step, state, act)) Text("هذه الصورة غير متوفرة في التطبيق بعد.", color = Rose)
         }
         else -> if (!kit.game(step, state, act)) Text("هذه الخطوة غير متوفرة في التطبيق بعد.", color = Rose)
     }
-    state.note?.let { Text(rich(it), Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = dirStyle(it, MaterialTheme.typography.bodyLarge), color = Teal) }
+    state.note?.let { TypedNarration(rich(it), dirStyle(it, MaterialTheme.typography.bodyLarge).copy(color = Teal)) }
 }
 
 @Composable
-fun Ask(q: String) = Text(rich(q), style = dirStyle(q, MaterialTheme.typography.titleMedium))
+fun Ask(q: String) = TypedNarration(rich(q), dirStyle(q, MaterialTheme.typography.titleMedium))
 
 /** A big answer button: glows (gold) when revealed, green once right, faded once tried wrong. */
 @Composable
@@ -300,7 +378,7 @@ fun AnswerButton(
     enabled: Boolean = true, description: String? = null, onClick: () -> Unit, content: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
     val border = when { right -> BorderStroke(3.dp, Correct); glow -> BorderStroke(4.dp, Gold); else -> BorderStroke(1.dp, Sand) }
-    Surface(onClick = onClick, enabled = enabled && !tried, shape = RoundedCornerShape(16.dp), border = border,
+    PressSurface(onClick = onClick, enabled = enabled && !tried, shape = RoundedCornerShape(16.dp), border = border,
         color = when { right -> Correct.copy(alpha = .14f); tried -> Color(0xFFEDE6DA); glow -> Gold.copy(alpha = .25f); else -> Color.White },
         modifier = modifier.heightIn(min = 52.dp).semantics {
             description?.let { contentDescription = it }
@@ -491,22 +569,33 @@ private fun ExploreView(step: Explore, state: StepState, kit: QuestKit, act: Que
         }
     }
     val open = step.spots.firstOrNull { it.id == state.open }
-    if (open != null && kit.openSpot(step, open)) Unit
-    else if (open != null) Surface(color = Color.White, shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, Gold),
-        modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }) {
-        Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            when {
-                open.art != null && kit.hasArt(open.art) -> kit.Art(open.art, Modifier.size(64.dp))
-                open.icon != null -> Text(open.icon, fontSize = 34.sp)
-            }
-            Column(Modifier.weight(1f)) {
-                Text(rich(open.title), fontWeight = FontWeight.Bold, style = dirStyle(open.title, MaterialTheme.typography.titleMedium))
-                Text(rich(open.text), style = dirStyle(open.text, MaterialTheme.typography.bodyLarge))
+    GamePanelSwap(open) { spot ->
+        if (spot == null) {
+            Text("👆 ${step.tap ?: kit.tapLine(step) ?: if (step.guided) "اضغط على ما يلمع" else "اضغط على كل ما يلمع لتكتشفه"}",
+                style = MaterialTheme.typography.bodyLarge)
+        } else if (!kit.openSpot(step, spot)) {
+            Surface(color = Color.White, shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, Gold),
+                modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }) {
+                Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    when {
+                        spot.art != null && kit.hasArt(spot.art) -> kit.Art(spot.art, Modifier.size(64.dp))
+                        spot.icon != null -> Text(spot.icon, fontSize = 34.sp)
+                    }
+                    Column(Modifier.weight(1f)) {
+                        Text(rich(spot.title), fontWeight = FontWeight.Bold, style = dirStyle(spot.title, MaterialTheme.typography.titleMedium))
+                        Text(rich(spot.text), style = dirStyle(spot.text, MaterialTheme.typography.bodyLarge))
+                    }
+                }
             }
         }
-    } else Text("👆 ${step.tap ?: kit.tapLine(step) ?: if (step.guided) "اضغط على ما يلمع" else "اضغط على كل ما يلمع لتكتشفه"}", style = MaterialTheme.typography.bodyLarge)
-    if (state.done && step.sum != null) Surface(color = Gold.copy(alpha = .2f), shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(12.dp)) { Text("✨ الخلاصة", fontWeight = FontWeight.Bold); Text(rich(step.sum), style = MaterialTheme.typography.bodyLarge) }
+    }
+    GamePanelValue(step.sum?.takeIf { state.done }) { summary ->
+        Surface(color = Gold.copy(alpha = .2f), shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(12.dp)) {
+                Text("✨ الخلاصة", fontWeight = FontWeight.Bold)
+                Text(rich(summary), style = MaterialTheme.typography.bodyLarge)
+            }
+        }
     }
     Text("🔍 ${state.found.size} / ${step.spots.size}", style = MaterialTheme.typography.bodyMedium)
 }
