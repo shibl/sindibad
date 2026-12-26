@@ -1,7 +1,5 @@
 package org.sindibad.android.ui.atlas
 
-import org.sindibad.android.ui.MotionIconButton
-import org.sindibad.android.ui.MotionButton
 import android.app.ActivityManager
 import android.graphics.Paint
 import android.graphics.Typeface
@@ -39,6 +37,14 @@ import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.exp
+import kotlin.math.hypot
+import kotlin.math.pow
+import kotlin.math.sin
+import kotlin.math.sqrt
+import kotlin.random.Random
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
@@ -53,16 +59,10 @@ import org.sindibad.android.domain.atlas.GlobeGame
 import org.sindibad.android.domain.atlas.GlobeMode
 import org.sindibad.android.domain.atlas.GlobeState
 import org.sindibad.android.ui.*
+import org.sindibad.android.ui.MotionButton
+import org.sindibad.android.ui.MotionIconButton
 import org.sindibad.android.ui.quest.HelperLine
 import org.sindibad.android.ui.quest.rich
-import kotlin.math.abs
-import kotlin.math.cos
-import kotlin.math.exp
-import kotlin.math.hypot
-import kotlin.math.pow
-import kotlin.math.sin
-import kotlin.math.sqrt
-import kotlin.random.Random
 
 // The atlas globe natively (web: core/atlas/globe.ts). The web textures a three.js sphere; here the Earth is an
 // orthographic view drawn on a Canvas from the same outlines, with the web's colours, turned the web's way: a drag

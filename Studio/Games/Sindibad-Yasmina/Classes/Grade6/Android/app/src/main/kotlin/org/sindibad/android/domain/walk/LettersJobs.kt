@@ -1,7 +1,7 @@
 package org.sindibad.android.domain.walk
 
-import org.sindibad.android.domain.*
 import kotlin.random.Random
+import org.sindibad.android.domain.*
 
 /** Location of each playable scene in the three-by-three illustration atlas. */
 internal enum class LettersJob(val resident: String, val cell: Int) {
@@ -71,7 +71,6 @@ internal fun List<Int>.placeType(piece: Int, slot: Int, available: IntRange): Li
         this[slot] = piece
     }
 }
-
 
 /** The two existing lesson variants score different roles. Both now require the
  * whole sentence, including the linking verb. Never credit a partly correct room. */

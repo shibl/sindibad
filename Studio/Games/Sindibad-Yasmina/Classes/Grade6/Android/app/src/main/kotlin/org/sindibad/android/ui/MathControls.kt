@@ -18,10 +18,10 @@ import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import org.sindibad.android.GameViewModel
-import org.sindibad.android.domain.*
 import kotlin.math.atan2
 import kotlin.math.roundToInt
+import org.sindibad.android.GameViewModel
+import org.sindibad.android.domain.*
 
 /** Native input and state over the drawn instruments (MathTools.kt). Math axes stay LTR. */
 @Composable

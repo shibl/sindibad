@@ -2,9 +2,6 @@
 
 package org.sindibad.android.ui.art
 
-import org.sindibad.android.ui.MotionOutlinedButton
-import org.sindibad.android.ui.MotionTextButton
-import org.sindibad.android.ui.MotionButton
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -31,6 +28,9 @@ import org.sindibad.android.domain.art.ArtworkCodec
 import org.sindibad.android.domain.art.Easel
 import org.sindibad.android.domain.quest.questDone
 import org.sindibad.android.ui.*
+import org.sindibad.android.ui.MotionButton
+import org.sindibad.android.ui.MotionOutlinedButton
+import org.sindibad.android.ui.MotionTextButton
 
 // «رواق اللوحات»: the wall of the book's paintings (one hung by each quest finished, web studio.ts reward()),
 // and «لوحاتي», the child's own drawings from «مرسمي» (and the 8 × 8 paintings of earlier versions), each

@@ -5,6 +5,8 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.sin
+import org.sindibad.android.ui.Ink
+import org.sindibad.android.ui.hex
 
 // The science island's pictures (web: core/lab/views.ts and views-machines.ts), drawn natively with a Pen in
 // 320 × 200 picture units, after the book's own diagrams. Each picture knows how its experiment plays once a
@@ -62,7 +64,7 @@ val FOUND_GREEN = hex("#2f8a5f")
 internal fun Pen.sky() = gradient(0, 0, 320, 200, hex("#bfe8ff"), hex("#eaf8ff"))
 internal fun Pen.bg(h: String) = rect(0, 0, 320, 200, hex(h))
 internal fun Pen.table(y: Number = 150, x0: Number = 10, x1: Number = 310) {
-    rect(x0, y, x1.f - x0.f, 12, WOOD_LIGHT, INK, 2, 4)
+    rect(x0, y, x1.f - x0.f, 12, WOOD_LIGHT, Ink, 2, 4)
     rect(x0.f + 14, y.f + 12, 10, 196 - y.f - 12, WOOD)
     rect(x1.f - 24, y.f + 12, 10, 196 - y.f - 12, WOOD)
 }
@@ -73,21 +75,21 @@ internal fun springPath(x: Float, y: Float, len: Float, coils: Int = 8, w: Float
 }
 /** The spring scale (الرّبيعة) hanging from y0; its spring stretched by [stretchY]. */
 internal fun Pen.scaleTool(x: Float, y0: Float, len: Float, reading: String, stretchY: Float = 1f) {
-    rect(x - 13, y0, 26, len + 34, BLUE, INK, 2.5, 8)
-    circle(x, y0 - 7, 6, stroke = INK, sw = 2.5)
+    rect(x - 13, y0, 26, len + 34, BLUE, Ink, 2.5, 8)
+    circle(x, y0 - 7, 6, stroke = Ink, sw = 2.5)
     stretch(1, stretchY, x, y0 + 8) { path(springPath(x, y0 + 8, len), stroke = hex("#7a858d"), sw = 2.5) }
     rect(x - 9, y0 + 8 + len, 18, 4, RED, r = 2)
-    line(x, y0 + 12 + len, x, y0 + 34 + len, INK, 2.5)
+    line(x, y0 + 12 + len, x, y0 + 34 + len, Ink, 2.5)
     text(reading, x + 22, y0 + 14 + len, 15, RED, halo = true, start = true)
 }
 internal fun Pen.weight(x: Float, y: Float, w: Float = 26f, h: Float = 22f, label: String = "", alpha: Float = 1f) {
-    poly(x - w / 2, y + h, x - w / 2 + 4, y, x + w / 2 - 4, y, x + w / 2, y + h, fill = hex("#3b3640"), stroke = INK, alpha = alpha)
-    circle(x, y - 3, 4, stroke = INK, sw = 2.5, alpha = alpha)
+    poly(x - w / 2, y + h, x - w / 2 + 4, y, x + w / 2 - 4, y, x + w / 2, y + h, fill = hex("#3b3640"), stroke = Ink, alpha = alpha)
+    circle(x, y - 3, 4, stroke = Ink, sw = 2.5, alpha = alpha)
     if (label.isNotEmpty()) text(label, x, y + h / 2 + 4, 11, Color.White, alpha = alpha)
 }
 /** A round node with an emoji (the food chain, the castle's machines). */
 internal fun Pen.node(x: Number, y: Number, e: String, r: Number = 19, size: Number = 22) {
-    circle(x, y, r, Color.White, INK, 2.5)
+    circle(x, y, r, Color.White, Ink, 2.5)
     emo(e, x, y.f + 1, size)
 }
 private fun Pen.drop(x: Float, y: Float, yellow: Boolean = false, alpha: Float = 1f) =
@@ -116,7 +118,7 @@ private val story = SciView("story") {
     for (i in 0..2) rect(8 + i * 104, 18, 96, 164, Color.White, hex("#d9c7a6"), 2, 12)
     emo("🐅", 268, 86, 36); emo("🦌", 238, 124, 26); text("النمر والغزال", 260, 166)
     emo("🦴", 160, 120, 26); emo("🐺", 184, 92, 26); emo("🐺", 138, 86, 22); text("الضباع", 160, 166)
-    emo("🦴", 56, 120, 30); circle(56, 78, 22, Color.White.copy(alpha = .8f), INK, 2.5)
+    emo("🦴", 56, 120, 30); circle(56, 78, 22, Color.White.copy(alpha = .8f), Ink, 2.5)
     emo("🦠", 48, 74, 14); emo("🍄", 64, 84, 13); emo("🪱", 58, 68, 12); text("ديدان وفطريات", 56, 166)
 }
 
@@ -138,7 +140,7 @@ private val web = SciView("web", ms = 500) { st ->
         val (x1, y1) = n.getValue(f); val (x2, y2) = n.getValue(t); val d = hypot(x2 - x1, y2 - y1)
         val lit = chains.maxOf { st.p(it) }
         // Chain 1 (to the owl) lights red, chain 3 (to the fox) blue, chain 2 (to the snake) ink.
-        val color = when { "c1" in chains && st.on("c1") -> RED; "c3" in chains && st.on("c3") -> BLUE; else -> INK }
+        val color = when { "c1" in chains && st.on("c1") -> RED; "c3" in chains && st.on("c3") -> BLUE; else -> Ink }
         arrow(x1 + (x2 - x1) / d * 20, y1 + (y2 - y1) / d * 20, x2 - (x2 - x1) / d * 21, y2 - (y2 - y1) / d * 21, color, alpha = .15f + .85f * lit)
     }
     a("seeds", "mouse", listOf("c1", "c2")); a("mouse", "owl", listOf("c1")); a("mouse", "snake", listOf("c2"))
@@ -153,7 +155,7 @@ private val town = SciView("town") {
     emo("🗑️", 40, 172, 22); circle(64, 176, 4, RED); rect(72, 172, 9, 5, hex("#ffd23f"))
     rect(128, 88, 46, 44, STEEL); rect(136, 60, 10, 30, hex("#7a858d"))
     circle(141, 52, 8, hex("#c9cfd4"), alpha = .85f); circle(150, 40, 10, hex("#c9cfd4"), alpha = .85f)
-    rect(22, 40, 70, 44, hex("#f6f2a0"), INK, 2, 6); emo("⚖️", 57, 58, 18); text("قوانين", 57, 78, color = hex("#c7373f"))
+    rect(22, 40, 70, 44, hex("#f6f2a0"), Ink, 2, 6); emo("⚖️", 57, 58, 18); text("قوانين", 57, 78, color = hex("#c7373f"))
     emo("🌱", 218, 74, 22); emo("🧑‍🌾", 200, 68, 24)
 }
 
@@ -163,7 +165,7 @@ private val dust = SciView("dust", ms = 600) { st ->
     cards.forEachIndexed { i, (c, n) ->
         val (id, e, name) = c
         val x = 250f - i * 76
-        rect(x - 30, 60, 60, 96, Color.White, INK, 2, 8)
+        rect(x - 30, 60, 60, 96, Color.White, Ink, 2, 8)
         rect(x - 26, 78, 52, 62, hex("#fff6c8"), hex("#e8d48a"), 1, 5)
         // The jelly card shows its dust once found: the more people pass, the more dust.
         val a = st.p(id)
@@ -183,20 +185,20 @@ private val pins = SciView("pins", ms = 1500) { st ->
     move(-26 * ruler, 0) { for (i in 0..3) pin(186f + i * 9, 140f + (i % 2) * 4, cols[i]) }
     move(-22 * st.seg("magnet", .33f, 1f), -16 * st.seg("magnet", .33f, 1f)) { for (i in 0..3) pin(106f + i * 10, 140f + (i % 2) * 4, cols[(i + 2) % 5]) }
     move(-38 * ruler, 0) {
-        rect(236, 126, 74, 16, hex("#f28c3a"), INK, 2, 3)
-        for (i in 0..6) line(244 + i * 9, 126, 244 + i * 9, if (i % 2 == 1) 131 else 134, INK, 1.5)
+        rect(236, 126, 74, 16, hex("#f28c3a"), Ink, 2, 3)
+        for (i in 0..6) line(244 + i * 9, 126, 244 + i * 9, if (i % 2 == 1) 131 else 134, Ink, 1.5)
     }
     move(14 * st.seg("magnet", 0f, .67f), 0) {
-        path("M30 112 h18 v26 a12 12 0 0 0 24 0 v-26 h18 v26 a30 30 0 0 1 -60 0z", RED, INK, 2.5)
-        rect(30, 112, 18, 10, hex("#eaeaea"), INK, 2); rect(72, 112, 18, 10, hex("#eaeaea"), INK, 2)
+        path("M30 112 h18 v26 a12 12 0 0 0 24 0 v-26 h18 v26 a30 30 0 0 1 -60 0z", RED, Ink, 2.5)
+        rect(30, 112, 18, 10, hex("#eaeaea"), Ink, 2); rect(72, 112, 18, 10, hex("#eaeaea"), Ink, 2)
     }
 }
 
 private val car = SciView("car", ms = 500, partMs = mapOf("magnet" to 1700)) { st ->
     bg("#f1f7ff"); table(146)
     move(46 * st.seg("magnet", .3f, 1f), 0) {
-        rect(120, 108, 80, 30, hex("#8a63c9"), INK, 2.5, 10); rect(138, 94, 44, 18, hex("#b79cf0"), INK, 2, 6)
-        rect(146, 86, 28, 9, RED, INK, 1.5); circle(140, 140, 9, hex("#3b3640"), INK); circle(182, 140, 9, hex("#3b3640"), INK)
+        rect(120, 108, 80, 30, hex("#8a63c9"), Ink, 2.5, 10); rect(138, 94, 44, 18, hex("#b79cf0"), Ink, 2, 6)
+        rect(146, 86, 28, 9, RED, Ink, 1.5); circle(140, 140, 9, hex("#3b3640"), Ink); circle(182, 140, 9, hex("#3b3640"), Ink)
     }
     arrow(160, 120, 160, 188, YELLOW, alpha = st.p("weight")); text("الفعل", 186, 182, alpha = st.p("weight"))
     arrow(130, 152, 130, 64, GREEN, alpha = st.p("reaction")); text("ردّ الفعل", 100, 66, alpha = st.p("reaction"))
@@ -204,7 +206,7 @@ private val car = SciView("car", ms = 500, partMs = mapOf("magnet" to 1700)) { s
     val hand = st.seg("magnet", 0f, .7f)
     move(-16 * hand, 0) {
         val a = .55f + .45f * hand
-        rect(236, 88, 34, 14, RED, INK, 2, 3, alpha = a); rect(262, 88, 10, 14, BLUE, INK, 2, alpha = a); circle(286, 95, 12, SKIN, INK, alpha = a)
+        rect(236, 88, 34, 14, RED, Ink, 2, 3, alpha = a); rect(262, 88, 10, 14, BLUE, Ink, 2, alpha = a); circle(286, 95, 12, SKIN, Ink, alpha = a)
     }
 }
 
@@ -222,12 +224,12 @@ private val scale = SciView("scale", ms = 1000) { st ->
 
 private val vector = SciView("vector") {
     bg("#fffaf0")
-    line(20, 100, 300, 100, INK, 2.5, floatArrayOf(8f, 6f), cap = androidx.compose.ui.graphics.StrokeCap.Butt)
+    line(20, 100, 300, 100, Ink, 2.5, floatArrayOf(8f, 6f), cap = androidx.compose.ui.graphics.StrokeCap.Butt)
     text("X′", 22, 88); text("X", 298, 88)
     line(90, 150, 230, 150, BLUE, 4); line(90, 142, 90, 158, BLUE, 4); line(230, 142, 230, 158, BLUE, 4)
     arrow(90, 100, 232, 100, RED)
     circle(226, 100, 14, stroke = RED, sw = 2, dash = floatArrayOf(4f, 3f))
-    circle(90, 100, 7, RED, INK); text("O", 90, 82)
+    circle(90, 100, 7, RED, Ink); text("O", 90, 82)
 }
 
 private val resultant = SciView("resultant", ms = 800) { st ->
@@ -250,39 +252,39 @@ private val book = SciView("book", ms = 1400) { st ->
     bg("#fdf4ec")
     val press = st.seg("press", 0f, 1f)
     move(6 * press, 0) {
-        path("M60 50 h60 a14 14 0 0 1 14 14 v60 a14 14 0 0 1 -14 14 h-60z", SKIN, INK, 2.5); rect(20, 70, 44, 50, hex("#6fc3df"), INK, 2.5)
+        path("M60 50 h60 a14 14 0 0 1 14 14 v60 a14 14 0 0 1 -14 14 h-60z", SKIN, Ink, 2.5); rect(20, 70, 44, 50, hex("#6fc3df"), Ink, 2.5)
     }
     move(-6 * press, 0) {
-        path("M260 50 h-60 a14 14 0 0 0 -14 14 v60 a14 14 0 0 0 14 14 h60z", SKIN, INK, 2.5); rect(256, 70, 44, 50, hex("#2fb3a8"), INK, 2.5)
+        path("M260 50 h-60 a14 14 0 0 0 -14 14 v60 a14 14 0 0 0 14 14 h60z", SKIN, Ink, 2.5); rect(256, 70, 44, 50, hex("#2fb3a8"), Ink, 2.5)
     }
-    move(0, 10 * st.seg("pull", 0f, 1f)) { rect(136, 30, 48, 118, BLUE, INK, 2.5, 4); rect(140, 34, 6, 110, hex("#2a6fb0")) }
+    move(0, 10 * st.seg("pull", 0f, 1f)) { rect(136, 30, 48, 118, BLUE, Ink, 2.5, 4); rect(140, 34, 6, 110, hex("#2a6fb0")) }
     // Friction appears when the hand pulls, and grows when the palms press harder.
     val f = st.seg("pull", 0f, .4f)
     arrow(160, 96, 160, 30, RED, sw = 3.5f + 2.5f * press, alpha = f); text("الاحتكاك", 200, 28, color = hex("#c7373f"), alpha = f)
-    circle(160, 176, 15, SKIN, INK, 2.5); arrow(160, 160, 160, 196, BLUE)
+    circle(160, 176, 15, SKIN, Ink, 2.5); arrow(160, 160, 160, 196, BLUE)
 }
 
 private val balls = SciView("balls", ms = 3000) { st ->
-    bg("#fff8ec"); rect(10, 90, 300, 80, hex("#d9a86a"), INK, 2.5, 6)
+    bg("#fff8ec"); rect(10, 90, 300, 80, hex("#d9a86a"), Ink, 2.5, 6)
     for (i in 0..5) line(20, 100 + i * 12, 300, 100 + i * 12, hex("#c4904f"), 1.2)
     // The ruler pushes both balls the same; the smooth glass ball rolls farther than the rough one.
     val p = st.p("push")
-    move(-90 * easeOut((p / .67f).coerceIn(0f, 1f)), 0) { circle(270, 110, 11, RED, INK, 2.5) }
-    move(-210 * easeOut((p / .87f).coerceIn(0f, 1f)), 0) { circle(270, 148, 11, hex("#7fc4ff"), INK, 2.5); circle(266, 144, 3, Color.White) }
+    move(-90 * easeOut((p / .67f).coerceIn(0f, 1f)), 0) { circle(270, 110, 11, RED, Ink, 2.5) }
+    move(-210 * easeOut((p / .87f).coerceIn(0f, 1f)), 0) { circle(270, 148, 11, hex("#7fc4ff"), Ink, 2.5); circle(266, 144, 3, Color.White) }
     val flags = st.seg("push", .8f, .97f)
     emo("✏️", 190, 96, 16, flags); emo("✏️", 70, 136, 16, flags)
-    move(-14 * st.seg("push", 0f, .13f), 0) { rect(286, 96, 14, 66, hex("#f28c3a"), INK, 2, 3) }
+    move(-14 * st.seg("push", 0f, .13f), 0) { rect(286, 96, 14, 66, hex("#f28c3a"), Ink, 2, 3) }
 }
 
 private val surfaces = SciView("surfaces", ms = 1400) { st ->
     bg("#f5f9ff")
     for ((id, y, fill, name, meter) in listOf(
         Lane("glass", 22, "#d9f5ee", "زجاج", 12), Lane("wood", 80, "#c99863", "خشب", 26), Lane("felt", 138, "#9c78d4", "جوخ", 44))) {
-        rect(20, y, 230, 38, hex(fill), INK, 2, 6)
+        rect(20, y, 230, 38, hex(fill), Ink, 2, 6)
         text(name, 135, y + 25)
-        move(-150 * st.seg(id, 0f, 1f), 0) { rect(200, y + 6, 26, 26, hex("#a9b3bc"), INK, 2, 3) }
+        move(-150 * st.seg(id, 0f, 1f), 0) { rect(200, y + 6, 26, 26, hex("#a9b3bc"), Ink, 2, 3) }
         // The force meter fills more on rougher ground.
-        rect(258, y + 8, 50, 22, Color.White, INK, 2, 6)
+        rect(258, y + 8, 50, 22, Color.White, Ink, 2, 6)
         val w = meter * st.seg(id, 0f, .65f)
         if (w > 0f) rect(261, y + 11, w, 16, RED, r = 4)
     }
@@ -295,17 +297,17 @@ private val paper = SciView("paper", ms = 2600) { st ->
     val p = st.p("drop")
     val fold = ((p / .27f).coerceIn(0f, 1f)).let { it * it }
     val flat = ease((p / .92f).coerceIn(0f, 1f))
-    move(0, 142 * flat) { turn(4 * flat, 190, 30) { path("M190 30 h90 l-6 10 h-78z", hex("#bfe3ff"), INK) } }
-    move(0, 136 * fold) { rect(70, 24, 22, 22, hex("#bfe3ff"), INK, 2, 2) }
-    circle(62, 38, 9, SKIN, INK); circle(290, 38, 9, SKIN, INK)
+    move(0, 142 * flat) { turn(4 * flat, 190, 30) { path("M190 30 h90 l-6 10 h-78z", hex("#bfe3ff"), Ink) } }
+    move(0, 136 * fold) { rect(70, 24, 22, 22, hex("#bfe3ff"), Ink, 2, 2) }
+    circle(62, 38, 9, SKIN, Ink); circle(290, 38, 9, SKIN, Ink)
     text("الأولى! 🏁", 81, 168, color = hex("#c7373f"), alpha = st.seg("drop", .3f, .5f))
 }
 
 private val paraglider = SciView("paraglider") {
     sky()
-    path("M90 50 Q160 0 230 50 Q160 30 90 50Z", hex("#f28c3a"), INK, 2.5)
-    line(95, 50, 155, 112, INK, 1); line(225, 50, 165, 112, INK, 1); line(160, 36, 160, 112, INK, 1)
-    circle(160, 118, 8, SKIN, INK); rect(152, 126, 16, 22, BLUE, INK, 2, 5)
+    path("M90 50 Q160 0 230 50 Q160 30 90 50Z", hex("#f28c3a"), Ink, 2.5)
+    line(95, 50, 155, 112, Ink, 1); line(225, 50, 165, 112, Ink, 1); line(160, 36, 160, 112, Ink, 1)
+    circle(160, 118, 8, SKIN, Ink); rect(152, 126, 16, 22, BLUE, Ink, 2, 5)
     arrow(60, 170, 60, 70, GREEN)
     arrow(260, 70, 260, 170, GREEN)
 }
@@ -315,7 +317,7 @@ private val push = SciView("push", ms = 1600) { st ->
     for (i in 0..2) line(10 + i * 104, 160, 102 + i * 104, 160, hex("#8ccc72"), 6)
     // Work: the horse moves the cart, the child moves the chair, the farmer pushes the rock and nothing moves.
     move(-26 * st.seg("horse", 0f, 1f), 0) {
-        emo("🐴", 286, 136, 34); rect(226, 124, 40, 22, WOOD_LIGHT, INK, 2, 4)
+        emo("🐴", 286, 136, 34); rect(226, 124, 40, 22, WOOD_LIGHT, Ink, 2, 4)
         circle(236, 150, 7, hex("#8a5a34")); circle(258, 150, 7, hex("#8a5a34")); emo("🥬", 246, 120, 14)
     }
     text("الحصان", 262, 184)
@@ -324,20 +326,20 @@ private val push = SciView("push", ms = 1600) { st ->
     }
     emo("🧒", 188, 132, 30); text("الكرسيّ", 160, 184)
     move(shake((st.p("rock") * 2).coerceAtMost(1f), 3), 0) {
-        path("M28 158 Q20 118 50 110 Q80 104 86 132 Q92 158 70 158Z", STEEL, INK, 2.5)
+        path("M28 158 Q20 118 50 110 Q80 104 86 132 Q92 158 70 158Z", STEEL, Ink, 2.5)
     }
     emo("🧑‍🌾", 96, 136, 28)
     text("لا عمل!", 56, 96, color = hex("#c7373f"), alpha = st.seg("rock", 0f, .3f)); text("الصخرة", 56, 184)
 }
 
 private val barrow = SciView("barrow", ms = 800) { st ->
-    bg("#fbf7ee"); line(16, 170, 304, 170, INK, 2)
+    bg("#fbf7ee"); line(16, 170, 304, 170, Ink, 2)
     text("العمل 🔨", 160, 22); emo("🛞", 160, 60, 26)
     for ((id, x, h, name) in listOf(Bar("light", 250, 26, "خفيفة"), Bar("heavy", 190, 62, "ثقيلة"), Bar("short", 110, 30, "5m"), Bar("long", 50, 62, "10m"))) {
         // The work bars grow (with a little overshoot, as on the web).
         val p = st.p(id)
         val g = if (p <= 0f) 0f else (1 - (1 - p) * (1 - p) * (1 - 2.2f * p)).coerceIn(0f, 1.12f)
-        if (g > 0f) rect(x, 170 - h * g, 40, h * g, if (id == "heavy" || id == "long") hex("#f28c3a") else hex("#f2c14e"), INK, 2, 5)
+        if (g > 0f) rect(x, 170 - h * g, 40, h * g, if (id == "heavy" || id == "long") hex("#f28c3a") else hex("#f2c14e"), Ink, 2, 5)
         text(name, x + 20, 188)
     }
 }
@@ -345,11 +347,11 @@ private data class Bar(val id: String, val x: Int, val h: Int, val name: String)
 
 private val joule = SciView("joule", ms = 500) { st ->
     bg("#fffaf0")
-    rect(236, 40, 70, 56, Color.White, INK, 2.5, 10); text("40N", 271, 74, 20); text("القوة F", 271, 114)
+    rect(236, 40, 70, 56, Color.White, Ink, 2.5, 10); text("40N", 271, 74, 20); text("القوة F", 271, 114)
     text("×", 218, 76, 26)
-    rect(128, 40, 70, 56, Color.White, INK, 2.5, 10); text("20m", 163, 74, 20); text("المسافة d", 163, 114)
+    rect(128, 40, 70, 56, Color.White, Ink, 2.5, 10); text("20m", 163, 74, 20); text("المسافة d", 163, 114)
     text("=", 110, 76, 26)
-    rect(14, 40, 80, 56, hex("#fff6c8"), INK, 2.5, 10); text("800J", 54, 74, 20, alpha = st.p("w")); text("العمل W", 54, 114)
+    rect(14, 40, 80, 56, hex("#fff6c8"), Ink, 2.5, 10); text("800J", 54, 74, 20, alpha = st.p("w")); text("العمل W", 54, 114)
     text("W = F × d", 160, 168, 22, Pen.LABEL)
 }
 
@@ -357,11 +359,11 @@ private val joule = SciView("joule", ms = 500) { st ->
 
 private val exits = SciView("exits", ms = 500, loops = true) { st ->
     bg("#fdf2f4")
-    circle(160, 40, 22, SKIN, INK, 2.5)
-    path("M120 66 h80 a16 16 0 0 1 16 16 v64 h-112 v-64 a16 16 0 0 1 16 -16z", hex("#8fd0e8"), INK, 2.5)
+    circle(160, 40, 22, SKIN, Ink, 2.5)
+    path("M120 66 h80 a16 16 0 0 1 16 16 v64 h-112 v-64 a16 16 0 0 1 16 -16z", hex("#8fd0e8"), Ink, 2.5)
     rect(126, 146, 28, 44, hex("#3b4a7a"), r = 8); rect(166, 146, 28, 44, hex("#3b4a7a"), r = 8)
-    rect(86, 72, 22, 64, SKIN, INK, 2, 10); rect(212, 72, 22, 64, SKIN, INK, 2, 10)
-    path("M146 78 q-14 4 -14 26 q0 14 12 10 q6 -2 6 -14z M174 78 q14 4 14 26 q0 14 -12 10 q-6 -2 -6 -14z", hex("#f29ac0"), INK, 1.8)
+    rect(86, 72, 22, 64, SKIN, Ink, 2, 10); rect(212, 72, 22, 64, SKIN, Ink, 2, 10)
+    path("M146 78 q-14 4 -14 26 q0 14 12 10 q6 -2 6 -14z M174 78 q14 4 14 26 q0 14 -12 10 q-6 -2 -6 -14z", hex("#f29ac0"), Ink, 1.8)
     // The lungs breathe out CO₂ (rising), the skin sweats, the kidneys make urine.
     val b = st.p("lungs")
     move(0, -5 * ((1 - cos(st.time * PI.toFloat())) / 2)) {
@@ -369,7 +371,7 @@ private val exits = SciView("exits", ms = 500, loops = true) { st ->
         text("CO₂", 236, 26, 10, alpha = b)
     }
     drop(226f, 92f, alpha = st.p("skin")); drop(222f, 112f, alpha = st.p("skin"))
-    ellipse(148, 126, 7, 11, hex("#b33a3a"), INK, 1.5); ellipse(172, 124, 7, 11, hex("#b33a3a"), INK, 1.5)
+    ellipse(148, 126, 7, 11, hex("#b33a3a"), Ink, 1.5); ellipse(172, 124, 7, 11, hex("#b33a3a"), Ink, 1.5)
     path("M160 150 q-6 8 0 14 q6 -6 0 -14z", hex("#ffe066"), YELLOW, 1.2, st.p("kidney"))
 }
 
@@ -378,32 +380,32 @@ private val urinary = SciView("urinary") {
     rect(152, 14, 6, 150, RED, r = 3, alpha = .55f); rect(162, 14, 6, 150, BLUE, r = 3, alpha = .55f)
     val tube = hex("#f2d16a")
     path("M128 84 Q136 120 150 150", stroke = tube, sw = 7); path("M192 74 Q184 120 170 150", stroke = tube, sw = 7)
-    path("M110 50 q-22 0 -22 30 q0 30 26 30 q10 0 12 -10 q-8 -6 -8 -20 q0 -14 8 -20 q-2 -10 -16 -10z", hex("#b33a3a"), INK, 2.5)
-    path("M210 40 q22 0 22 30 q0 30 -26 30 q-10 0 -12 -10 q8 -6 8 -20 q0 -14 -8 -20 q2 -10 16 -10z", hex("#b33a3a"), INK, 2.5)
-    path("M138 146 q-10 0 -10 16 q0 18 32 18 q32 0 32 -18 q0 -16 -10 -16 q-10 6 -22 6 q-12 0 -22 -6z", hex("#f29ac0"), INK, 2.5)
+    path("M110 50 q-22 0 -22 30 q0 30 26 30 q10 0 12 -10 q-8 -6 -8 -20 q0 -14 8 -20 q-2 -10 -16 -10z", hex("#b33a3a"), Ink, 2.5)
+    path("M210 40 q22 0 22 30 q0 30 -26 30 q-10 0 -12 -10 q8 -6 8 -20 q0 -14 -8 -20 q2 -10 16 -10z", hex("#b33a3a"), Ink, 2.5)
+    path("M138 146 q-10 0 -10 16 q0 18 32 18 q32 0 32 -18 q0 -16 -10 -16 q-10 6 -22 6 q-12 0 -22 -6z", hex("#f29ac0"), Ink, 2.5)
     rect(156, 178, 8, 18, tube, r = 3)
 }
 
 private val filter = SciView("filter", ms = 2400, loops = true) { st ->
     bg("#f3fbff"); table(176, 20, 300)
     // Pouring the muddy water through the paper: the sand stays, clear water drips into the cup.
-    path("M226 96 h56 l-6 78 h-44z", CUP, INK, 2.5)
+    path("M226 96 h56 l-6 78 h-44z", CUP, Ink, 2.5)
     path("M229 116 h50 l-4 56 h-42z", hex("#b89a6a"), alpha = mix(.75f, .2f, st.seg("pour", 0f, .4f)))
     for (i in 0..4) circle(238 + i * 8, 160 - (i % 2) * 8, 2.5, hex("#c9a26a"))
     text("ماء عكر", 254, 90)
-    path("M100 40 h80 l-30 50 v16 h-20 v-16z", hex("#e8f4ff"), INK, 2.5)
+    path("M100 40 h80 l-30 50 v16 h-20 v-16z", hex("#e8f4ff"), Ink, 2.5)
     path("M108 44 h64 l-28 40 h-8z", Color.White, hex("#c9b48a"), 1.5)
     val sand = st.seg("pour", .25f, .5f)
     for (i in 0..3) circle(130 + i * 7, 72 + (i % 2) * 4, 2.6, hex("#c9a26a"), alpha = sand)
     val drip = if (st.on("pour")) -6 + 14 * (st.time % 1f) else 0f
     move(0, drip) { drop(140f, 112f, alpha = st.p("pour")); drop(140f, 128f, alpha = st.p("pour")) }
-    path("M112 128 h56 l-6 46 h-44z", CUP, INK, 2.5)
+    path("M112 128 h56 l-6 46 h-44z", CUP, Ink, 2.5)
     path("M118 150 h44 l-3 22 h-38z", hex("#8fd8ff"), alpha = .9f * st.seg("pour", .5f, 1f))
 }
 
 private val kidneycut = SciView("kidneycut") {
     bg("#fff6f4")
-    path("M168 20 q86 0 86 82 q0 82 -86 82 q-40 0 -52 -30 q24 -16 24 -52 q0 -36 -24 -52 q12 -30 52 -30z", hex("#8a4a2a"), INK, 2.5)
+    path("M168 20 q86 0 86 82 q0 82 -86 82 q-40 0 -52 -30 q24 -16 24 -52 q0 -36 -24 -52 q12 -30 52 -30z", hex("#8a4a2a"), Ink, 2.5)
     path("M168 28 q78 0 78 74 q0 74 -78 74 q-34 0 -44 -24 q22 -18 22 -50 q0 -32 -22 -50 q10 -24 44 -24z", hex("#d97a6a"))
     for (d in listOf(-54, -18, 18, 54)) {
         val a = d * PI.toFloat() / 180
@@ -435,11 +437,11 @@ private val prints = SciView("prints", ms = 1000) { st ->
         val x = 208f - i * 62
         // Card ب matches the print on the glass: it turns green once compared.
         val match = i == 1 && st.on("match")
-        rect(x, 122, 52, 64, if (match) hex("#effae6") else Color.White, if (match) FOUND_GREEN else INK, if (match) 4 else 2, 8)
+        rect(x, 122, 52, 64, if (match) hex("#effae6") else Color.White, if (match) FOUND_GREEN else Ink, if (match) 4 else 2, 8)
         path(fingerprint(234f - i * 62, 150f, kind), stroke = purple, sw = 1.8)
         text("أبجد"[i].toString(), 234 - i * 62, 182)
     }
-    path("M128 18 h52 l-6 86 h-40z", CUP, INK, 2.5)
+    path("M128 18 h52 l-6 86 h-40z", CUP, Ink, 2.5)
     path(fingerprint(154f, 60f, 1, 14f), stroke = purple, sw = 1.8, alpha = st.p("glass"))
     val nudge = st.p("glass").let { if (it in 0f..<1f && it > 0f) 1 + .12f * sin(it * 4 * PI.toFloat()) else 1f }
     stretch(nudge, nudge, 200, 40) { emo("🖌️", 200, 40, 22) }
@@ -457,11 +459,11 @@ private val skinblock = SciView("skinblock") {
     path("M180 42 v40", stroke = rose, sw = 2.5); path("M172 104 q16 -6 16 4 q0 10 -16 6 q-12 -4 0 -12 q14 -6 14 4", stroke = rose, sw = 3)
     path("M180 82 v18", stroke = rose, sw = 2.5)
     path("M40 42 h200 v20 q-25 8 -50 0 t-50 0 t-50 0 t-50 0z", hex("#f3b48a"))
-    path("M100 6 L104 112", stroke = INK, sw = 3); ellipse(104, 116, 6, 9, hex("#c2507a"))
+    path("M100 6 L104 112", stroke = Ink, sw = 3); ellipse(104, 116, 6, 9, hex("#c2507a"))
     for ((x, y, r) in listOf(Triple(88, 96, 5), Triple(82, 102, 4), Triple(90, 105, 4))) circle(x, y, r, hex("#f2c14e"), hex("#c9962a"), 1)
     ellipse(140, 108, 10, 6, hex("#9aa65a"), hex("#6a7a3a"), 1)
     path("M210 120 q-4 -30 2 -58 M214 120 q8 -28 0 -58", stroke = hex("#e8c23a"), sw = 2)
-    circle(180, 42, 3, INK); circle(140, 42, 2.5, INK); circle(60, 42, 2.5, INK)
+    circle(180, 42, 3, Ink); circle(140, 42, 2.5, Ink); circle(60, 42, 2.5, Ink)
 }
 
 /** Every science picture, by the name the quests use (`view`, `pic`). */

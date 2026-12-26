@@ -18,20 +18,18 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.withTransform
-import androidx.compose.ui.graphics.vector.PathParser
 import org.sindibad.android.domain.quest.MusicTheory
+import org.sindibad.android.ui.Ink
+import org.sindibad.android.ui.SvgPaths
 
 // The music island's drawings, natively on a Canvas: the web's SVG pictures (core/tunes/games.ts ART,
 // staffSVG, rhythmSVG, glassSVG) redrawn shape by shape, in the same coordinates.
-
-private val INK = Color(0xFF3B2414)
-private fun path(d: String): Path = PathParser().parsePathString(d).toPath()
 
 /** One shape of a picture: a path, rectangle, circle or ellipse, filled and/or stroked, maybe rotated. */
 private class Shape(
     val kind: Char, val d: String = "", val x: Float = 0f, val y: Float = 0f, val w: Float = 0f, val h: Float = 0f, val r: Float = 0f,
     val fill: Long? = null, val stroke: Long? = null, val sw: Float = 0f, val rot: Triple<Float, Float, Float>? = null, val round: Boolean = false, val alpha: Float = 1f,
-) { val path by lazy { if (kind == 'p') path(d) else null } }
+) { val path by lazy { if (kind == 'p') SvgPaths.of(d) else null } }
 
 private const val I = 0xFF3B2414
 private fun p(d: String, fill: Long? = null, stroke: Long? = null, sw: Float = 0f, rot: Triple<Float, Float, Float>? = null, round: Boolean = false, alpha: Float = 1f) =
@@ -136,10 +134,10 @@ fun MusicArtView(name: String, modifier: Modifier) {
 
 fun rhythmWidth(pattern: String, beatW: Float = 34f) = MusicTheory.tokens(pattern).sumOf { t -> if (t == "h") 2 else if (t == "w") 4 else 1 } * beatW + 24f
 
-private val REST by lazy { path("M0 0 l7 8 l-6 6 l7 9 q-8 -3 -6 5") }
+private val REST by lazy { SvgPaths.of("M0 0 l7 8 l-6 6 l7 9 q-8 -3 -6 5") }
 
 @Composable
-fun RhythmView(pattern: String, modifier: Modifier, beatW: Float = 34f, color: Color = INK) {
+fun RhythmView(pattern: String, modifier: Modifier, beatW: Float = 34f, color: Color = Ink) {
     val w = rhythmWidth(pattern, beatW)
     Canvas(modifier.aspectRatio(w / 58f)) {
         val k = size.width / w
@@ -164,7 +162,7 @@ fun RhythmView(pattern: String, modifier: Modifier, beatW: Float = 34f, color: C
 
 // ---------- A glass of water (web glassSVG) ----------
 
-private val RIM by lazy { path("M10 14 L60 14 L55 104 Q35 109 15 104 Z") }
+private val RIM by lazy { SvgPaths.of("M10 14 L60 14 L55 104 Q35 109 15 104 Z") }
 
 /** A glass filled to `level` (0…1), with `parts` lines for d equal parts. */
 @Composable
@@ -178,8 +176,8 @@ fun GlassView(color: Color, level: Float, modifier: Modifier, parts: Int = 0) {
                 drawRect(color, Offset(0f, wy), Size(70f, bot - wy + 6))
                 drawRect(Color.White.copy(alpha = .45f), Offset(0f, wy), Size(70f, 4f))
             }
-            for (i in 1 until parts) { val y = bot - (bot - top) * i / parts; drawLine(INK.copy(alpha = .55f), Offset(12f, y), Offset(58f, y), 1.5f) }
-            drawPath(RIM, INK, style = Stroke(3f))
+            for (i in 1 until parts) { val y = bot - (bot - top) * i / parts; drawLine(Ink.copy(alpha = .55f), Offset(12f, y), Offset(58f, y), 1.5f) }
+            drawPath(RIM, Ink, style = Stroke(3f))
             drawLine(Color.White.copy(alpha = .8f), Offset(16f, 22f), Offset(19f, 92f), 3f, cap = StrokeCap.Round)
         }
     }
@@ -195,24 +193,24 @@ object Staff {
     fun y(d: Int) = TOP + (12 - d) * HALF
     /** A y in staff units → the nearest step, as the web's svgPos. */
     fun stepAt(y: Float) = Math.round(12 - (y - TOP) / HALF).coerceIn(-11, 11)
-    val TREBLE by lazy { path("M21 86 C13 88 11 80 17 77 C24 74 27 80 24 84 M20 82 C27 64 29 30 25 14 C23 4 34 2 33 14 C32 28 10 38 9 56 C8 70 26 76 33 66 C39 56 31 46 23 50 C15 54 17 64 23 63") }
-    val BASS by lazy { path("M10 26 C10 14 34 12 34 30 C34 46 20 58 6 66") }
+    val TREBLE by lazy { SvgPaths.of("M21 86 C13 88 11 80 17 77 C24 74 27 80 24 84 M20 82 C27 64 29 30 25 14 C23 4 34 2 33 14 C32 28 10 38 9 56 C8 70 26 76 33 66 C39 56 31 46 23 50 C15 54 17 64 23 63") }
+    val BASS by lazy { SvgPaths.of("M10 26 C10 14 34 12 34 30 C34 46 20 58 6 66") }
 }
 
 /** A note head on the staff (with a ledger line for middle C and beyond the staff). */
-fun DrawScope.noteHead(d: Int, x: Float, color: Color = INK, hollow: Boolean = false) {
+fun DrawScope.noteHead(d: Int, x: Float, color: Color = Ink, hollow: Boolean = false) {
     val y = Staff.y(d)
-    if (d == 0 || d >= 12 || d <= -12) drawLine(INK, Offset(x - 14, y), Offset(x + 14, y), 1.8f)
+    if (d == 0 || d >= 12 || d <= -12) drawLine(Ink, Offset(x - 14, y), Offset(x + 14, y), 1.8f)
     rotate(-18f, Offset(x, y)) { drawOval(color, Offset(x - 8.5f, y - 6.2f), Size(17f, 12.4f), style = if (hollow) Stroke(2f) else androidx.compose.ui.graphics.drawscope.Fill) }
 }
 
 /** The grand staff's lines, brace, clefs and middle C line, in staff units (scale before calling). */
 fun DrawScope.grandStaff(middle: Boolean = true, clefs: Boolean = true) {
-    for (d in listOf(2, 4, 6, 8, 10, -2, -4, -6, -8, -10)) drawLine(INK, Offset(8f, Staff.y(d)), Offset(Staff.W - 8, Staff.y(d)), 1.4f)
-    if (middle) drawLine(INK.copy(alpha = .35f), Offset(56f, Staff.y(0)), Offset(Staff.W - 8, Staff.y(0)), 1.2f)
-    drawLine(INK, Offset(8f, Staff.y(10)), Offset(8f, Staff.y(-10)), 1.4f)
+    for (d in listOf(2, 4, 6, 8, 10, -2, -4, -6, -8, -10)) drawLine(Ink, Offset(8f, Staff.y(d)), Offset(Staff.W - 8, Staff.y(d)), 1.4f)
+    if (middle) drawLine(Ink.copy(alpha = .35f), Offset(56f, Staff.y(0)), Offset(Staff.W - 8, Staff.y(0)), 1.2f)
+    drawLine(Ink, Offset(8f, Staff.y(10)), Offset(8f, Staff.y(-10)), 1.4f)
     val brace = Path().apply { moveTo(4f, Staff.y(10)); relativeQuadraticTo(-6f, Staff.HALF * 10, 0f, Staff.HALF * 20) }
-    drawPath(brace, INK, style = Stroke(2.5f))
+    drawPath(brace, Ink, style = Stroke(2.5f))
     if (clefs) {
         withTransform({ translate(12f, Staff.y(4) - 66 * .92f); scale(.92f, .92f, Offset.Zero) }) { drawPath(Staff.TREBLE, Color(0xFFD23B52), style = Stroke(4.2f, cap = StrokeCap.Round)) }
         withTransform({ translate(12f, Staff.y(-4) - 30 * .62f); scale(.62f, .62f, Offset.Zero) }) {
@@ -236,4 +234,3 @@ fun DrawScope.glowRect(r: Rect, color: Color, strong: Boolean) {
     drawRoundRect(color.copy(alpha = if (strong) .35f else .18f), r.topLeft, r.size, CornerRadius(8f))
     drawRoundRect(color, r.topLeft, r.size, CornerRadius(8f), style = Stroke(if (strong) 3f else 1.5f))
 }
-

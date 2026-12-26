@@ -1,6 +1,5 @@
 package org.sindibad.android.ui.opening
 
-import org.sindibad.android.ui.gameClickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -38,13 +37,14 @@ import androidx.compose.ui.unit.sp
 import org.sindibad.android.R
 import org.sindibad.android.audio.JourneySound
 import org.sindibad.android.audio.LocalGameAudio
-import org.sindibad.android.ui.LocalGameHaptics
-import org.sindibad.android.ui.gameEntrance
 import org.sindibad.android.domain.GameLanguage
 import org.sindibad.android.ui.ArabicFont
 import org.sindibad.android.ui.Gold
 import org.sindibad.android.ui.Ink
+import org.sindibad.android.ui.LocalGameHaptics
 import org.sindibad.android.ui.Paper
+import org.sindibad.android.ui.gameClickable
+import org.sindibad.android.ui.gameEntrance
 
 internal val LocalWebLanguage = staticCompositionLocalOf { GameLanguage.Arabic }
 internal val LatinFont = FontFamily(Font(R.font.baloo_latin_500), Font(R.font.baloo_latin_800, FontWeight.Bold))

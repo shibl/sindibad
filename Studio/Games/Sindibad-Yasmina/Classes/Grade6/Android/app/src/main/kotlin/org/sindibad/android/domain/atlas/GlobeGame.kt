@@ -1,9 +1,9 @@
 package org.sindibad.android.domain.atlas
 
+import kotlin.random.Random
 import kotlinx.serialization.Serializable
 import org.sindibad.android.domain.Mood
 import org.sindibad.android.domain.quest.Line
-import kotlin.random.Random
 
 // The atlas globe's modes and its two games (web: core/atlas/globe.ts), pure and serializable so a round survives
 // rotation and process death.

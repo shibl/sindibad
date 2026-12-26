@@ -1,14 +1,5 @@
 package org.sindibad.android.ui.opening
 
-import org.sindibad.android.ui.DialogueHum
-import org.sindibad.android.ui.SpeechTrail
-import org.sindibad.android.ui.TypedSpeech
-import org.sindibad.android.ui.dialogueBreath
-import org.sindibad.android.ui.speechEntrance
-import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.text.AnnotatedString
-import org.sindibad.android.ui.gameClickable
-import org.sindibad.android.ui.gameSelectable
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -31,18 +22,20 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.sindibad.android.AppUiState
@@ -53,13 +46,19 @@ import org.sindibad.android.domain.Hero
 import org.sindibad.android.domain.Profile
 import org.sindibad.android.domain.sailingIslands
 import org.sindibad.android.ui.ArabicFont
-import org.sindibad.android.ui.Gold
+import org.sindibad.android.ui.DialogueHum
 import org.sindibad.android.ui.GamePanelSwap
 import org.sindibad.android.ui.Ink
 import org.sindibad.android.ui.Paper
 import org.sindibad.android.ui.SharedArt
+import org.sindibad.android.ui.SpeechTrail
+import org.sindibad.android.ui.TypedSpeech
+import org.sindibad.android.ui.dialogueBreath
+import org.sindibad.android.ui.gameClickable
+import org.sindibad.android.ui.gameSelectable
 import org.sindibad.android.ui.sea.bestStars
 import org.sindibad.android.ui.sea.maxStars
+import org.sindibad.android.ui.speechEntrance
 
 internal val Screen.openingWebLayout: Boolean
     get() = this in setOf(Screen.Home, Screen.Profiles, Screen.HeroSelect, Screen.Story, Screen.Voyages, Screen.Parents, Screen.Sea, Screen.LettersWalk)

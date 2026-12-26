@@ -13,17 +13,17 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
+import kotlin.math.sin
 import org.sindibad.android.domain.Island
 import org.sindibad.android.domain.Profile
 import org.sindibad.android.ui.*
 import org.sindibad.android.ui.opening.OutlinedWebText
 import org.sindibad.android.ui.opening.wc
-import kotlin.math.sin
 
 @Composable
 internal fun SailingBoat(profile: Profile, modifier: Modifier = Modifier) {

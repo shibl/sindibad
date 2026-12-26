@@ -21,8 +21,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import org.sindibad.android.ui.SharedArt
 import java.time.LocalTime
+import org.sindibad.android.ui.SharedArt
 
 internal enum class PortTime(val asset: String, val sky: List<Color>, val sea: List<Color>) {
     Day("day", listOf(Color(0xFF6CC4EC), Color(0xFFB9E3F0), Color(0xFFFFE2B4), Color(0xFFFFC79A)),

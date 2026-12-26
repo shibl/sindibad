@@ -1,9 +1,9 @@
 package org.sindibad.android.domain.walk
 
-import kotlinx.serialization.Serializable
-import org.sindibad.android.data.GameRepository
 import kotlin.math.floor
 import kotlin.math.hypot
+import kotlinx.serialization.Serializable
+import org.sindibad.android.data.GameRepository
 
 @Serializable data class WalkProgress(
     val letters: Set<String> = emptySet(),

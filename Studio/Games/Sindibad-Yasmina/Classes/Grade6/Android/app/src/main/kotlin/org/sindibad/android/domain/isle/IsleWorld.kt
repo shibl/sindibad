@@ -1,15 +1,14 @@
 package org.sindibad.android.domain.isle
 
-import org.sindibad.android.content.Places
 import java.util.PriorityQueue
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.hypot
-import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.math.tan
+import org.sindibad.android.content.Places
 
 // The walkable 3D island as plain Kotlin (no Android, no Filament), so it is unit-tested:
 // the path graph and walking routes, the camera rig and its clamps, projection to the

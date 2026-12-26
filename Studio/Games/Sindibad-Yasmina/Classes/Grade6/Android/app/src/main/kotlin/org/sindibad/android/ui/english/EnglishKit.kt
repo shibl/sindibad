@@ -2,7 +2,6 @@
 
 package org.sindibad.android.ui.english
 
-import org.sindibad.android.ui.MotionOutlinedButton
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -14,16 +13,11 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.intl.LocaleList
-import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.withStyle
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.CoroutineScope
@@ -39,11 +33,11 @@ import org.sindibad.android.domain.english.Bidi
 import org.sindibad.android.domain.english.WordBook
 import org.sindibad.android.domain.quest.*
 import org.sindibad.android.ui.*
+import org.sindibad.android.ui.MotionOutlinedButton
 import org.sindibad.android.ui.quest.AnswerButton
 import org.sindibad.android.ui.quest.Ask
 import org.sindibad.android.ui.quest.QuestActions
 import org.sindibad.android.ui.quest.QuestKit
-import org.sindibad.android.ui.quest.rich
 import org.sindibad.android.ui.science.PartTarget
 import org.sindibad.android.ui.science.SciencePicture
 import org.sindibad.android.ui.science.drawnParts
@@ -52,13 +46,6 @@ import org.sindibad.android.ui.science.spotLabel
 // The English island's part of the quest player (web: core/english/games.ts): its ten games, its word cards, the
 // book's grammar box and readings, its pictures, and the English read aloud. English is laid out left to right
 // inside the Arabic (right to left) screens: tiles, slots, sentences and chats flow LTR (the web's dir="ltr").
-
-/** English text: left to right, in English (the web's dir="ltr" lang="en"). */
-fun enStyle(style: TextStyle) = style.copy(textDirection = TextDirection.Ltr, localeList = LocaleList("en"))
-
-/** A row of English: laid out left to right inside the Arabic screen. */
-@Composable
-fun Ltr(content: @Composable () -> Unit) = CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr, content = content)
 
 class EnglishKit(
     private val engine: MusicEngine, private val book: QuestBook, private val scope: CoroutineScope, private val calm: Boolean,

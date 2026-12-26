@@ -2,21 +2,12 @@
 
 package org.sindibad.android.ui.music
 
-import org.sindibad.android.ui.MotionOutlinedButton
-import org.sindibad.android.ui.MotionButton
-import org.sindibad.android.ui.PressSurface
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -27,8 +18,6 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.sindibad.android.GameViewModel
@@ -39,17 +28,21 @@ import org.sindibad.android.audio.rememberMusicEngine
 import org.sindibad.android.content.QuestBooks
 import org.sindibad.android.domain.Mood
 import org.sindibad.android.domain.Profile
-import org.sindibad.android.domain.islands
 import org.sindibad.android.domain.quest.*
 import org.sindibad.android.ui.*
-import org.sindibad.android.ui.quest.*
-import org.sindibad.android.ui.science.RobotHelper
+import org.sindibad.android.ui.MotionOutlinedButton
+import org.sindibad.android.ui.PressSurface
 import org.sindibad.android.ui.atlas.AtlasKit
 import org.sindibad.android.ui.atlas.StarHelper
-import org.sindibad.android.ui.science.ScienceKit
 import org.sindibad.android.ui.english.EnglishKit
 import org.sindibad.android.ui.english.ParrotHelper
 import org.sindibad.android.ui.english.rememberEnglishVoice
+import org.sindibad.android.ui.quest.*
+import org.sindibad.android.ui.quest.FinishedWords
+import org.sindibad.android.ui.quest.IslandHome
+import org.sindibad.android.ui.quest.PlaceGroup
+import org.sindibad.android.ui.science.RobotHelper
+import org.sindibad.android.ui.science.ScienceKit
 
 // «جزيرة الأنغام» natively (web: core/tunes/tunes.ts): the helper نغمة, the eight places of the island with
 // their quests and stars, the golden notes (one per quest finished once) and the sky song they make, and the
@@ -64,44 +57,49 @@ internal fun MusicIsland(profile: Profile, vm: GameViewModel) {
     val scope = rememberCoroutineScope()
     val kit = remember(engine) { MusicKit(engine, book, scope) }
     val notes = profile.goldenNotes(ISLAND)
-    val next = book.quests.firstOrNull { !profile.questDone(ISLAND, it.id) }
-    val station: (String) -> Station? = { id -> book.stations.firstOrNull { it.id == id } }
-    // The helper says hello the first time, then «back» and where the next quest is.
-    val firstVisit = rememberSaveable { ISLAND !in profile.helpersMet }
-    LaunchedEffect(Unit) { if (ISLAND !in profile.helpersMet) vm.meetHelper(ISLAND) }
-    var line by rememberSaveable(stateSaver = LineSaver) {
-        mutableStateOf(when {
-            firstVisit -> Line(book.helper.hello, Mood.Cheer)
-            next != null -> Line("${book.helper.back} الدرس التالي: **${next.title}** في ${station(next.station)?.name.orEmpty()}. اتبع السهم الذهبي! ✨", Mood.Happy)
-            else -> Line("${book.helper.back} جمعت كل النوتات الذهبية! اضغط 🎵 لتسمع أغنية السماء.", Mood.Happy)
-        })
-    }
-    val island = islands.first { it.id == ISLAND }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item {
-            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
-                SharedArt("islands/${island.art}", null, Modifier.height(120.dp))
-                Text(island.subject, color = Color.White, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
-            }
-        }
-        item {
-            PressSurface(onClick = {
-                line = next?.let { Line("الدرس التالي: **${it.title}** في ${station(it.station)?.name.orEmpty()}. اضغط على اسم المكان فوقه السهم الذهبي! ✨", Mood.Think) }
-                    ?: Line("جمعت كل النوتات الذهبية! اضغط 🎵 لتسمع أغنية السماء. 🎶", Mood.Think)
-            }, color = Color.Transparent) { HelperLine(book.helper.name, line) { mood, m -> NoteHelper(mood, m) } }
-        }
-        item { GoldenNotes(book, notes) { line = it; if (notes > 0) kit.perform { skySong(book, notes) } } }
-        items(book.stations, key = { it.id }) { st ->
-            StationCard(st, book, profile, next, kit, vm) { line = it }
-        }
-        item { Text("مسودة محتوى، بانتظار مراجعة معلّمين سوريين", color = Paper.copy(alpha = .8f), style = MaterialTheme.typography.bodySmall) }
+    IslandHome(ISLAND, book, profile, vm,
+        FinishedWords("جمعت كل النوتات الذهبية! اضغط 🎵 لتسمع أغنية السماء.", "جمعت كل النوتات الذهبية! اضغط 🎵 لتسمع أغنية السماء. 🎶"),
+        listOf(PlaceGroup(null, "", book.stations)), helper = { mood, m -> NoteHelper(mood, m) },
+        placeExtra = { st -> PlaceToy(st, book, glassesReady = profile.questDone(ISLAND, "glasses"), kit) },
+    ) { say ->
+        item { GoldenNotes(book, notes) { say(it); if (notes > 0) kit.perform { skySong(book, notes) } } }
     }
 }
 
-private val LineSaver = androidx.compose.runtime.saveable.Saver<Line, List<String>>(
-    save = { listOf(it.text, it.mood.name) },
-    restore = { Line(it[0], Mood.valueOf(it[1])) },
-)
+/** What can be played freely at a place, and the line that says so. */
+@Composable
+private fun PlaceToy(st: Station, book: QuestBook, glassesReady: Boolean, kit: MusicKit) {
+    val words = when (st.id) {
+        "piano" -> "🎹 اضغط على مفاتيح البيانو العملاق لتعزف ما تحب!"
+        "drums" -> "🥁 اضغط على الدربكة الكبيرة لتعزف!"
+        "glasses" -> if (glassesReady) "🥛 آلتك جاهزة: اضغط على الأكواب لتعزف!" else ""
+        "metronome" -> "⏱️ اضغط على البرج مرة أخرى ليدقّ الإيقاع."
+        "harbor" -> "⚓ السفن تحمل آلات من حول العالم."
+        else -> ""
+    }
+    if (words.isNotEmpty()) Text(words, style = MaterialTheme.typography.bodyMedium)
+    when (st.id) {
+        "piano" -> Piano("C4", "C5", "names", lit = kit.lights.on.keys, onKey = { kit.note(it) })
+        "drums" -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("dum" to "دُم", "tak" to "تَك").forEach { (k, t) ->
+                MotionOutlinedButton(onClick = { kit.drumHit(k) }, Modifier.heightIn(min = 56.dp).weight(1f)) { Text("🥁 $t") }
+            }
+        }
+        "metronome" -> MotionOutlinedButton(onClick = { kit.perform { Synth.metronome(90, 8) } }, Modifier.heightIn(min = 48.dp)) {
+            Text(if (kit.lights.on.keys.any { it.startsWith("beat:") }) "⏱️ ●" else "⏱️ ○")
+        }
+        "glasses" -> if (glassesReady) Ltr {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                book.glasses.forEach { g ->
+                    PressSurface(onClick = { kit.glass(g.id) }, color = if (g.id in kit.lights) Gold.copy(alpha = .3f) else Color.White, shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.weight(1f).heightIn(min = 72.dp).semantics { contentDescription = "كوب ${glassLetter(g.id)}" }) {
+                        GlassView(hex(g.color), g.n.toFloat() / g.d, Modifier.padding(2.dp).height(64.dp))
+                    }
+                }
+            }
+        }
+    }
+}
 
 /** The sky song so far: one note per golden note (the whole song, with a low voice, once all are in). */
 private fun skySong(book: QuestBook, n: Int): Score {
@@ -136,74 +134,6 @@ private fun GoldenNotes(book: QuestBook, n: Int, say: (Line) -> Unit) {
     }
 }
 
-@Composable
-private fun StationCard(st: Station, book: QuestBook, profile: Profile, next: Quest?, kit: MusicKit, vm: GameViewModel, say: (Line) -> Unit) {
-    val quests = book.questsAt(st.id)
-    val isNext = next?.station == st.id
-    val glassesReady = profile.questDone(ISLAND, "glasses")
-    val extra = when (st.id) {
-        "piano" -> "🎹 اضغط على مفاتيح البيانو العملاق لتعزف ما تحب!"
-        "drums" -> "🥁 اضغط على الدربكة الكبيرة لتعزف!"
-        "glasses" -> if (glassesReady) "🥛 آلتك جاهزة: اضغط على الأكواب لتعزف!" else ""
-        "metronome" -> "⏱️ اضغط على البرج مرة أخرى ليدقّ الإيقاع."
-        "harbor" -> "⚓ السفن تحمل آلات من حول العالم."
-        else -> ""
-    }
-    Surface(color = Paper, shape = RoundedCornerShape(20.dp), border = BorderStroke(if (isNext) 3.dp else 1.dp, if (isNext) Gold else Sand)) {
-        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(st.icon, fontSize = 28.sp)
-                Text(st.name, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-                if (isNext) Text("⬅ السهم الذهبي", color = Color(0xFFAE7308), fontWeight = FontWeight.Bold)
-            }
-            if (extra.isNotEmpty()) Text(extra, style = MaterialTheme.typography.bodyMedium)
-            when (st.id) {
-                "piano" -> Piano("C4", "C5", "names", lit = kit.lights.on.keys, onKey = { kit.note(it) })
-                "drums" -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("dum" to "دُم", "tak" to "تَك").forEach { (k, t) ->
-                        MotionOutlinedButton(onClick = { kit.drumHit(k) }, Modifier.heightIn(min = 56.dp).weight(1f)) { Text("🥁 $t") }
-                    }
-                }
-                "metronome" -> MotionOutlinedButton(onClick = { kit.perform { Synth.metronome(90, 8) } }, Modifier.heightIn(min = 48.dp)) {
-                    Text(if (kit.lights.on.keys.any { it.startsWith("beat:") }) "⏱️ ●" else "⏱️ ○")
-                }
-                "glasses" -> if (glassesReady) Ltr {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                        book.glasses.forEach { g ->
-                            PressSurface(onClick = { kit.glass(g.id) }, color = if (g.id in kit.lights) Gold.copy(alpha = .3f) else Color.White, shape = RoundedCornerShape(10.dp),
-                                modifier = Modifier.weight(1f).heightIn(min = 72.dp).semantics { contentDescription = "كوب ${glassLetter(g.id)}" }) {
-                                GlassView(glassColor(g.color), g.n.toFloat() / g.d, Modifier.padding(2.dp).height(64.dp))
-                            }
-                        }
-                    }
-                }
-            }
-            quests.forEach { q ->
-                val done = profile.questDone(ISLAND, q.id)
-                val stars = profile.topics[q.topic]?.stars ?: 0
-                Surface(color = if (done) Color(0xFFF3EEDF) else Color.White, shape = RoundedCornerShape(16.dp),
-                    border = BorderStroke(if (q == next) 2.dp else 1.dp, if (q == next) Gold else Sand)) {
-                    Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(q.icon, fontSize = 24.sp)
-                            Column(Modifier.weight(1f)) {
-                                Text(q.title, style = MaterialTheme.typography.titleMedium)
-                                Text("من الكتاب: ${q.book.joinToString("، ") { "«$it»" }}", style = MaterialTheme.typography.bodySmall)
-                            }
-                        }
-                        if (done) Stars(stars)
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            MotionButton(onClick = { vm.startQuest(ISLAND, q.id) }, Modifier.heightIn(min = 48.dp).weight(1f),
-                                colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Ink)) { Text(if (done) "↻ العب مجدداً" else "ابدأ ▶") }
-                            if (done) MotionOutlinedButton(onClick = { vm.startTopic(q.topic) }, Modifier.heightIn(min = 48.dp).weight(1f)) { Text("🔁 راجع") }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
 /** نغمة, the island's helper: a little singing note whose face follows the mood. */
 @Composable
 fun NoteHelper(mood: Mood, modifier: Modifier = Modifier) {
@@ -216,7 +146,7 @@ fun NoteHelper(mood: Mood, modifier: Modifier = Modifier) {
         val flag = Path().apply { moveTo(c.x + r * .92f, s * .1f); quadraticTo(c.x + r * 2.1f, s * .2f, c.x + r * 1.6f, s * .45f) }
         drawPath(flag, body, style = Stroke(s * .06f, cap = StrokeCap.Round))
         drawOval(body, Offset(c.x - r * 1.1f, c.y - r * .85f), Size(r * 2.2f, r * 1.7f))
-        val ink = Color(0xFF3B2414)
+        val ink = Ink
         val eyeY = c.y - r * .2f
         if (mood == Mood.Cheer) {
             listOf(-.4f, .4f).forEach { dx -> drawArc(Color.White, 180f, 180f, false, Offset(c.x + dx * r - r * .18f, eyeY - r * .1f), Size(r * .36f, r * .3f), style = Stroke(s * .025f)) }

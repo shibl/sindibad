@@ -1,5 +1,6 @@
 package org.sindibad.android.ui.atlas
 
+import org.sindibad.android.ui.SvgPaths
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.aspectRatio
@@ -43,7 +44,7 @@ fun FlagView(flag: Flag, description: String?, modifier: Modifier = Modifier) {
         scale(k, k, Offset.Zero) {
             clipRect(0f, 0f, 300f, 200f) {
                 for (s in flag.shapes) {
-                    val path = Pen.parsed(s.d)
+                    val path = SvgPaths.of(s.d)
                     withTransform({
                         s.clip?.let { c -> clipRect(c[0].toFloat(), c[1].toFloat(), (c[0] + c[2]).toFloat(), (c[1] + c[3]).toFloat()) }
                         if (s.m != null) transform(matrix(s))

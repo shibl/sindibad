@@ -1,8 +1,8 @@
 package org.sindibad.android.domain.quest
 
+import kotlin.random.Random
 import kotlinx.serialization.Serializable
 import org.sindibad.android.domain.Mood
-import kotlin.random.Random
 
 /** What the island's helper says now. */
 @Serializable data class Line(val text: String, val mood: Mood)

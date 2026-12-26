@@ -1,7 +1,7 @@
 package org.sindibad.android.domain
 
-import kotlinx.serialization.Serializable
 import kotlin.random.Random
+import kotlinx.serialization.Serializable
 
 @Serializable
 enum class Hero(val arabic: String, val asset: String) {

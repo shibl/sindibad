@@ -3,11 +3,11 @@ package org.sindibad.android.ui.sea
 import android.content.Context
 import android.view.TextureView
 import com.google.android.filament.gltfio.FilamentAsset
-import org.sindibad.android.domain.isle.Quality
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.sin
+import org.sindibad.android.domain.isle.Quality
 
 /**
  * The 3D sea, drawn natively with Filament from the shared GLB models

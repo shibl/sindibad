@@ -1,9 +1,5 @@
 package org.sindibad.android.ui.art
 
-import androidx.core.graphics.withClip
-import androidx.core.graphics.withSave
-import androidx.core.graphics.withScale
-import androidx.core.graphics.withTranslation
 import android.graphics.DashPathEffect
 import android.graphics.Matrix
 import android.graphics.Paint
@@ -36,7 +32,6 @@ import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
@@ -44,13 +39,16 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
-import androidx.core.content.res.ResourcesCompat
-import org.sindibad.android.R
+import androidx.core.graphics.withClip
+import androidx.core.graphics.withSave
+import androidx.core.graphics.withScale
+import androidx.core.graphics.withTranslation
+import kotlin.math.floor
 import org.sindibad.android.domain.art.Pattern
 import org.sindibad.android.domain.art.Picture
 import org.sindibad.android.domain.art.Shape
 import org.sindibad.android.ui.Sand
-import kotlin.math.floor
+import org.sindibad.android.ui.rememberCanvasFont
 
 // The art island's pictures, drawn natively from art-pictures.json (the web's own SVG pictures, converted by
 // tools/import-art.mjs into paths, fills, strokes, matrices, patterns and words): Android paths on the canvas,
@@ -94,6 +92,7 @@ fun argb(c: String?): Int? {
 object ArtPaths {
     private val cache = LruCache<String, Path>(3000)
     fun of(d: String): Path = cache[d] ?: PathParser().parsePathString(d).toPath().asAndroidPath().also { cache.put(d, it) }
+    fun clear() = cache.evictAll()
 }
 
 private fun matrixOf(m: List<Double>) = Matrix().apply {
@@ -209,13 +208,6 @@ class ArtPainter(private val font: Typeface) {
     }
 }
 
-/** The font of the pictures' words (the app's Arabic font). */
-@Composable
-fun rememberArtFont(): Typeface {
-    val context = LocalContext.current
-    return remember { runCatching { ResourcesCompat.getFont(context, R.font.baloo_arabic_800) }.getOrNull() ?: Typeface.DEFAULT_BOLD }
-}
-
 /** A glow that pulses (still in calm mode). */
 @Composable
 fun rememberPulse(on: Boolean, calm: Boolean): State<Float> {
@@ -304,7 +296,7 @@ fun ArtCanvas(
 /** A picture of the library (a view, a painting, a tile…) at a fixed size, for buttons and cards. */
 @Composable
 fun ArtThumb(shapes: List<Shape>, w: Double, h: Double, modifier: Modifier, patterns: Map<String, Pattern>? = null, look: ArtLook = ArtLook()) {
-    val font = rememberArtFont()
+    val font = rememberCanvasFont()
     val painter = remember(font) { ArtPainter(font) }
     Canvas(modifier) {
         val k = minOf(size.width / w.toFloat(), size.height / h.toFloat())

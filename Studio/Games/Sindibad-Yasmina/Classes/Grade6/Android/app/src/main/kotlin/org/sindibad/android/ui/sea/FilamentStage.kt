@@ -30,14 +30,14 @@ import com.google.android.filament.gltfio.Gltfio
 import com.google.android.filament.gltfio.MaterialProvider
 import com.google.android.filament.gltfio.ResourceLoader
 import com.google.android.filament.gltfio.UbershaderProvider
-import org.sindibad.android.domain.isle.Quality
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.math.cos
 import kotlin.math.ln
 import kotlin.math.pow
-import kotlin.math.sin
 import kotlin.math.roundToInt
+import kotlin.math.sin
+import org.sindibad.android.domain.isle.Quality
 
 /**
  * What the native 3D views share (the sea in [SeaRenderer], the islands in ui/isle/): one

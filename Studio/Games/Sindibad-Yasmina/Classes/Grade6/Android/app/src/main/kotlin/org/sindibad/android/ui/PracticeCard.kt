@@ -4,8 +4,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import org.sindibad.android.domain.LearnCard
 import kotlin.random.Random
+import org.sindibad.android.domain.LearnCard
 
 @Composable
 internal fun PracticeCard(card: LearnCard, seed: Int, done: Boolean, complete: () -> Unit) {
