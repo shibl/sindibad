@@ -1,0 +1,236 @@
+{
+ "version": 1,
+ "activeId": "one",
+ "profiles": [
+  {
+   "id": "one",
+   "name": "مغامر",
+   "hero": "Sindbad",
+   "topics": {
+    "arabic-fael-mafool": {
+     "stars": 3,
+     "best": 0.9,
+     "plays": 2,
+     "missed": [
+      "arabic-fael-mafool-3"
+     ]
+    },
+    "farm-potato": {
+     "stars": 2,
+     "best": 0.75,
+     "plays": 1,
+     "missed": []
+    }
+   },
+   "pearls": 40,
+   "preferences": {
+    "sound": false,
+    "haptics": true,
+    "calm": true,
+    "largeText": true
+   },
+   "completedSessions": [
+    "s-1",
+    "s-2"
+   ],
+   "guardians": [],
+   "owned": [
+    "sail-gold"
+   ],
+   "style": {
+    "sail": "sail-gold"
+   },
+   "barn": {
+    "stock": {
+     "milk": 2
+    },
+    "coins": 12,
+    "decor": [],
+    "helper": "bee",
+    "helperChosen": true,
+    "quest": 1,
+    "xp": 30,
+    "runs": {
+     "plot-0": {
+      "id": "farm-run-1",
+      "quest": "tomato",
+      "forQuest": true,
+      "step": 1,
+      "done": [
+       "plough"
+      ],
+      "round": 0,
+      "misses": 1,
+      "units": 2,
+      "clean": 1,
+      "bonus": 0,
+      "stage": null,
+      "soil": "grass",
+      "weeds": false,
+      "mounds": false,
+      "stakes": false,
+      "dense": false,
+      "picking": null,
+      "chosen": [],
+      "dial": 0,
+      "say": "",
+      "mood": "Happy",
+      "lapses": [],
+      "beat": 3,
+      "lastTool": "plough",
+      "harvested": 0,
+      "review": [],
+      "reviewIndex": 0,
+      "reviewAttempts": 0,
+      "reviewCorrect": 0,
+      "reviewMissed": [],
+      "reviewLast": null
+     }
+    },
+    "board": [
+     {
+      "who": "x",
+      "icon": "🧺",
+      "want": {
+       "milk": 1
+      },
+      "coins": 5,
+      "xp": 2
+     }
+    ],
+    "orderSeq": 1
+   },
+   "certificateEarned": false,
+   "wordBook": [
+    {
+     "en": "hello",
+     "ar": "مرحباً",
+     "sentence": "Hello, Sindbad!"
+    }
+   ],
+   "gallery": {
+    "old-painting": [
+     0,
+     1,
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "two",
+   "name": "مغامرة",
+   "hero": "Yasmina",
+   "topics": {
+    "arabic-fael-mafool": {
+     "stars": 3,
+     "best": 0.9,
+     "plays": 2,
+     "missed": [
+      "arabic-fael-mafool-3"
+     ]
+    },
+    "farm-potato": {
+     "stars": 2,
+     "best": 0.75,
+     "plays": 1,
+     "missed": []
+    }
+   },
+   "pearls": 40,
+   "preferences": {
+    "sound": false,
+    "haptics": true,
+    "calm": true,
+    "largeText": true
+   },
+   "completedSessions": [
+    "s-1",
+    "s-2"
+   ],
+   "guardians": [],
+   "owned": [
+    "sail-gold"
+   ],
+   "style": {
+    "sail": "sail-gold"
+   },
+   "barn": {
+    "stock": {
+     "milk": 2
+    },
+    "coins": 12,
+    "decor": [],
+    "helper": "bee",
+    "helperChosen": true,
+    "quest": 1,
+    "xp": 30,
+    "runs": {
+     "plot-0": {
+      "id": "farm-run-1",
+      "quest": "tomato",
+      "forQuest": true,
+      "step": 1,
+      "done": [
+       "plough"
+      ],
+      "round": 0,
+      "misses": 1,
+      "units": 2,
+      "clean": 1,
+      "bonus": 0,
+      "stage": null,
+      "soil": "grass",
+      "weeds": false,
+      "mounds": false,
+      "stakes": false,
+      "dense": false,
+      "picking": null,
+      "chosen": [],
+      "dial": 0,
+      "say": "",
+      "mood": "Happy",
+      "lapses": [],
+      "beat": 3,
+      "lastTool": "plough",
+      "harvested": 0,
+      "review": [],
+      "reviewIndex": 0,
+      "reviewAttempts": 0,
+      "reviewCorrect": 0,
+      "reviewMissed": [],
+      "reviewLast": null
+     }
+    },
+    "board": [
+     {
+      "who": "x",
+      "icon": "🧺",
+      "want": {
+       "milk": 1
+      },
+      "coins": 5,
+      "xp": 2
+     }
+    ],
+    "orderSeq": 1
+   },
+   "certificateEarned": false,
+   "wordBook": [
+    {
+     "en": "hello",
+     "ar": "مرحباً",
+     "sentence": "Hello, Sindbad!"
+    }
+   ],
+   "gallery": {
+    "old-painting": [
+     0,
+     1,
+     2,
+     3
+    ]
+   }
+  }
+ ]
+}

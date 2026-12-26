@@ -1,0 +1,74 @@
+{
+ "version": 1,
+ "activeId": "one",
+ "profiles": [
+  {
+   "id": "one",
+   "name": "مغامر",
+   "hero": "Sindbad",
+   "topics": {
+    "arabic-fael-mafool": {
+     "stars": 3,
+     "best": 0.9,
+     "plays": 2,
+     "missed": [
+      "arabic-fael-mafool-3"
+     ]
+    }
+   },
+   "pearls": 40,
+   "preferences": {
+    "sound": false,
+    "haptics": true,
+    "calm": true,
+    "largeText": true
+   },
+   "completedSessions": [
+    "s-1",
+    "s-2"
+   ],
+   "guardians": [],
+   "owned": [
+    "sail-gold"
+   ],
+   "style": {
+    "sail": "sail-gold"
+   },
+   "certificateEarned": false
+  },
+  {
+   "id": "two",
+   "name": "مغامرة",
+   "hero": "Yasmina",
+   "topics": {
+    "arabic-fael-mafool": {
+     "stars": 3,
+     "best": 0.9,
+     "plays": 2,
+     "missed": [
+      "arabic-fael-mafool-3"
+     ]
+    }
+   },
+   "pearls": 40,
+   "preferences": {
+    "sound": false,
+    "haptics": true,
+    "calm": true,
+    "largeText": true
+   },
+   "completedSessions": [
+    "s-1",
+    "s-2"
+   ],
+   "guardians": [],
+   "owned": [
+    "sail-gold"
+   ],
+   "style": {
+    "sail": "sail-gold"
+   },
+   "certificateEarned": false
+  }
+ ]
+}

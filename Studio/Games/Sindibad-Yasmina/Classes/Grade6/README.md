@@ -25,9 +25,15 @@ Syrian national curriculum (grades 1–12) into an RPG-style adventure.
 
 ## What's playable now
 
+The native Android app links the original Grade 6 books from the subject
+islands and offers an optional Islamic or Christian Studies track. See
+[the Android curriculum guide](Android/docs/CURRICULUM.md) for the editions,
+offline file setup and the first source-based activities.
+
 **Native Android:** [`Android/`](./Android/README.md) contains the Kotlin/Compose
-app for Android 13+, including Arabic, mathematics, review, guardians and
-cosmetics. Build instructions and verification are inside that folder.
+app for Android 9+, including Arabic, mathematics, review, guardians and
+cosmetics. It runs fullscreen and plays offline background music, button cues
+and lesson sounds. Build instructions and verification are inside that folder.
 [`Shared/Art/`](./Shared/Art/README.md) contains reusable artwork for Kotlin
 and future Swift clients. Full conversion progress: [#3](https://github.com/shibl/sindibad/issues/3).
 

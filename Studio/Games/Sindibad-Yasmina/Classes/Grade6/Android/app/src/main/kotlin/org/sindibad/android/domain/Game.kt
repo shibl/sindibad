@@ -9,7 +9,14 @@ enum class Hero(val arabic: String, val asset: String) {
 }
 
 @Serializable
-data class Preferences(val sound: Boolean = true, val haptics: Boolean = true, val calm: Boolean = false, val largeText: Boolean = false)
+enum class GameLanguage { Arabic, English }
+
+@Serializable
+data class Preferences(
+    val sound: Boolean = true, val haptics: Boolean = true, val calm: Boolean = false, val largeText: Boolean = false,
+    val music: Boolean = true,
+    val soundVolume: Float = 1f, val musicVolume: Float = 1f,
+)
 
 @Serializable
 data class TopicRecord(val stars: Int = 0, val best: Float = 0f, val plays: Int = 0, val missed: List<String> = emptyList())
@@ -26,14 +33,38 @@ data class Profile(
     val guardians: Set<String> = emptySet(),
     val owned: Set<String> = emptySet(),
     val style: Map<String, String> = emptyMap(),
+    val barn: Barn = Barn(),
     val certificateEarned: Boolean = false,
+    val wordBook: List<Vocabulary> = emptyList(),
+    val gallery: Map<String, List<Int>> = emptyMap(),
+    /** Quests finished at least once, per island (music: one golden note each). */
+    val islandQuests: Map<String, List<String>> = emptyMap(),
+    /** Islands whose helper has already said hello. */
+    val helpersMet: Set<String> = emptySet(),
+    /** The sticker book: sticker ids in the order they were earned (web: save.stickers, core/stickers.ts). */
+    val stickers: List<String> = emptyList(),
+    /** Countries whose atlas card was opened on the globe, ISO ids in the order visited (web: save.world.atlas.visited). */
+    val atlasVisited: List<String> = emptyList(),
+    /** English quests opened, in the order opened (web: save.world.english.seen): their words fill the word book. */
+    val englishSeen: List<String> = emptyList(),
+    /** The word book's flash cards: the longest run of right cards (web: save.world.english.best). */
+    val wordCardsBest: Int = 0,
+    /** «مرسمي»: drawings saved on this device, oldest first (Artwork's compact strokes; the web keeps none). */
+    val artworks: List<org.sindibad.android.domain.art.Artwork> = emptyList(),
+    /** Existing profiles have already sailed. Only a new player gets the opening story once. */
+    val introSeen: Boolean = true,
+    val curriculum: CurriculumProgress = CurriculumProgress(),
+    val lettersWalk: org.sindibad.android.domain.walk.WalkProgress = org.sindibad.android.domain.walk.WalkProgress(),
 ) {
     val totalStars get() = topics.values.sumOf { it.stars }
     fun starsIn(region: String) = topics.filterKeys { it.startsWith("$region-") || (region == "treasure" && it == "review-treasure") }.values.sumOf { it.stars }
 }
 
 @Serializable
-data class GameStore(val version: Int = 1, val activeId: String? = null, val profiles: List<Profile> = emptyList()) {
+data class GameStore(
+    val version: Int = 1, val activeId: String? = null, val profiles: List<Profile> = emptyList(),
+    val language: GameLanguage = GameLanguage.Arabic,
+) {
     val active get() = profiles.find { it.id == activeId }
     fun updateProfile(id: String, update: (Profile) -> Profile): GameStore {
         require(profiles.any { it.id == id }) { "Unknown profile" }
@@ -51,16 +82,8 @@ data class GameStore(val version: Int = 1, val activeId: String? = null, val pro
                     completedSessions = (p.completedSessions + session.id).takeLast(128),
                 )
             } else {
-                val prev = p.topics[session.topicId] ?: TopicRecord()
                 val stars = starsFor(session.correct, session.questionIds.size)
-                val missed = (prev.missed - session.questionIds.toSet() + session.missed).distinct().takeLast(30)
-                p.copy(
-                    pearls = p.pearls + (stars - prev.stars).coerceAtLeast(0) * 5,
-                    topics = p.topics + (session.topicId to TopicRecord(
-                        stars = maxOf(prev.stars, stars),
-                        best = maxOf(prev.best, session.correct.toFloat() / session.questionIds.size),
-                        plays = prev.plays + 1, missed = missed,
-                    )),
+                p.record(session.topicId, session.correct, session.questionIds.size, session.questionIds, session.missed).copy(
                     completedSessions = (p.completedSessions + session.id).takeLast(128),
                     certificateEarned = p.certificateEarned || (session.topicId == "review-treasure" && stars >= 1),
                 )
@@ -69,33 +92,79 @@ data class GameStore(val version: Int = 1, val activeId: String? = null, val pro
     }
 }
 
+/** Best stars and score stay; new stars give 5 pearls each; missed questions come back first next time. */
+fun Profile.record(topicId: String, correct: Int, total: Int, asked: List<String>, missedNow: List<String>): Profile {
+    val prev = topics[topicId] ?: TopicRecord()
+    val stars = starsFor(correct, total)
+    val missed = (prev.missed - asked.toSet() + missedNow).distinct().takeLast(30)
+    return copy(
+        pearls = pearls + (stars - prev.stars).coerceAtLeast(0) * 5,
+        topics = topics + (topicId to TopicRecord(
+            stars = maxOf(prev.stars, stars),
+            best = maxOf(prev.best, if (total == 0) 0f else correct.toFloat() / total),
+            plays = prev.plays + 1, missed = missed,
+        )),
+    )
+}
+
 fun starsFor(correct: Int, total: Int): Int {
     require(correct >= 0 && total >= 0 && correct <= total)
-    if (total == 0) return 0
-    val ratio = correct.toDouble() / total
+    return starsForRatio(correct.toDouble(), total.toDouble())
+}
+
+/** Stars for a score that may be fractional (a quest step scores the share of its parts right first try). */
+fun starsForRatio(ok: Double, total: Double): Int {
+    require(ok >= 0 && total >= 0 && ok <= total + 1e-9)
+    if (total == 0.0) return 0
+    val ratio = ok / total + 1e-9
     return when { ratio >= .9 -> 3; ratio >= .7 -> 2; ratio >= .5 -> 1; else -> 0 }
+}
+
+/** A quest's result for its topic: like [record], best stars and score stay, new stars give 5 pearls each. */
+fun Profile.recordScore(topicId: String, ok: Double, total: Double): Profile {
+    val prev = topics[topicId] ?: TopicRecord()
+    val stars = starsForRatio(ok, total)
+    return copy(
+        pearls = pearls + (stars - prev.stars).coerceAtLeast(0) * 5,
+        topics = topics + (topicId to prev.copy(
+            stars = maxOf(prev.stars, stars),
+            best = maxOf(prev.best, if (total == 0.0) 0f else (ok / total).toFloat().coerceIn(0f, 1f)),
+            plays = prev.plays + 1,
+        )),
+    )
 }
 
 data class Island(
     val id: String, val name: String, val subject: String, val art: String,
-    val color: Long, val requires: String? = null, val nativeReady: Boolean = false,
-) {
-    fun unlocked(profile: Profile) = requires == null || profile.starsIn(requires) >= 2
-}
+    val color: Long, val nativeReady: Boolean = false,
+)
 
 val islands = listOf(
     Island("arabic", "جزيرة الحروف", "اللغة العربية", "letters", 0xFFD0507E, nativeReady = true),
-    Island("farm", "مزرعتي السعيدة", "التربية الزراعية", "farm", 0xFF6AA84F),
-    Island("music", "جزيرة الأنغام", "التربية الموسيقية", "music", 0xFF8A63C9),
-    Island("math", "جزيرة الأرقام", "الرياضيات", "numbers", 0xFFC7373F, "arabic", nativeReady = true),
-    Island("art", "جزيرة الألوان", "التربية الفنية", "palette", 0xFFE2543A),
-    Island("science", "جزيرة العلوم", "العلوم", "science", 0xFF2F8A5F, "math"),
-    Island("social", "جزيرة الأطلس", "الدراسات الاجتماعية", "atlas", 0xFFC98D1C, "science"),
-    Island("english", "جزيرة Hello", "اللغة الإنكليزية", "english", 0xFF2F6FD0, "math"),
-    Island("treasure", "جزيرة الكنز", "مراجعة شاملة", "treasure", 0xFFE0A93A, "social", nativeReady = true),
+    Island("farm", "مزرعتي السعيدة", "التربية الزراعية", "farm", 0xFF6AA84F, nativeReady = true),
+    Island("music", "جزيرة الأنغام", "التربية الموسيقية", "music", 0xFF8A63C9, nativeReady = true),
+    Island("math", "جزيرة الأرقام", "الرياضيات", "numbers", 0xFFC7373F, nativeReady = true),
+    Island("art", "جزيرة الألوان", "التربية الفنية", "palette", 0xFFE2543A, nativeReady = true),
+    Island("science", "جزيرة العلوم", "العلوم", "science", 0xFF2F8A5F, nativeReady = true),
+    Island("social", "جزيرة الأطلس", "الدراسات الاجتماعية", "atlas", 0xFFC98D1C, nativeReady = true),
+    Island("english", "جزيرة Hello", "اللغة الإنكليزية", "english", 0xFF2F6FD0, nativeReady = true),
+    Island("treasure", "جزيرة الكنز", "مراجعة شاملة", "treasure", 0xFFE0A93A, nativeReady = true),
 )
 
-data class LearnCard(val title: String, val text: String, val example: List<String> = emptyList(), val labels: List<String> = emptyList(), val art: List<String> = emptyList())
+// A single optional stop with two book tracks. Neither changes the core star totals or certificate gates.
+internal val sailingIslands = islands.filterNot { it.id == "farm" }
+
+/**
+ * A word kept in the child's word book. Saves before 0.9.0 hold only en, ar and sentence; [pic] and [quest] (the
+ * English quest it comes from) are filled for words saved since, and looked up in the book for older ones.
+ */
+@Serializable
+data class Vocabulary(val en: String, val ar: String, val sentence: String, val pic: String? = null, val quest: String? = null)
+
+@Serializable
+data class LearnCard(val title: String, val text: String, val example: List<String> = emptyList(), val labels: List<String> = emptyList(), val art: List<String> = emptyList(), val tools: List<String> = emptyList(), val requiredTools: List<String> = emptyList(), val notes: List<String> = emptyList(),
+    val options: List<String> = emptyList(), val response: String = "", val sequence: List<String> = emptyList(),
+    val feedback: String = "", val clue: String = "", val words: List<Vocabulary> = emptyList(), val spoken: String = "")
 enum class ActivityKind { Word, Sort, Choice, Build, NumberLine, Angle, Fill, Market }
 data class NumberControl(val min: Double, val max: Double, val ticks: Int, val acceptable: IntRange? = null) {
     init { require(min.isFinite() && max.isFinite() && min < max && ticks in 1..1000) }

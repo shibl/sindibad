@@ -1284,3 +1284,149 @@ art island's paintings; (4) the service worker and the browser tests;
 - Stale assets noticed, not refreshed here: re-running the full art export
   also updates 209 lesson/cosmetic SVGs (the game's CSS they embed gained a
   rule) and `models/sea/numbers.glb` (changed before these phases).
+
+## Playtest notes — 2026-12-06 (mobile audio and Android fullscreen)
+
+- Android now has a shared offline mixer for scene music, effects and instruments.
+  Sound is the master switch and Music only controls the soundtrack. Existing
+  profiles keep their mute setting. Learning screens that play instruments or
+  speech have no soundtrack.
+- Android hides the status and navigation bars with a temporary edge-swipe reveal.
+  On iOS, the existing Safari and home-screen app unlocks Web Audio on the first
+  trusted touch release and can recover from an interruption on a later tap.
+- Next device checks: hear audio offline on Android with each switch combination,
+  reveal the bars with both navigation modes, and test returning to the iOS
+  home-screen app after an audio interruption.
+
+## Playtest notes — 2026-12-06 (mobile voyage controls)
+
+- The guided route shows one island, the previous score, and the next stop.
+  Swipes browse, taps select, and only Play starts travel. Free travel is preserved.
+- Screen changes use a short directional fade and translation, with motion reduced
+  or removed in calm mode. WebGL and Filament remain the 3D renderers.
+- The Grade 6 finale now tells players the first-try target and the next action.
+  On the web, the chest needs to be opened before the certificate is presented.
+- Next device checks: a swipe ending over an island in each view, round trips
+  through the same island, a full treasure run, and back navigation in calm mode.
+
+## Playtest notes — 2026-12-06 (native Android web-experience port)
+
+- Ported the opening flow and guided voyage selection to native Compose using
+  the website's chart, translations, and artwork. Letters Island now opens a
+  native 2D scene with the original ground and sprite assets. The bridge, gate,
+  chest, lessons, villager rewards, and golden letters use native game state.
+- The opening and Letters Island data importers reproduced the same JSON
+  on a second run. All 203 JVM tests passed, and the signed ARM64 debug APK
+  passed alignment, archive and asset checks. Phone visuals, frame pacing,
+  and performance still need an owner check. Use the new section in
+  Android/docs/PHONE-CHECKLIST.md.
+- Next: match the Arabic lesson panel and its activities to the web layouts,
+  finish the island's guardian and reward presentation, then port the other
+  walkable islands one at a time using the same geometry and renderer.
+
+## Playtest notes — 2026-12-07 (native Android sea and fullscreen)
+
+- Sail from the story or the chart opens the 3D sea. Returning players
+  also go straight to sea. The guided route stays available through the
+  floating HUD and still serves as the TalkBack and renderer fallback.
+- The native sea and the walkable scenes draw through the system bar areas.
+  The sea HUD uses a black-to-transparent fade, with touch targets clear of
+  cutouts. Camera framing keeps islands below the toolbar.
+- All 205 JVM tests passed, including direct sailing and sea HUD framing. The
+  signed APK passed alignment and archive checks.
+- Next phone checks: reveal the bars in gesture and three-button navigation,
+  check the HUD and island taps on a small screen and a cutout, and compare the
+  scene at matching sizes in portrait and landscape.
+
+## Playtest notes — 2026-12-10 (official curriculum on Android)
+
+- Catalogued the 11 supplied Grade 6 books, 1,442 original pages and 46
+  study stops. Subject islands link to their offline source PDFs, whose
+  wording, figures and images are shown as printed. PDFs stay outside
+  the APK. The catalogue checks each imported edition by checksum.
+- The optional Religious Studies island offers Islamic and Christian
+  Studies per player. Switching paths preserves both study histories.
+  Bookmarks and explored stops are separate from academic game scores.
+- Draft source activities reproduce the original mathematics line-graph
+  table, a Science Part 2 diagram question and a true/false exercise from
+  each religious studies book. Existing game questions did not change.
+- All 210 JVM tests passed, including the book catalog, page references,
+  and per-profile track choice. The APK signature and assets were verified.
+  Android PDF selection, zoom and rendering still need a phone check.
+- Next: map individual textbook lessons and exercises to interactive
+  quests, starting with Science Part 2 and Arabic reading/listening.
+  Add the English Activity Book and official agriculture source when
+  supplied, then bring the source layer and religion choice to the web.
+
+## Playtest notes — 2026-12-11 (native Android sea and island controls)
+
+- Added a lower 3D camera, pan and zoom controls and camera tracking during
+  sailing and walking. Sailor sprites draw over the landmarks and labels.
+- Shrunk the map labels and added white text outlines, sharpened the shore
+  foam and added beach audio. The selection card closes on an open-water tap.
+- Arwad Port guides new players. The farm is off the sea and voyage stages.
+  A cartoon cloud cover appears during screen changes with Calm mode off.
+- All 211 JVM tests passed, including camera centring, zoom, hit testing
+  and the updated stages.
+- Phone checks include pinch versus tap, labels and foam at both screen
+  orientations, and beach audio with Sound and Music enabled separately.
+
+## Playtest notes — 2026-12-11 (native Android navigation follow-up)
+
+- Restored earned and available stars on island labels and added a main-menu
+  button to the sea and island views. The island selection card scales and fades
+  in and out, and the cloud banks overlap on staggered curved fronts.
+- The movement joystick shows its thumb position and controls walking on the
+  2D and 3D islands. Nearby landmark controls open the lessons.
+- Ship passages follow waypoints with clearance around the coast. The 3D
+  renderer uses faster frame pacing, hardware adaptive resolution and a
+  lighter anti-aliasing pass. Frame rate still needs measurement on a phone.
+- All 213 JVM tests passed, including joystick movement and sailing clearance
+  between every pair of stops in three viewport sizes.
+
+## Playtest notes — 2026-12-12 (Android controls and shore audio)
+
+- Tap-to-walk and the joystick work together on the walkable islands.
+  Circular zoom controls animate on press, and gulls fly along fixed
+  paths when the camera pans.
+- Added haptics for movement, buttons and arrival, with a preview in
+  Settings. Removed the Religious Studies stop and the About credits card.
+- Replaced synthesized surf with a quieter 40-second loop from the
+  Naturthusiast shoreline recording.
+- All 215 JVM tests passed. The standalone lint analyzer failed internally.
+- Phone checks still include the ambience level with Music on and off,
+  tap-to-walk interrupted by the joystick, and haptics on older devices.
+
+
+## Playtest notes — 2026-12-12 (Android animation and feedback)
+
+- Added distinct answer and confirmation pulses and grow/shrink transitions
+  for game menus, dialogs, hints and dialogue. Calm mode skips the motion.
+- Animated the sailor's gait and Hudhud's flight. The hero rides on the dhow
+  deck in the 3D scene. Letters Island highlights and unlocks one villager
+  at a time until the three letters are claimed.
+- The island camera samples gestures separately from rendered frames and
+  eases toward clamped positions. Rendering uses an even display cadence.
+- All 218 JVM tests passed, including camera boundaries and the villager order.
+- Phone checks cover the two answer cues, grow and shrink transitions, and
+  slow pans and flicks near the camera's boundaries.
+
+
+## Playtest notes — 2026-12-12 (Android cloud, sail and touch controls)
+
+- Cloud covers, menu growth and ship passages run on the game frame clock.
+  Calm mode keeps transition, walking and voyage motion.
+- Enlarged the deck sailor in the 3D sea and the guided route. The ship
+  reaches its berth before the island opens. Revisits get a short berth loop.
+- Removed the movement sticks. Tap ground or a landmark to walk. Drag
+  repositions the camera. The Letters Island marker follows the active villager.
+- All 220 JVM tests passed, including repeat voyages and camera framing.
+- Phone checks cover both sailing views, a same-stop voyage, and opening
+  and closing panels with Calm enabled.
+
+## Playtest notes — 2026-12-12 (Letters Island analog movement)
+
+- Restored the analog stick in Letters Island. Nearby villagers and objects
+  can still be tapped to interact.
+- All 220 JVM tests passed. Phone checks cover controlling speed with the
+  stick, stopping on release, and crossing the word bridge.

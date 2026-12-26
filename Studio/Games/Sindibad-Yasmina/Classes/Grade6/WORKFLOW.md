@@ -4,7 +4,7 @@ The owner explicitly requested Android changes directly on `main`.
 The staging/publishing steps below apply to the web game. For native Android,
 use `Android/README.md`: JVM tests, lint and APK assembly. Shared artwork also
 uses `npm run check --prefix Shared/Art/tools`. Do not open or install the game;
-the owner will test on their phone. Android is Kotlin, minimum API 33.
+the owner will test on their phone. Android is Kotlin, minimum API 28 (Android 9).
 
 # Workflow — adding or changing something in the game
 
@@ -13,8 +13,7 @@ for agents. Read it together with [`CLAUDE.md`](./CLAUDE.md) (agent rules),
 [`SPEC.md`](./SPEC.md) (the design) and [`BACKLOG.md`](./BACKLOG.md) (the
 work queue).
 
-Run these commands from `Studio/Games/Sindibad-Yasmina/Classes/Grade6/`. The game lives in its `Web/` directory. `Android/` and `iOS/` are reserved for future
-native apps. Paths below are inside `Web/` unless they start with `docs/`
+Run these commands from `Studio/Games/Sindibad-Yasmina/Classes/Grade6/`. The web game lives in `Web/`. The Kotlin app lives in `Android/`. iOS uses the installable web game. Paths below are inside `Web/` unless they start with `docs/`
 or name a top-level file.
 
 ## 1. Before you start: check the brief
