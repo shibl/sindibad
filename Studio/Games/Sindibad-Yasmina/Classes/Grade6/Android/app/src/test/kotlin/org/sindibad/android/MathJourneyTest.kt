@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test
 import org.sindibad.android.content.*
 import org.sindibad.android.data.GameRepository
 import org.sindibad.android.domain.*
+import org.sindibad.android.ui.NumberLineArt
 import java.io.File
 
 class MathJourneyTest {
@@ -27,22 +28,25 @@ class MathJourneyTest {
             assertEquals(topic.roundCount, complete(topic).correct, topic.id)
         }
     }
-    @Test fun `all diagrams and control states referenced by native topics are packaged assets`() {
+    @Test fun `all diagrams referenced by native topics are packaged assets`() {
         val root = File("../../Shared/Art/runtime/png")
         assertTrue(root.exists())
         fun asset(id: String) = assertTrue(File(root, "$id.png").isFile, id)
         for (topic in MathTopics.all) {
             topic.cards.flatMap { it.art }.forEach(::asset)
             topic.questions.flatMap { it.art }.forEach(::asset)
-            topic.questions.forEach { q ->
-                val n = q.number
-                when (topic.kind) {
-                    ActivityKind.NumberLine -> asset("controls/line/${n!!.min.toInt()}_${n.max.toInt()}_${n.ticks}")
-                    ActivityKind.Angle -> (0..36).forEach { asset("controls/helm/${it * 5}") }
-                    ActivityKind.Fill -> (0..n!!.ticks).forEach { asset("controls/fill/${n.ticks}-$it") }
-                    else -> Unit
-                }
-            }
+        }
+    }
+    @Test fun `the drawn number line numbers its ends and a whole middle, and takes touches at every tick`() {
+        assertEquals(listOf(0, 1), NumberLineArt.labels(0, 1))
+        assertEquals(listOf(0, 1, 2), NumberLineArt.labels(0, 2))
+        assertEquals(listOf(-5, 0, 5), NumberLineArt.labels(-5, 5))
+        for (q in MathTopics.all.filter { it.kind == ActivityKind.NumberLine }.flatMap { it.questions }) {
+            val n = q.number!!
+            assertEquals(n.min, n.min.toInt().toDouble(), q.id)
+            assertEquals(n.max, n.max.toInt().toDouble(), q.id)
+            for (tick in 0..n.ticks) assertEquals(tick,
+                NumberLineArt.tick((NumberLineArt.START + NumberLineArt.LENGTH * tick / n.ticks) / NumberLineArt.WIDTH, n.ticks))
         }
     }
     @Test fun `acute and obtuse tasks accept every valid five degree answer`() {

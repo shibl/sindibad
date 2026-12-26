@@ -2,6 +2,10 @@
 
 package org.sindibad.android.ui
 
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -19,7 +23,7 @@ import org.sindibad.android.domain.*
 import kotlin.math.atan2
 import kotlin.math.roundToInt
 
-/** Native input and state, original shared illustrations. Math axes stay LTR. */
+/** Native input and state over the drawn instruments (MathTools.kt). Math axes stay LTR. */
 @Composable
 fun MathControl(session: LessonSession, topic: Topic, vm: GameViewModel) {
     val question = session.currentQuestion(topic)
@@ -56,36 +60,37 @@ fun MathControl(session: LessonSession, topic: Topic, vm: GameViewModel) {
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         when (topic.kind) {
             ActivityKind.NumberLine -> {
-                val key = "${number.min.toInt()}_${number.max.toInt()}_${number.ticks}"
-                BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(1000f / 260f)
+                val boat by animateFloatAsState(selected.toFloat() / number.ticks,
+                    if (LocalCalmMotion.current) snap() else spring(Spring.DampingRatioLowBouncy, Spring.StiffnessMediumLow), label = "boat")
+                BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(NumberLineArt.WIDTH / NumberLineArt.HEIGHT)
                     .pointerInput(session.id, session.index, enabled) {
                         detectTapGestures { offset ->
-                            if (enabled) vm.selectNumber(((offset.x / size.width - .06f) / .88f * number.ticks).roundToInt())
+                            if (enabled) vm.selectNumber(NumberLineArt.tick(offset.x / size.width, number.ticks))
                         }
                     }) {
-                    SharedArt("controls/line/$key", null, Modifier.fillMaxSize())
-                    // Source diagram's axis has 60/1000 padding on either side.
-                    SharedArt("ships/empty", null, Modifier.offset(x = maxWidth * (.06f + .88f * selected / number.ticks) - 22.dp)
+                    NumberLine(number.min.toInt(), number.max.toInt(), number.ticks)
+                    SharedArt("ships/empty", null, Modifier.offset(x = maxWidth * ((NumberLineArt.START + NumberLineArt.LENGTH * boat) / NumberLineArt.WIDTH) - 22.dp)
                         .width(44.dp).height(42.dp).align(Alignment.TopStart))
                 }
             }
-            ActivityKind.Angle -> SharedArt("controls/helm/${selected * 5}", null,
-                Modifier.widthIn(max = 360.dp).fillMaxWidth().aspectRatio(400f / 250f).pointerInput(session.id, session.index, enabled) {
+            ActivityKind.Angle -> AngleHelm(selected * 5f,
+                Modifier.widthIn(max = 360.dp).pointerInput(session.id, session.index, enabled) {
                     detectTapGestures { offset ->
                         if (enabled) {
-                            val x = offset.x / size.width * 400 - 200
-                            val y = 206 - offset.y / size.height * 250
+                            val x = offset.x / size.width * HelmArt.WIDTH - HelmArt.X
+                            val y = HelmArt.Y - offset.y / size.height * HelmArt.HEIGHT
                             vm.selectNumber((Math.toDegrees(atan2(y.toDouble().coerceAtLeast(0.0), x.toDouble())) / 5).roundToInt())
                         }
                     }
                 })
-            ActivityKind.Fill -> SharedArt("controls/fill/${number.ticks}-$selected", null,
-                Modifier.widthIn(max = 310.dp).fillMaxWidth().aspectRatio(380f / 280f)
+            ActivityKind.Fill -> FractionTank(number.ticks, selected.toFloat(),
+                Modifier.widthIn(max = 310.dp)
                     .pointerInput(session.id, session.index, enabled) {
                         detectTapGestures { offset ->
-                            val x = offset.x / size.width * 380 - 8
-                            val y = offset.y / size.height * 280 - 8
-                            if (enabled && x in 34f..146f) vm.selectNumber(((244 - y) / 226 * number.ticks).roundToInt())
+                            val x = offset.x / size.width * TankArt.WIDTH - TankArt.MARGIN
+                            val y = offset.y / size.height * TankArt.HEIGHT - TankArt.MARGIN
+                            if (enabled && x in TankArt.LEFT..TankArt.LEFT + TankArt.W)
+                                vm.selectNumber(((TankArt.TOP + TankArt.H - y) / TankArt.H * number.ticks).roundToInt())
                         }
                     })
             else -> Unit

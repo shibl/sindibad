@@ -4,6 +4,7 @@ import android.graphics.Paint
 import android.graphics.Typeface
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -13,6 +14,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.nativeCanvas
@@ -23,7 +25,7 @@ import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
 
-// A small pen for the science pictures: every picture is drawn in its own 320 × 200 units (as in the book's
+// A small pen for every native picture: each is drawn in its own units, [width] across (320 × 200 by default as in the book's
 // diagrams the web drew), and the pen scales them to the canvas. Shapes are Compose paths; words and emoji
 // are drawn by the platform text engine at their final size, so they stay sharp and Arabic joins properly.
 
@@ -33,9 +35,9 @@ internal fun hex(h: String) = Color(0xFF000000 or h.removePrefix("#").toLong(16)
 internal typealias N = Number
 internal val Number.f get() = toFloat()
 
-class Pen(val scope: DrawScope, private val font: Typeface?) {
+class Pen(val scope: DrawScope, private val font: Typeface?, width: Float = 320f) {
     /** Canvas pixels per picture unit. */
-    val k = scope.size.width / 320f
+    val k = scope.size.width / width
 
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER }
 
@@ -113,6 +115,10 @@ class Pen(val scope: DrawScope, private val font: Typeface?) {
 
     fun move(dx: N, dy: N, block: Pen.() -> Unit) = scope.withTransform({ translate(dx.f * k, dy.f * k) }) { block() }
     fun turn(degrees: N, px: N, py: N, block: Pen.() -> Unit) = scope.withTransform({ rotate(degrees.f, Offset(px.f * k, py.f * k)) }) { block() }
+    /** Draws [block] only inside a rounded rectangle. */
+    fun clip(x: N, y: N, w: N, h: N, r: N = 0, block: Pen.() -> Unit) = scope.clipPath(Path().apply {
+        addRoundRect(RoundRect(x.f * k, y.f * k, (x.f + w.f) * k, (y.f + h.f) * k, CornerRadius(r.f * k)))
+    }) { block() }
     fun stretch(sx: N, sy: N, px: N, py: N, block: Pen.() -> Unit) = scope.withTransform({ scale(sx.f, sy.f, Offset(px.f * k, py.f * k)) }) { block() }
 
     companion object {
