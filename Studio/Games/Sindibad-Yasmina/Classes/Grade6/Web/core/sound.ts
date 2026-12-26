@@ -9,39 +9,14 @@ import { save } from './save.js';
 import { buzz } from './haptics.js';
 
 let ctx: AudioContext | undefined;
-let activated = false;
-
-// Touch starts do not unlock Web Audio on iOS. Resume directly inside a
-// trusted release/click, before a screen transition or timer can run.
-export function enableAudioOnInput(onStart: () => void): void {
-  const activate = (event: Event) => {
-    if (!event.isTrusted || document.hidden) return;
-    if ((event.type === 'pointerdown' || event.type === 'pointerup') &&
-        (event.type === 'pointerdown') !== ((event as PointerEvent).pointerType === 'mouse')) return;
-    if (event instanceof KeyboardEvent && (event.key === 'Escape' || event.metaKey || event.ctrlKey || event.altKey)) return;
-    const first = !activated;
-    activated = true;
-    const a = ac();
-    if (a) resume(a); // Keep resume() in the gesture, including after an interruption.
-    if (first) onStart();
-  };
-  for (const event of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) {
-    window.addEventListener(event, activate, { capture: true, passive: true });
-  }
-}
-
-function resume(a: AudioContext): void {
-  // Safari can also report "interrupted" after switching apps or audio routes.
-  if (a.state !== 'running' && a.state !== 'closed') void a.resume().catch(() => {});
-}
-
 export function ac(): AudioContext | null {
-  if (!activated) return null;
   if (!ctx) {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return null;
     ctx = new AC();
   }
+  // Never wake the sound while the game is in the background.
+  if (ctx.state === 'suspended' && !document.hidden) ctx.resume();
   return ctx;
 }
 
@@ -50,12 +25,12 @@ export function ac(): AudioContext | null {
 // again when the child comes back.
 document.addEventListener('visibilitychange', () => {
   if (!ctx) return;
-  if (document.hidden) void ctx.suspend().catch(() => {}); else resume(ctx);
+  if (document.hidden) ctx.suspend(); else ctx.resume();
 });
 
 interface ToneOptions { at?: number; dur?: number; type?: OscillatorType; vol?: number; slide?: number }
 function tone(freq: number, { at = 0, dur = 0.15, type = 'sine', vol = 0.18, slide = 0 }: ToneOptions = {}): void {
-  if (save.get().muted || document.hidden) return;
+  if (save.get().muted) return;
   const a = ac(); if (!a) return;
   const t = a.currentTime + at;
   const o = a.createOscillator(), g = a.createGain();
@@ -71,7 +46,7 @@ function tone(freq: number, { at = 0, dur = 0.15, type = 'sine', vol = 0.18, sli
 
 interface NoiseOptions { dur?: number; vol?: number; from?: number; to?: number }
 function noise({ dur = 0.8, vol = 0.08, from = 400, to = 1600 }: NoiseOptions = {}): void {
-  if (save.get().muted || document.hidden) return;
+  if (save.get().muted) return;
   const a = ac(); if (!a) return;
   const len = Math.floor(a.sampleRate * dur);
   const buf = a.createBuffer(1, len, a.sampleRate);

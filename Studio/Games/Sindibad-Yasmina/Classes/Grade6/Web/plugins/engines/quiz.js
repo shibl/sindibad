@@ -6,11 +6,11 @@
 //               hint: html, explain: html }]
 // Options are shuffled; `count` questions are drawn at random.
 import { runRounds, draw, shuffle, h, TEST } from './kit.js';
-export function quiz({ questions, count = 8, intro, firstTryTarget }) {
+export function quiz({ questions, count = 8, intro }) {
     return (container, onComplete, ctx) => {
         const items = draw(ctx, typeof questions === 'function' ? questions() : questions, count);
         runRounds({
-            container, ctx, items, onComplete, intro, firstTryTarget,
+            container, ctx, items, onComplete, intro,
             renderRound(item, round, stage) {
                 if (item.curriculum)
                     stage.dataset.curriculum = item.curriculum;

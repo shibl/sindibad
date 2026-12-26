@@ -449,44 +449,25 @@ export function createSea(world, { lite = false } = {}) {
         fit();
     }
     const ro = new ResizeObserver(() => resize());
-    // The map surface includes its island labels. Starting a drag on one
-    // still turns the sea, but a normal press keeps its button click.
+    // Drag to tilt the view a little; it eases back when you let go.
     let drag = null;
-    let dragSurface = null;
-    const grab = (e) => {
-        if (!canvas.isConnected || !e.isPrimary || e.button !== 0 || document.body.classList.contains('calm') ||
-            e.target.closest('.map__selection'))
+    canvas.addEventListener('pointerdown', e => {
+        if (document.body.classList.contains('calm'))
             return;
         drag = { x: e.clientX, y: e.clientY, yaw: cam.dyaw, pitch: cam.dpitch, id: e.pointerId };
-        if (e.target === canvas)
-            canvas.setPointerCapture?.(e.pointerId);
-    };
-    const turn = (e) => {
+        canvas.setPointerCapture?.(e.pointerId);
+    });
+    canvas.addEventListener('pointermove', e => {
         if (!drag || e.pointerId !== drag.id)
             return;
         cam.dyaw = THREE.MathUtils.clamp(drag.yaw - (e.clientX - drag.x) * 0.004, -0.45, 0.45);
         cam.dpitch = THREE.MathUtils.clamp(drag.pitch + (e.clientY - drag.y) * 0.003, -0.25, 0.12);
         moved = true;
-    };
+    });
     const release = (e) => { if (drag && e.pointerId === drag.id)
         drag = null; };
-    function bindDrag(surface) {
-        if (surface === dragSurface)
-            return;
-        dragSurface?.removeEventListener('pointerdown', grab);
-        dragSurface?.removeEventListener('pointermove', turn);
-        dragSurface?.removeEventListener('pointerleave', release);
-        window.removeEventListener('pointerup', release);
-        window.removeEventListener('pointercancel', release);
-        dragSurface = surface;
-        if (!surface)
-            return;
-        surface.addEventListener('pointerdown', grab);
-        surface.addEventListener('pointermove', turn);
-        surface.addEventListener('pointerleave', release);
-        window.addEventListener('pointerup', release);
-        window.addEventListener('pointercancel', release);
-    }
+    canvas.addEventListener('pointerup', release);
+    canvas.addEventListener('pointercancel', release);
     // ---------- Ship moves ----------
     function moor(id) {
         shipState.at = id;
@@ -811,14 +792,13 @@ export function createSea(world, { lite = false } = {}) {
     }
     function start() { if (running || !canvas.isConnected)
         return; running = true; last = performance.now(); raf = requestAnimationFrame(frame); }
-    function stop() { running = false; cancelAnimationFrame(raf); drag = null; bindDrag(null); }
+    function stop() { running = false; cancelAnimationFrame(raf); }
     function mount(host) {
         if (canvas.parentElement !== host) {
             ro.disconnect();
             host.prepend(canvas);
             ro.observe(host);
         }
-        bindDrag(host.parentElement || host);
         resize();
         start();
     }

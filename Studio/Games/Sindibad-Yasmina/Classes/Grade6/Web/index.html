@@ -135,8 +135,7 @@
       <button class="btn btn--round" id="mute-btn" aria-label="الإعدادات">⚙️</button>
     </header>
     <button class="map-voyages" data-go="chapters">🗺️ كل الرحلات</button>
-    <button class="map-route" id="map-route">خريطة البحر</button>
-    <!-- Toggle the overview between the flat map and the 3D sea. -->
+    <!-- Flat map or 3D sea: shown on the staging copy only (core/map.js). -->
     <button class="map-view" id="map-view" hidden></button>
     <div id="map" class="map"></div>
     <div id="map-toast" class="map__toast" hidden>
@@ -358,6 +357,7 @@
 
 </div>
 
+<div id="wipe" class="wipe" hidden aria-hidden="true"></div>
 <noscript>يحتاج هذا التطبيق إلى تفعيل JavaScript.</noscript>
 <script type="module" src="app.js"></script>
 </body>

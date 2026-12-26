@@ -81,12 +81,9 @@ function drum(a, kind, t) {
 }
 function schedule() {
     const a = ac();
-    if (!a || a.state !== 'running' || document.hidden || !theme)
+    if (!a || !theme)
         return;
     const beat = 60 / theme.bpm / 2; // eighth notes
-    // A throttled timer can miss beats without stopping the audio clock.
-    // Don't play them all at once when the phone returns to the game.
-    nextTime = Math.max(nextTime, a.currentTime);
     while (nextTime < a.currentTime + 0.3) {
         const t = nextTime;
         const hit = MAQSUM[step % 8];

@@ -25,7 +25,7 @@ function chirp(a: AudioContext, t: number, f0: number, f1: number, dur: number, 
 
 function tick(): void {
   const a = ac();
-  if (!a || a.state !== 'running' || document.hidden || !on) return;
+  if (!a || !on) return;
   const now = a.currentTime;
   // Waves: a slow swell every ~7 s, scaled by how much sea is in view.
   const swell = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(((now - t0) / 7) * Math.PI * 2)) ** 2;

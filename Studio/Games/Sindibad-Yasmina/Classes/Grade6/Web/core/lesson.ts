@@ -262,10 +262,6 @@ const LINES = [
 
 function showResult(topic: Topic, result: Result, hero: 'sindbad' | 'yasmina') {
   const stars = starsFor(result);
-  const treasure = topic.id === 'review-treasure';
-  const line = treasure ? (stars
-    ? 'كسبت جوهرة الحكمة! عُد إلى الجزيرة واضغط على الصندوق.'
-    : 'اقتربت من الكنز! راجع التلميحات ثم جرّب مرّة أخرى.') : LINES[stars];
   progress(1, 1);
   const el = $('result');
   const confetti = stars >= 2 ? Array.from({ length: 36 }, (_, i) =>
@@ -285,11 +281,11 @@ function showResult(topic: Topic, result: Result, hero: 'sindbad' | 'yasmina') {
         ${result.streak! >= 2 ? chip('🔥', result.streak!, 'أفضل سلسلة', 1.45) : ''}
         ${lastPearls ? chip('🦪', lastPearls, 'لؤلؤة للسوق', 1.6) : ''}
       </div>
-      <p class="result__line">${line}</p>
+      <p class="result__line">${LINES[stars]}</p>
       ${goalHit ? `<p class="result__goal">🎯 أنجزت هدف اليوم: ${num(DAILY_GOAL)} دروس!<br><small>مكافأة ${num(GOAL_BONUS)} لآلئ 🦪 — 🔥 ${num(streak())} ${streak() > 1 ? 'أيام متتالية' : 'يوم'}</small></p>` : ''}
       <div class="actions">
         <button class="btn btn--ghost" data-result="again">مرة أخرى</button>
-        <button class="btn btn--gold" data-result="map">${treasure ? "العودة إلى الجزيرة" : "إلى الخريطة"}</button>
+        <button class="btn btn--gold" data-result="map">إلى الخريطة</button>
       </div>
     </div>`;
   // Count the numbers up once the stars have landed.
@@ -302,7 +298,7 @@ function showResult(topic: Topic, result: Result, hero: 'sindbad' | 'yasmina') {
   for (let i = 0; i < stars; i++) setTimeout(() => shake(el.querySelector('.result__card')!, 0.4), 780 + i * 280);
   el.hidden = false;
   el.classList.toggle('is-great', stars >= 2);
-  say(line, stars >= 2 ? 'cheer' : 'think');
+  say(LINES[stars], stars >= 2 ? 'cheer' : 'think');
   if (stars >= 1) sfx.win(); else sfx.bad();
   for (let i = 0; i < stars; i++) setTimeout(() => sfx.star(i), 500 + i * 280);
   el.querySelector<HTMLElement>('[data-result="map"]')!.focus({ preventScroll: true });

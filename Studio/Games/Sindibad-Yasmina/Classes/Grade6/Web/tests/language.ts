@@ -141,7 +141,7 @@ try {
     check(await p.locator('html').getAttribute('dir') === 'rtl', 'offline switch restores RTL');
     await ctx.setOffline(false);
     await choose(p, 'en');
-    await p.goto(url + 'staging/?map=2d'); await ready(p);
+    await p.goto(url + 'staging/'); await ready(p);
     check(await p.locator('html').getAttribute('lang') === 'ar', 'staging has its own language preference');
     await choose(p, 'en');
     await p.reload(); await ready(p);
@@ -162,7 +162,7 @@ try {
     check(await fit(p, '[data-language]'), 'About page language controls fit');
     await snapshot(p, `about-en-${viewport.width}`);
     if (viewport.width === 360) {
-      await p.goto(url + 'staging/?map=2d'); await ready(p);
+      await p.goto(url + 'staging/'); await ready(p);
       await choose(p, 'en');
       await p.evaluate(async () => {
         const { save } = await (import('./core/save.js' as string) as Promise<typeof import('../core/save.js')>);
@@ -172,7 +172,6 @@ try {
       await p.click('#screen-title [data-go]');
       await p.click('.voyage--open');
       await p.click('.isle[data-region=science]');
-      await p.click('[data-island-play]');
       await p.waitForSelector('#screen-lab[data-active]');
       await p.evaluate(() => window.__labDo('debugStart', 'hunters'));
       await p.waitForSelector('#lab-panel .tn-step');

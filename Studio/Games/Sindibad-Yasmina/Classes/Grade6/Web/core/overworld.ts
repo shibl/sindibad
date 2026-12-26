@@ -394,19 +394,15 @@ export function enterIsland(def: IslandDef, region?: IslandRegion): void {
 let bannerTimer: ReturnType<typeof setTimeout> | undefined;
 function showBanner(def: IslandDef, region?: IslandRegion) {
   const have = def.tokens.filter(t => state.letters.includes(t)).length;
-  const complete = have === def.tokens.length && (def.id !== 'treasure' || state.monument);
   els.banner.innerHTML = `
     ${region ? `<small style="--c:${region.color}">${region.subject}</small>` : ''}
     <b>${def.name}</b>
     <span>${def.tokens.map(t => `<i class="${state.letters.includes(t) ? 'on' : ''}">${t}</i>`).join('')}</span>
-    <em>${complete ? 'أكملت هذه الجزيرة! ✔' : `${def.tokenName}: ${have} / ${def.tokens.length}`}</em>`;
+    <em>${have === def.tokens.length ? 'أكملت هذه الجزيرة! ✔' : `${def.tokenName}: ${have} / ${def.tokens.length}`}</em>`;
   els.banner.hidden = false;
   els.banner.classList.remove('is-out'); void els.banner.offsetWidth;
   clearTimeout(bannerTimer);
-  bannerTimer = setTimeout(() => {
-    if (document.body.classList.contains('calm') || matchMedia('(prefers-reduced-motion: reduce)').matches) els.banner.hidden = true;
-    else els.banner.classList.add('is-out');
-  }, 2200);
+  bannerTimer = setTimeout(() => els.banner.classList.add('is-out'), 2200);
   els.banner.onanimationend = e => { if (e.animationName === 'banner-out') els.banner.hidden = true; };
 }
 
@@ -1085,9 +1081,6 @@ function drawPlayer() {
 // top bar, with an arrow at the screen edge when the target is off-screen.
 function currentGoal(): Goal {
   const quests = island.people.filter(p => p.quest);
-  if (island.id === 'treasure' && state.monument) {
-    return { text: 'فتحت الصندوق! عُد إلى السفينة لتستلم شهادة الصف السادس.', at: props.find(o => o.kind === 'boat') || null };
-  }
   const ready = quests.find(p => questDone(p.quest!) && !rewarded(p));
   if (ready) return { text: `عُد إلى <b>${ready.name}</b> لتأخذ مكافأتك`, at: ready };
   const m = props.find(o => o.id === 'monument');
