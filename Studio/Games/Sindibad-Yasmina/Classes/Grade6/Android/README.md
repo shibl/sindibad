@@ -1,7 +1,6 @@
 # Android
 
-The native rebuild uses the website as its reference. The [web edition](webapp/README.md)
-still builds separately and runs the original website inside an Android WebView.
+The native rebuild uses the website as its reference.
 
 ## Native Android
 

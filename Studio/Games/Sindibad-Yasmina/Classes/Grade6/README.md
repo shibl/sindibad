@@ -30,10 +30,6 @@ islands and offers an optional Islamic or Christian Studies track. See
 [the Android curriculum guide](Android/docs/CURRICULUM.md) for the editions,
 offline file setup and the first source-based activities.
 
-**Android web edition:** [`Android/webapp/`](./Android/webapp/README.md) packages the
-actual web game for offline Android play. It installs separately from the native
-app and keeps its own web saves. On iOS the web game installs from Safari.
-
 **Native Android:** [`Android/`](./Android/README.md) contains the Kotlin/Compose
 app for Android 9+, including Arabic, mathematics, review, guardians and
 cosmetics. It runs fullscreen and plays offline background music, button cues

@@ -76,10 +76,10 @@ jobs:
         run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;37.0.0"'
       # lint { abortOnError = true } in app/build.gradle.kts: any lint error fails this step.
       - name: JVM tests, lint, debug and release packages
-        run: ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease :webapp:testDebugUnitTest :webapp:assembleDebug
+        run: ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease
       - name: No internet permission in the packages
         run: |
-          for apk in app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/release/app-release-unsigned.apk webapp/build/outputs/apk/debug/webapp-debug.apk; do
+          for apk in app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/release/app-release-unsigned.apk; do
             "$ANDROID_HOME/build-tools/37.0.0/aapt2" dump permissions "$apk" | tee /dev/stderr | grep -q 'android.permission.INTERNET' && { echo "::error::$apk asks for INTERNET"; exit 1; } || true
           done
       - name: Package sizes
@@ -88,11 +88,6 @@ jobs:
         with:
           name: sindibad-grade6-debug
           path: Studio/Games/Sindibad-Yasmina/Classes/Grade6/Android/app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
-      - uses: actions/upload-artifact@v7
-        with:
-          name: sindibad-grade6-web-debug
-          path: Studio/Games/Sindibad-Yasmina/Classes/Grade6/Android/webapp/build/outputs/apk/debug/webapp-debug.apk
           if-no-files-found: error
       - uses: actions/upload-artifact@v7
         with:

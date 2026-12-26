@@ -1309,15 +1309,6 @@ art island's paintings; (4) the service worker and the browser tests;
 - Next device checks: a swipe ending over an island in each view, round trips
   through the same island, a full treasure run, and back navigation in calm mode.
 
-## Playtest notes — 2026-12-06 (Android web edition)
-
-- Added a separate Android build that bundles the web app and service worker
-  byte-for-byte. The wrapper provides fullscreen, system Back, and the About
-  PDF link. It has no Kotlin-game screens and does not overwrite either the
-  Kotlin app or browser storage.
-- Next device checks: first launch in airplane mode, audio after the first tap,
-  and returning from an island, About, or the system PDF viewer.
-
 ## Playtest notes — 2026-12-06 (native Android web-experience port)
 
 - Ported the opening flow and guided voyage selection to native Compose using
