@@ -14,11 +14,12 @@ internal fun AppUiState.ambientScene(): AmbientScene = when (screen) {
 
 /** The shoreline keeps its place when the village's second ambient layer starts or stops. */
 internal class AmbientLoops {
-    private class Loop(val samples: FloatArray, val gain: Float) {
+    private class Loop(val samples: ShortArray, gain: Float) {
+        private val scale = gain / 32768f
         private var at = 0
         fun addTo(out: FloatArray) {
             for (i in out.indices) {
-                out[i] += samples[at] * gain
+                out[i] += samples[at] * scale
                 if (++at == samples.size) at = 0
             }
         }
@@ -28,7 +29,7 @@ internal class AmbientLoops {
     private var crowd: Loop? = null
     val active get() = shore != null || crowd != null
 
-    fun set(waves: FloatArray?, people: FloatArray?) {
+    fun set(waves: ShortArray?, people: ShortArray?) {
         if (shore?.samples !== waves) shore = waves?.takeIf { it.isNotEmpty() }?.let { Loop(it, SHORE_GAIN) }
         if (crowd?.samples !== people) crowd = people?.takeIf { it.isNotEmpty() }?.let { Loop(it, CROWD_GAIN) }
     }
@@ -39,8 +40,8 @@ internal class AmbientLoops {
     }
 
     companion object {
-        // The original sea loop is very quiet (-52 dBFS RMS). Bring it to approximately -36 dBFS.
-        const val SHORE_GAIN = 6f
+        // The sea recording is quiet (-40 dBFS RMS). Bring it to approximately -36 dBFS.
+        const val SHORE_GAIN = 1.5f
         const val CROWD_GAIN = .38f
     }
 }

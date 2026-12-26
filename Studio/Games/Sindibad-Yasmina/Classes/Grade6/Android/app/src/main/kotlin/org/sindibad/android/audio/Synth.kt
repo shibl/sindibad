@@ -1,9 +1,9 @@
 package org.sindibad.android.audio
 
-import org.sindibad.android.domain.quest.MusicTheory
-import org.sindibad.android.domain.quest.Sound
 import kotlin.math.*
 import kotlin.random.Random
+import org.sindibad.android.domain.quest.MusicTheory
+import org.sindibad.android.domain.quest.Sound
 
 // The music island's instruments as generated samples (no sound files): the web's synth (core/tunes/synth.ts)
 // rebuilt as pure Kotlin, so every timbre can be tested on the JVM. A piano, water glasses, the drum circle

@@ -22,8 +22,8 @@ internal val LocalGameAudio = staticCompositionLocalOf<MusicEngine> { error("Gam
 internal fun rememberGameAudio(state: AppUiState, prefs: Preferences): MusicEngine {
     val context = LocalContext.current
     val engine = remember(context) { MusicEngine(context) }
-    val shore = remember(context) { lazy { AmbientSound.load(context.assets, "audio/shore.pcm") } }
-    val crowd = remember(context) { lazy { AmbientSound.load(context.assets, "audio/letters-crowd.pcm") } }
+    val shore = remember(context) { lazy { AmbientSound.loop(context.assets, "audio/shore.ogg") } }
+    val crowd = remember(context) { lazy { AmbientSound.loop(context.assets, "audio/letters-crowd.ogg") } }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val enabled = !state.loading && prefs.sound
     val soundtrack = if (enabled && prefs.music) state.soundtrack() else null
