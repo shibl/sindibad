@@ -187,7 +187,7 @@ give one longer pulse. The app follows Android's touch vibration setting.
 
 ## Version 0.11: sailing the 3D sea and walking the six islands (#8)
 
-**Rendering stack, validated.** Filament 1.77.3 with gltfio, called from
+**Rendering stack, validated.** Filament 1.82.0 with gltfio, called from
 Kotlin, stays the 3D engine (chosen in 0.3; kept after this issue):
 
 - It is Google's native, physically based renderer for Android, maintained,
@@ -582,7 +582,7 @@ opens the island's 2D screen, «⛵ البحر» goes back to sea.
 ## Version 0.3: the 3D sea (#8)
 
 - The sea map is drawn in 3D with [Filament](https://github.com/google/filament)
-  1.77.3 (Google's native 3D engine for Android, called from Kotlin; no
+  1.82.0 (Google's native 3D engine for Android, called from Kotlin; no
   WebView, no three.js): the port of Arwad and the
   nine islands from the shared GLB models, the ship rocking at the port,
   gulls circling, and clouds with dimmed colours over the islands still to
@@ -658,7 +658,7 @@ cd Android
 ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
 ```
 
-The checked-in wrapper is Gradle **9.8.2**, with its official distribution
+The checked-in wrapper is Gradle **9.9.4**, with its official distribution
 SHA-256. `assembleDebug` creates the installable, debug-signed APK at
 `app/build/outputs/apk/debug/app-debug.apk`. It does not install or launch
 anything. `:app:assembleRelease` creates an optimized **unsigned** release
@@ -676,10 +676,10 @@ release service; exact coordinates are in `gradle/libs.versions.toml`.
 
 | Dependency | Version |
 | --- | --- |
-| Android Gradle plugin | 9.4.1 |
+| Android Gradle plugin | 9.5.3 |
 | Android SDK Build Tools | 37.0.0 |
-| Gradle | 9.8.2 |
-| Kotlin / Compose compiler / serialization plugin | 2.4.21 |
+| Gradle | 9.9.4 |
+| Kotlin / Compose compiler / serialization plugin | 2.5.0 |
 | Compose BOM | 2026.09.00 |
 | Compose UI, foundation, runtime, animation | 1.12.1 through the BOM |
 | Material 3 | 1.4.0 through the BOM |
@@ -689,7 +689,7 @@ release service; exact coordinates are in `gradle/libs.versions.toml`.
 | Coroutines | 1.11.0 |
 | Kotlin serialization JSON | 1.12.0 |
 | JUnit Jupiter / platform | 6.1.3 |
-| Filament / gltfio | 1.77.3 |
+| Filament / gltfio | 1.82.0 |
 
 AGP's built-in Kotlin is enabled; the Compose and serialization plugins
 resolve the Kotlin compiler at the catalog version. No legacy

@@ -7,9 +7,9 @@ game; installing on a phone is the owner's step.
 ## Requirements
 
 - JDK 17 or newer for Gradle (verified with JDK 25).
-- Android SDK with `platforms;android-37.0` and `build-tools;37.0.0`. Set
+- Android SDK with `platforms;android-37.1` and `build-tools;37.0.0`. Set
   `ANDROID_HOME`, or write `sdk.dir=/path/to/Sdk` in `local.properties` (ignored by git).
-- The checked-in Gradle wrapper (9.8.2, with its distribution checksum). The first
+- The checked-in Gradle wrapper (9.9.4, with its distribution checksum). The first
   build downloads the dependencies pinned in `gradle/libs.versions.toml`.
 - Node 22.18+ only to re-import content (`tools/`), never to build the APK.
 
