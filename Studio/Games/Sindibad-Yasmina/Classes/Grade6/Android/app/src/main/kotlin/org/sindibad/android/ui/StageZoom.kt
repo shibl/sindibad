@@ -24,6 +24,8 @@ internal val Screen.stageZoom: Boolean
         Screen.Farm, Screen.Science, Screen.Art, Screen.Atlas, Screen.English, Screen.Treasure,
         Screen.Review, Screen.WordBook, Screen.ArtGallery, Screen.Easel)
 
+private const val MAX_ZOOM = 2.25f
+
 /** Pinch to magnify a stage, two fingers to pan, and keep ordinary lesson taps and scrolling. */
 @Composable
 internal fun StageViewport(screen: Screen, modifier: Modifier, content: @Composable () -> Unit) {
@@ -36,7 +38,7 @@ internal fun StageViewport(screen: Screen, modifier: Modifier, content: @Composa
     var panY by rememberSaveable(screen) { mutableFloatStateOf(0f) }
     var bounds by remember { mutableStateOf(IntSize.Zero) }
     fun transform(requested: Float, anchor: Offset, drag: Offset = Offset.Zero) {
-        val next = requested.coerceIn(1f, 2.25f)
+        val next = requested.coerceIn(1f, MAX_ZOOM)
         val factor = next / zoom
         val center = Offset(bounds.width / 2f, bounds.height / 2f)
         val point = if (anchor.isSpecified) anchor - center else Offset.Zero
@@ -69,6 +71,6 @@ internal fun StageViewport(screen: Screen, modifier: Modifier, content: @Composa
                 scaleY = zoom
                 translationX = panX
                 translationY = panY
-            }) { content() }
+            }) { CompositionLocalProvider(LocalPictureZoom provides MAX_ZOOM, content) }
         }
 }

@@ -30,11 +30,13 @@ Kotlin and Jetpack Compose, no WebView. Portrait only, Android 10+. Arabic, righ
 
 ## Rules
 
-- Never edit generated data by hand: `content/ReviewBank.kt`, `MathTopics.kt`, `resources/**/*.json`, `assets/png/`
+- Never edit generated data by hand: `content/ReviewBank.kt`, `MathTopics.kt`, `resources/**/*.json`, `assets/pictures/`
   come from the web source through `tools/import-*`. CI fails on any difference.
 - Every animation has a calm version (`LocalCalmMotion`). Touch targets are 48 dp or more.
 - A new save field needs a default, or old saves break (`SaveFixturesTest`).
-- No INTERNET permission. New art as JPG or drawn in Kotlin where possible; the APK is about 22 MB, keep it small.
+- No INTERNET permission. The APK is about 18 MB, keep it small.
+- A new or changed picture goes in `art/png/` (or the shared catalog), then `uv run tools/pack-pictures.py`. Show it with
+  `SharedArt(id)`, which reads it no larger than it is shown.
 
 ## Check
 

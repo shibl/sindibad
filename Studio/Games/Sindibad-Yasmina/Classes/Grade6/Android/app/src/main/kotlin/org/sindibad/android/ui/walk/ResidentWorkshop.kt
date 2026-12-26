@@ -73,7 +73,7 @@ internal fun locationImage(file: String): ImageBitmap? {
     val app = LocalContext.current.applicationContext
     return produceState<ImageBitmap?>(null, file) {
         value = withContext(Dispatchers.IO) {
-            app.assets.picture("png/walk/$file.jpg").asImageBitmap()
+            app.assets.picture("walk/$file").asImageBitmap()
         }
     }.value
 }

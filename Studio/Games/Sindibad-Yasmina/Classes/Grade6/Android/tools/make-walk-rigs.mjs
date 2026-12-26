@@ -9,7 +9,7 @@ import { DEFS, HEROES, hudhudBody, OUT, OUT_THIN, LINE } from '../../Web/art/art
 import { villagerBody } from '../../Web/art/sprites.js';
 import arabic from '../../Web/worlds/grade6/arabic.js';
 
-const destination = fileURLToPath(new URL('../app/src/main/assets/png/rig/', import.meta.url));
+const destination = fileURLToPath(new URL('../art/png/rig/', import.meta.url));
 const layers = [];
 function layer(name, body, w = 200, h = 300) {
     layers.push([name, `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><defs>${DEFS}</defs>${body}</svg>`]);

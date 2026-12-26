@@ -1,0 +1,16 @@
+heroes/sindbad=cosmetics/sindbad/original
+heroes/yasmina=cosmetics/yasmina/original
+lessons/math-area/question-0-0=lessons/math-area/card-0-0
+lessons/math-area/question-12-0=lessons/math-area/card-1-0
+lessons/math-area/question-4-0=lessons/math-area/question-10-0
+lessons/math-area/question-5-0=lessons/math-area/question-11-0
+lessons/math-area/question-6-0=lessons/math-area/card-0-0
+lessons/math-area/question-7-0=lessons/math-area/question-1-0
+lessons/math-area/question-8-0=lessons/math-area/question-2-0
+lessons/math-area/question-9-0=lessons/math-area/question-3-0
+lessons/math-percent/card-0-0=lessons/math-market/card-0-0
+rig/npc-poet-prop=rig/npc-calligrapher-prop
+rig/npc-postman-prop=rig/npc-fisher-prop
+rig/npc-printer-prop=rig/npc-bookseller-prop
+rig/npc-scribe-prop=rig/npc-bookseller-prop
+rig/npc-teacher-prop=rig/npc-bookseller-prop

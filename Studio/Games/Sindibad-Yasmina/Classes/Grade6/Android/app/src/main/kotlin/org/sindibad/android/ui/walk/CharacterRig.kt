@@ -25,6 +25,7 @@ import kotlinx.coroutines.withContext
 import org.sindibad.android.domain.walk.WalkFacing
 import org.sindibad.android.domain.walk.WalkPerson
 import org.sindibad.android.ui.Ink
+import org.sindibad.android.ui.hasPicture
 import org.sindibad.android.ui.picture
 
 private val Shadow = Color(0x240C171F)
@@ -51,9 +52,8 @@ internal fun rememberRigArt(names: List<String>): Map<String, ImageBitmap> {
     val context = LocalContext.current.applicationContext
     return produceState<Map<String, ImageBitmap>>(emptyMap(), names) {
         value = withContext(Dispatchers.IO) {
-            val files = context.assets.list("png/rig").orEmpty()
-            files.filter { file -> names.any { file == "$it.png" || file == "$it-prop.png" || file == "$it-back.png" || file == "$it-side.png" || (it == "hudhud" && file == "hudhud-wing.png") } }
-                .associate { file -> file.removeSuffix(".png") to context.assets.picture("png/rig/$file").asImageBitmap() }
+            val layers = names.flatMap { listOf(it, "$it-prop", "$it-back", "$it-side") } + if ("hudhud" in names) listOf("hudhud-wing") else emptyList()
+            layers.filter { context.assets.hasPicture("rig/$it") }.associateWith { context.assets.picture("rig/$it").asImageBitmap() }
         }
     }.value
 }

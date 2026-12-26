@@ -100,7 +100,7 @@ class OpeningParityTest {
             assertTrue(words in bridge.sentences)
             assertTrue(deal.all { lettersIsland.canWalk(it.at, WalkProgress()) })
         }
-        val assets = File("src/main/assets/png/walk")
+        val assets = File("../art/png/walk")
         assertTrue((lettersIsland.artwork.keys + "ground-arabic").all { assets.resolve("$it.png").isFile })
     }
 }
