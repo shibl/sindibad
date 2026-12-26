@@ -93,12 +93,50 @@ PRs». Run those too; where a step below says *(V-n)* it points to step n there.
       monument, then move the joystick to restore camera follow. Verify the
       resident tap works at the new scale. Claim each golden letter; watch it
       fly to the highlighted key counter and read the typed tooltip. Complete
-      the monument; watch the three slots light and the flag rise and flutter.
+      the monument; watch the eight slots light and the flag rise and flutter.
       Watch the fountain's moving water. Relaunch and verify the saved rewards.
 - [ ] Step on a wrong word on the bridge, then cross in the correct order and
       open the chest. Relaunch and confirm the bridge and chest stay completed.
 - [ ] Compare input response and frame pacing while walking and crossing the
       bridge. Check the retained Arabic lesson-list route with TalkBack enabled.
+
+### Letters Island resident scenes
+
+- [ ] From the map, lesson list, and a resumed session, enter Huda's classroom.
+      Reveal the example with the chalk. Match all three cards to the pupils.
+      Leave one card correct, swap the others, then retry. Check that the board
+      and desk labels are legible in portrait and landscape.
+- [ ] Pan over every corner and the flag at minimum zoom. Check the sea gradient,
+      the end of the pier, the shoreline and the positions of tappable residents.
+- [ ] Place both ink marks, turn the key by dragging, change a stamp before
+      dispatching, and load the boats. Complete a guardian fight with mixed scenes
+      and check that one wrong delivery costs exactly one heart.
+
+- [ ] Check that each new lesson opens on the rule with a printed reference.
+      Reveal each example and rotate midway. Confirm that the exercise opens
+      only after the final card, and that an interrupted exercise resumes.
+- [ ] Watch the first two pages and the gate's first two locks for matching
+      pictures. Try swapping, removing, misplacing and replacing words, with
+      reduced motion on and off. Later sentences should have no picture.
+- [ ] Leave one book on the desk. Verify its width and all crate positions
+      stay constant. Check correct feedback, long hints and large font sizes.
+- [ ] Try the flag after three jobs and after seven. Pan to centre the pennant
+      at both zoom limits. Load an old three-letter save and check its credits.
+
+- [ ] Meet the storyteller, return the two torn pieces in either order and
+      read through the restored book. Sort the third book before the first at
+      the bookstore. Drop a book into the wrong crate, read the hint and retry.
+      Check the two gate disks, their unlock action and the gate on the map.
+- [ ] Arrange the sentence at the pupils’ desks and read it on the board.
+      Restore a poet's ink mark, sort the postman's mail, stamp the scribe's
+      manuscript, and rearrange type on the press. Pull the press down to print.
+- [ ] Visit the fisher and Rami. Catch large fish and leave small fish in the
+      water. Open shells, string both groups of pearl words, and leave with Back.
+- [ ] Repeat with large text, landscape and reduced motion. Tap an object and
+      then its destination. Check TalkBack labels, missed-item retry, rotation,
+      result saving, and returning to the same resident. Complete all eight
+      gold-letter jobs, fit أبجديتنا into the monument, and confirm the flag
+      remains raised on a second visit.
 
 ## 3. Every island's games
 

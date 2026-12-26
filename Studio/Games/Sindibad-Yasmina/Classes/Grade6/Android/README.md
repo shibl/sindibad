@@ -107,6 +107,41 @@ The six subject ports cover 7 farm lessons, 10 music lessons, 17 science lessons
 
 ## Grade 6 lessons
 
+### Letters Island – resident activities
+
+The resident opens a room before the first task. Move a tool to the example
+area to reveal the worked example. Drag or tap twice to handle the props.
+
+| Resident | What the player does |
+| --- | --- |
+| Huda | Distribute three shuffled words to the pupils' desks. The blackboard fills as they sit. Correctly placed cards stay after a mistake. |
+| Bookseller | Empty the delivery tray into labelled crates and see the book collection grow. |
+| Storyteller | Patch torn sentences into a book, then turn through the repaired pages. |
+| Calligrapher | Fit both word discs, then turn the key to unlock the gate. |
+| Poet | Restore both missing vowel marks in ink before the sheet flies away. |
+| Postman | Load envelopes onto the three tense boats. |
+| Scribe | Stamp the draft, melt the seal to revise it or deliver the envelope to the courier's bag. |
+| Printer | Set the type and operate the printing handle. |
+| Fisher and child | Net the larger fish and thread the vowel pearls in the two optional pier games. |
+
+Arabic lessons use the same playable room when opened from a resident, the lesson
+list, or a saved session. The Arabic guardian mixes rooms while retaining the
+three-heart challenge. Each scored resident contributes a letter. Complete the
+first three to unlock free visits, then finish the five remaining lessons in
+any order and fit all eight letters at the monument. Saved rewards count toward
+the new word.
+
+An object may also be tapped and then its destination tapped. Each resident's
+hint opens the relevant examples. Incorrect placements return the object to
+play; a later repair keeps the original first-attempt score. Completed jobs
+use the existing topic, save and reward rules. Scored visits resume at the
+current item after recreation. The shore games are unscored and repeatable.
+The interiors use the offline atlas in `app/src/main/assets/png/walk/letters-rooms.png`.
+The classroom uses `classroom.png` with board and desk targets aligned to the art.
+The island renderer extends the sea beyond each edge when it loads the map and
+fades the four margins together without changing tile or interaction coordinates.
+
+
 Letters Island uses the analog stick with acceleration and braking, articulated
 walking limbs, front/rear and mirrored side views, resting motion and speaking gestures for villagers. Hudhud
 follows in flight and occasionally lands and hops before returning to the

@@ -21,6 +21,9 @@ import java.util.UUID
 import kotlin.random.Random
 import org.sindibad.android.domain.art.saveArtwork
 import org.sindibad.android.domain.walk.Spot
+import org.sindibad.android.domain.walk.LettersJob
+import org.sindibad.android.domain.walk.beginWorkshop
+import org.sindibad.android.domain.walk.workshopDrop
 import org.sindibad.android.domain.walk.WalkProgress
 import org.sindibad.android.domain.walk.lettersIsland
 
@@ -153,8 +156,26 @@ class GameViewModel(private val repository: GameRepository, private val saved: S
     }
     internal fun returnedLettersNpc(): String? = saved.remove<String>("lettersNpc")
 
+    internal fun lettersJob(session: LessonSession): LettersJob? {
+        // A restored lesson, review or retry may have no island navigation history.
+        // Route by curriculum identity. The NPC marker is only for handing back the reward.
+        if (session.topicId == "guardian-arabic") {
+            val item = session.questionIds.getOrNull(session.index) ?: return null
+            val source = org.sindibad.android.content.ArabicTopics.all.firstOrNull { topic ->
+                topic.questions.any { it.id == item }
+            } ?: return null
+            return LettersJob.forTopic(source.id)
+        }
+        return LettersJob.forTopic(session.topicId)
+    }
+
+    internal fun placeLettersObject(runId: String, item: String, response: List<Int>) = updateSession { run ->
+        if (run.id != runId || lettersJob(run) == null) run
+        else run.workshopDrop(Topics.get(run.topicId, run.seed), item, response)
+    }
+
     private fun changeLetters(change: (Profile, WalkProgress) -> Profile) = updateFarm { store, id ->
-        store.updateProfile(id) { profile -> change(profile, profile.lettersWalk) }
+        store.updateProfile(id) { profile -> change(profile, lettersIsland.restored(profile.lettersWalk)) }
     }
 
     fun collectLettersPearl(index: Int) = changeLetters { profile, walk ->
@@ -181,7 +202,7 @@ class GameViewModel(private val repository: GameRepository, private val saved: S
         val quest = resident.quest ?: return@changeLetters profile
         if (!lettersIsland.canTalk(resident, walk)) return@changeLetters profile
         if (person in walk.rewarded || (profile.topics[quest.topic]?.stars ?: 0) < 1) return@changeLetters profile
-        profile.copy(pearls = profile.pearls + if (quest.letter == null) (quest.pearls ?: 10) else 0,
+        profile.copy(pearls = profile.pearls + (quest.pearls ?: 0),
             lettersWalk = walk.copy(rewarded = walk.rewarded + person, letters = walk.letters + listOfNotNull(quest.letter)))
     }
 
@@ -367,11 +388,18 @@ class GameViewModel(private val repository: GameRepository, private val saved: S
             setSession(LessonSession.start(UUID.randomUUID().toString(), profile, topic, seed))
         }
         navigate(Screen.Lesson)
+        mutable.value.session?.let { run ->
+            if (lettersJob(run) != null && run.phase == Phase.Question) setSession(run.beginWorkshop(topic))
+        }
     }
     private fun updateSession(change: (LessonSession) -> LessonSession) {
         mutable.value.session?.let { setSession(change(it)) }
     }
-    fun nextCard() = updateSession { it.nextCard(Topics.get(it.topicId, it.seed)) }
+    fun nextCard() = updateSession { run ->
+        val topic = Topics.get(run.topicId, run.seed)
+        val next = run.nextCard(topic)
+        if (next.phase == Phase.Question && lettersJob(run) != null) next.beginWorkshop(topic) else next
+    }
     fun previousCard() = updateSession { it.copy(cardIndex = (it.cardIndex - 1).coerceAtLeast(0)) }
     fun review() = updateSession { it.review() }
     fun returnToQuestion() = updateSession { it.returnToQuestion() }

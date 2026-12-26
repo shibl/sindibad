@@ -1,6 +1,12 @@
 package org.sindibad.android.ui.walk
 
 import android.graphics.BitmapFactory
+import android.graphics.Bitmap
+import android.graphics.BitmapShader
+import android.graphics.Shader
+import android.graphics.LinearGradient
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffXfermode
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -10,6 +16,8 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.runtime.saveable.rememberSaveable
+import org.sindibad.android.ui.StageViewport
+import org.sindibad.android.ui.Sea
 import androidx.compose.foundation.gestures.calculateCentroid
 import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.ui.geometry.isSpecified
@@ -99,10 +107,42 @@ private data class Camera(val center: Spot, val tile: Float, val bounds: Size) {
         ((at.y - center.y) * tile + bounds.height / 2).toFloat())
 }
 
+// Expand the sea once on the asset loader thread. Only repeat the outermost water
+// texel, so the beach, dock and bridge can never be reflected beyond the map.
+private const val SEA_MARGIN = 192
+private fun extendSea(source: Bitmap): Bitmap {
+    val pad = SEA_MARGIN.toFloat()
+    val wide = source.width + SEA_MARGIN * 2
+    val high = source.height + SEA_MARGIN * 2
+    val ocean = Bitmap.createBitmap(wide, high, Bitmap.Config.ARGB_8888)
+    val canvas = android.graphics.Canvas(ocean)
+    val brush = android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG)
+    brush.shader = BitmapShader(source, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply {
+        setLocalMatrix(android.graphics.Matrix().apply { setTranslate(pad, pad) })
+    }
+    canvas.drawPaint(brush)
+    brush.xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN)
+    // Multiplying the two smooth ramps softens the corners as well as all four sides.
+    val shades = intArrayOf(0, 0x22000000, 0xB9000000.toInt(), android.graphics.Color.BLACK)
+    val stops = floatArrayOf(0f, .25f, .69f, 1f)
+    fun fade(x: Float, y: Float, dx: Float, dy: Float) {
+        brush.shader = LinearGradient(x, y, x + dx, y + dy, shades, stops, Shader.TileMode.CLAMP)
+        canvas.drawRect(minOf(x, x + dx), minOf(y, y + dy),
+            if (dx == 0f) wide.toFloat() else maxOf(x, x + dx),
+            if (dy == 0f) high.toFloat() else maxOf(y, y + dy), brush)
+    }
+    fade(0f, 0f, pad, 0f)
+    fade(wide.toFloat(), 0f, -pad, 0f)
+    fade(0f, 0f, 0f, pad)
+    fade(0f, high.toFloat(), 0f, -pad)
+    return ocean
+}
+
 private fun camera(at: Spot, size: Size, tile: Float, island: WalkIsland): Camera {
-    val x = (size.width / tile / 2).toDouble().coerceAtMost(island.columns / 2.0)
-    val y = (size.height / tile / 2).toDouble().coerceAtMost(island.rows / 2.0)
-    return Camera(Spot(at.x.coerceIn(x, island.columns - x), (at.y - .5).coerceIn(y, island.rows - y)), tile, size)
+    // Allow the coastline itself, and the pennant above it, to reach the viewport centre.
+    val center = Spot(at.x.coerceIn(0.0, island.columns.toDouble()),
+        (at.y - .5).coerceIn(-4.0, island.rows.toDouble()))
+    return Camera(center, tile, size)
 }
 
 private sealed interface Target {
@@ -128,11 +168,12 @@ internal fun LettersWalk(profile: Profile, vm: GameViewModel, onSettings: () -> 
         val names = island.artwork.keys + "ground-arabic"
         value = withContext(Dispatchers.IO) {
             names.associateWith { name ->
-                requireNotNull(context.assets.open("png/walk/$name.png").use(BitmapFactory::decodeStream)).asImageBitmap()
+                val bitmap = requireNotNull(context.assets.open("png/walk/$name.png").use(BitmapFactory::decodeStream))
+                if (name == "ground-arabic") extendSea(bitmap).asImageBitmap() else bitmap.asImageBitmap()
             }
         }
     }
-    val progress by rememberUpdatedState(profile.lettersWalk)
+    val progress by rememberUpdatedState(island.restored(profile.lettersWalk))
     val currentProfile by rememberUpdatedState(profile)
     val audio = LocalGameAudio.current
     val haptics by rememberUpdatedState(LocalGameHaptics.current)
@@ -158,9 +199,11 @@ internal fun LettersWalk(profile: Profile, vm: GameViewModel, onSettings: () -> 
     val calm = profile.preferences.calm
     val language = LocalWebLanguage.current
     val monumentAt = remember(island) { island.objects.first { it.kind == "monument" }.at.spot() }
-    var previousLetters by remember { mutableStateOf(profile.lettersWalk.letters) }
-    var previousMonument by remember { mutableStateOf(profile.lettersWalk.monument) }
-    var flagProgress by remember { mutableFloatStateOf(if (profile.lettersWalk.monument) 1f else 0f) }
+    // The flag is above the sprite's foot. The camera also lifts its target by half a tile.
+    val flagFocus = monumentAt + Spot(0.0, .5 - island.artwork.getValue("prop-monument").height * 1.16)
+    var previousLetters by remember { mutableStateOf(progress.letters) }
+    var previousMonument by remember { mutableStateOf(progress.monument) }
+    var flagProgress by remember { mutableFloatStateOf(if (progress.monument) 1f else 0f) }
     var award by remember { mutableStateOf<KeyAward?>(null) }
     var awardFlight by remember { mutableFloatStateOf(1f) }
     var keyTip by remember { mutableStateOf<Pair<String, String>?>(null) }
@@ -169,7 +212,7 @@ internal fun LettersWalk(profile: Profile, vm: GameViewModel, onSettings: () -> 
         return if (progress.monument) language.copy("🗝️ مفتاح الحروف", "🗝️ Letters key") to
             language.copy("أكملتَ جزيرة الحروف! عُد إلى السفينة لتبحر إلى جزيرة جديدة.", "Letters Island is complete! Return to your ship to visit another island.")
         else language.copy("🗝️ مفتاح الحروف", "🗝️ Letters key") to
-            language.copy("جمعتَ $earned من ${island.tokens.size} أحرف ذهبية. كل حرف جزء من المفتاح. اجمعها من أهل الجزيرة، ثم ضعها على نُصب العلم في الشمال لتحصل على المفتاح.", "You have $earned of ${island.tokens.size} golden letters. Each is part of the key. Earn them from the villagers, then place all three in the monument to the north to receive the key.")
+            language.copy("جمعتَ $earned من ${island.tokens.size} أحرف ذهبية. كل حرف جزء من المفتاح. اجمعها من أهل الجزيرة، ثم ضعها على نُصب العلم في الشمال لتحصل على المفتاح.", "You have $earned of ${island.tokens.size} golden letters. Each is part of the key. Earn them from the villagers, then place all eight in the monument to the north to receive the key.")
     }
     LaunchedEffect(progress.letters, progress.monument) {
         val gained = island.tokens.firstOrNull { it in progress.letters && it !in previousLetters }
@@ -217,6 +260,18 @@ internal fun LettersWalk(profile: Profile, vm: GameViewModel, onSettings: () -> 
         DialogueHum(speaker, message, active = !revealed, greeting = line == 0 && dialogue?.actor != null)
     }
     var log by remember { mutableStateOf(false) }
+    var fitting by rememberSaveable { mutableStateOf(false) }
+    var visiting by rememberSaveable(profile.id) { mutableStateOf<String?>(null) }
+    val sideJob = LettersJob.entries.firstOrNull { it.resident == visiting && it.host.quest == null }
+    if (sideJob != null) {
+        BackHandler { visiting = null }
+        Box(Modifier.fillMaxSize().background(Sea).safeDrawingPadding()) {
+            StageViewport(Screen.Lesson, Modifier.fillMaxSize()) {
+                ShoreVisit(sideJob, profile.hero, onSettings) { visiting = null }
+            }
+        }
+        return
+    }
     BackHandler(log || dialogue != null) { if (log) log = false else dialogue = null }
     val bridge = remember(island) { island.puzzles.single { it.id == "word-bridge" } }
     var stones by remember(bridge) { mutableStateOf(bridge.deal()) }
@@ -269,12 +324,22 @@ internal fun LettersWalk(profile: Profile, vm: GameViewModel, onSettings: () -> 
             }
         }
     }
+    var bridgeReady by rememberSaveable(profile.id) { mutableStateOf(false) }
+    var bridgePreview by rememberSaveable(profile.id) { mutableStateOf(false) }
     fun stepOnBridge(): Boolean {
         if (bridgeWon || bridge.id in progress.puzzles) return true
         val stone = stones.firstOrNull { it.enteredFrom(position) }
         if (stone == touchedStone) return true
         touchedStone = stone
         if (stone == null || (stone.correct && stone.row < bridgeStep)) return true
+        if (!bridgeReady) {
+            position = bridge.reset.spot()
+            touchedStone = null
+            stick = Offset.Zero
+            velocity = Spot(0.0, 0.0)
+            bridgePreview = true
+            return false
+        }
         if (!stone.correct || stone.row != bridgeStep) {
             position = bridge.reset.spot()
             touchedStone = null
@@ -305,10 +370,17 @@ internal fun LettersWalk(profile: Profile, vm: GameViewModel, onSettings: () -> 
                 val p = target.p
                 if (!island.canTalk(p, progress) || targetPosition(target).distance(position) >= INTERACT_DISTANCE) return
                 val q = p.quest
-                if (q == null) show(Dialogue(p.name, p.talk.ifEmpty { listOf("أهلاً بك في جزيرة الحروف!") }, actor = p.id))
+                if (q == null) {
+                    show(Dialogue(p.name, p.talk + LettersJob.entries.first { it.resident == p.id }.invitation, "هيّا بنا!", "لاحقاً", p.id) {
+                        stick = Offset.Zero
+                        velocity = Spot(0.0, 0.0)
+                        vm.saveLettersPosition(position)
+                        visiting = p.id
+                    })
+                }
                 else if (p.id !in progress.rewarded && (currentProfile.topics[q.topic]?.stars ?: 0) > 0) collectReward(p, q)
                 else if (q.fetch != null && q.fetch !in progress.items) show(Dialogue(p.name, q.intro, actor = p.id))
-                else show(Dialogue(p.name, if (p.id in progress.rewarded) q.after else q.intro, q.accept, q.decline, p.id) {
+                else show(Dialogue(p.name, if (p.id in progress.rewarded) q.after else listOf(LettersJob.forTopic(q.topic)?.invitation ?: q.intro.last()), q.accept, q.decline, p.id) {
                     vm.saveLettersPosition(position)
                     vm.startLettersLesson(p.id, q.topic)
                 })
@@ -324,7 +396,8 @@ internal fun LettersWalk(profile: Profile, vm: GameViewModel, onSettings: () -> 
             is Target.Monument -> when {
                 progress.monument -> show(Dialogue(island.monument.name, listOf(island.monument.complete)))
                 island.tokens.all { it in progress.letters } ->
-                    show(Dialogue(island.monument.name, island.monument.place, done = vm::finishLettersMonument))
+                    show(Dialogue(island.monument.name, listOf("عُد إلى النقش. هل تُثبّت الحروف الثمانية في الحجر وترفع الراية؟"),
+                        "أركّب الحروف", "لاحقاً", done = { fitting = true }))
                 else -> show(Dialogue(island.monument.name, listOf(island.monument.partial.replace("{n}", progress.letters.size.toString()), island.monument.hint)))
             }
         }
@@ -347,10 +420,10 @@ internal fun LettersWalk(profile: Profile, vm: GameViewModel, onSettings: () -> 
                 while (true) withFrameNanos { now ->
                     val dt = ((now - previous) / 1e9).coerceIn(0.0, .05)
                     previous = now
-                    val input = if (dialogue == null && !log && keyTip == null) stick else Offset.Zero
+                    val input = if (dialogue == null && !log && !fitting && !bridgePreview && keyTip == null) stick else Offset.Zero
                     if (input != Offset.Zero) manualCamera = false
                     val target = Spot(input.x * WALK_SPEED, input.y * WALK_SPEED)
-                    velocity = if (dialogue != null || log || keyTip != null) Spot(0.0, 0.0)
+                    velocity = if (dialogue != null || log || fitting || bridgePreview || keyTip != null) Spot(0.0, 0.0)
                     else smoothSpot(velocity, target, dt, if (input == Offset.Zero) 15.0 else 9.0)
                     val from = position
                     val x = Spot(from.x + velocity.x * dt, from.y)
@@ -376,7 +449,7 @@ internal fun LettersWalk(profile: Profile, vm: GameViewModel, onSettings: () -> 
                         vm.saveLettersPosition(position)
                         needsSave = false
                     }
-                    if (residents.advance(dt, progress, position, dialogue != null || log || keyTip != null, calm)) {
+                    if (residents.advance(dt, progress, position, dialogue != null || log || fitting || bridgePreview || keyTip != null, calm)) {
                         residentPoses = residents.snapshot()
                     }
                     flightTime += dt
@@ -445,7 +518,7 @@ internal fun LettersWalk(profile: Profile, vm: GameViewModel, onSettings: () -> 
                     val fingers = event.changes.count { it.pressed }
                     if (fingers >= 2) multiple = true
                     if (event.changes.any { (it.position - down.position).getDistance() > viewConfiguration.touchSlop }) dragging = true
-                    if ((dragging || multiple) && fingers > 0 && dialogue == null && !log && keyTip == null) {
+                    if ((dragging || multiple) && fingers > 0 && dialogue == null && !log && !fitting && !bridgePreview && keyTip == null) {
                         val centroid = event.calculateCentroid(useCurrent = false)
                         if (centroid.isSpecified) {
                             val old = camera(cameraAt, viewport, baseTile * zoom, island)
@@ -472,8 +545,9 @@ internal fun LettersWalk(profile: Profile, vm: GameViewModel, onSettings: () -> 
             val sprites = bitmaps
             val ground = sprites.getValue("ground-arabic")
             val origin = cam.point(Spot(0.0, 0.0))
-            drawImage(ground, dstOffset = origin.rounded(), dstSize =
-                IntSize((island.columns * tile).roundToInt(), (island.rows * tile).roundToInt()))
+            val margin = tile * island.columns * SEA_MARGIN / (ground.width - SEA_MARGIN * 2)
+            drawImage(ground, dstOffset = (origin - Offset(margin, margin)).rounded(), dstSize =
+                IntSize((island.columns * tile + 2 * margin).roundToInt(), (island.rows * tile + 2 * margin).roundToInt()))
             for (stone in stones) {
                 val p = cam.point(stone.at)
                 if (p.x < -tile || p.x > size.width + tile || p.y < -tile || p.y > size.height + tile) continue
@@ -498,7 +572,7 @@ internal fun LettersWalk(profile: Profile, vm: GameViewModel, onSettings: () -> 
                 val spec = island.artwork.getValue(entry.name)
                 val anchor = cam.point(entry.at)
                 if (anchor.x < -4 * tile || anchor.x > size.width + 4 * tile ||
-                    anchor.y < -tile || anchor.y > size.height + 4 * tile) return
+                    anchor.y < -tile || anchor.y > size.height + 5 * tile) return
                 val phase = time * 2.1 + entry.at.x * .8 + entry.at.y
                 val npc = entry.person
                 val pose = entry.pose
@@ -587,7 +661,7 @@ internal fun LettersWalk(profile: Profile, vm: GameViewModel, onSettings: () -> 
             val letters = remember { islands.first { it.id == "arabic" } }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 val have = island.tokens.count { it in progress.letters }
-                val slots = island.tokens.joinToString("  ") { if (it in progress.letters) it else "○" }
+                val slots = island.tokens.joinToString("") { if (it in progress.letters) it else "○" }
                 val label = wc("مفتاح الحروف: $have من ${island.tokens.size}", "Letters key: $have of ${island.tokens.size}")
                 WebButton(if (progress.monument) "🗝️ ✔  $slots" else "🗝️ $have/${island.tokens.size}  $slots",
                     Modifier.weight(1f).onGloballyPositioned { coords ->
@@ -607,19 +681,19 @@ internal fun LettersWalk(profile: Profile, vm: GameViewModel, onSettings: () -> 
             val goal = when {
                 progress.monument -> wc("أكملتَ جزيرة الحروف!", "You completed Letters Island!")
                 next != null -> "تحدّث إلى ${next.name}"
-                else -> "ضع الحرف الذهبي على 🏛️ نُصب العلم"
+                else -> "ركّب الحروف الثمانية على 🏛️ نُصب العلم"
             }
             WebText(goal, 15.sp, Modifier.webPlate(radius = 100.dp, drop = 3.dp).background(Paper).padding(horizontal = 12.dp, vertical = 5.dp),
                 bold = true, centered = true)
         }
-        val canMove = bitmaps.isNotEmpty() && dialogue == null && !log && keyTip == null && award == null
+        val canMove = bitmaps.isNotEmpty() && dialogue == null && !log && !fitting && !bridgePreview && keyTip == null && award == null
         GamePanel(canMove, Modifier.align(Alignment.BottomStart)
             .windowInsetsPadding(GameHudBottomInsets).padding(12.dp), BottomOrigin) {
             LettersJoystick(wc("عصا الحركة", "Movement joystick")) { input ->
                 stick = if (dialogue == null && !log) input else Offset.Zero
             }
         }
-        GamePanelValue(nearby.takeIf { dialogue == null && !log && keyTip == null && award == null },
+        GamePanelValue(nearby.takeIf { dialogue == null && !log && !fitting && !bridgePreview && keyTip == null && award == null },
             Modifier.align(Alignment.BottomEnd).windowInsetsPadding(GameHudBottomInsets).padding(20.dp), BottomOrigin) { current ->
             WebButton(wc("تفاعل", "Interact"), enabled = dialogue == null && !log && nearby != null, fontSize = 17.sp) {
                 interact(current)
@@ -644,6 +718,21 @@ internal fun LettersWalk(profile: Profile, vm: GameViewModel, onSettings: () -> 
                 WebButton(wc("قائمة الدروس", "Lesson list"), kind = WebButtonStyle.Ghost, fontSize = 16.sp) { vm.navigate(Screen.Arabic) }
             }
         }
+        if (bridgePreview) {
+            BackHandler { bridgePreview = false }
+            ResidentPreview(LettersJob.Gate, org.sindibad.android.domain.LearnCard(
+                "جسر الكلمات", "نبدأ بالفعل، ثمّ نبحث عمّن قام به، ثمّ عمّا وقع عليه. اعبر حجراً واحداً في كلّ صفّ بهذا الترتيب.",
+                listOf("رسمَ", "الطفلُ", "السفينةَ"), listOf("فعل", "فاعل", "مفعول به")), 1, 1) {
+                bridgeReady = true
+                bridgePreview = false
+            }
+        }
+        if (fitting && !progress.monument) MonumentInlay(island.tokens, { fitting = false }) {
+            fitting = false
+            manualCamera = true
+            cameraAt = flagFocus
+            vm.finishLettersMonument()
+        }
         GameAlert(shown = keyTip != null, onDismissRequest = { keyTip = null },
             title = { Text(keyTip?.first.orEmpty(), color = Ink) },
             text = { TypedNarration(AnnotatedString(keyTip?.second.orEmpty()), MaterialTheme.typography.bodyLarge) },
@@ -654,7 +743,7 @@ internal fun LettersWalk(profile: Profile, vm: GameViewModel, onSettings: () -> 
                 MotionTextButton(onClick = {
                     keyTip = null
                     manualCamera = true
-                    cameraAt = monumentAt
+                    cameraAt = flagFocus
                 }) { Text(wc("عرض النُّصب", "Show monument")) }
             })
         val speech = dialogue?.let { it to message }

@@ -54,6 +54,9 @@ import org.sindibad.android.ui.sea.VoyageRoute
 import org.sindibad.android.ui.sea.SailingInterlude
 import org.sindibad.android.ui.opening.*
 import org.sindibad.android.ui.walk.LettersWalk
+import org.sindibad.android.ui.walk.ResidentWorkshop
+import org.sindibad.android.ui.walk.ResidentPreview
+import org.sindibad.android.ui.walk.workplace
 
 @Composable
 fun SindibadApp(vm: GameViewModel) {
@@ -134,7 +137,7 @@ private fun GameContent(vm: GameViewModel, state: AppUiState, prefs: Preferences
     SindibadTheme(prefs.largeText) {
         OpeningUi(if (state.screen.openingWebLayout) state.store.language else GameLanguage.Arabic) {
         BackHandler(state.screen != Screen.Home, onBack = requestBack)
-        Feedback(state.session.takeIf { state.screen == Screen.Lesson })
+        Feedback(state.session?.takeIf { state.screen == Screen.Lesson && vm.lettersJob(it) == null })
         LaunchedEffect(state.session?.id, state.session?.finished) {
             if (state.session?.finished == true) vm.saveResult()
         }
@@ -187,7 +190,15 @@ private fun GameContent(vm: GameViewModel, state: AppUiState, prefs: Preferences
                             Screen.Review -> ReviewList(state.store.active ?: return@Box, vm::startTopic)
                             Screen.Shop -> PearlShop(state.store.active ?: return@Box, state.busy, vm)
                             Screen.Certificate -> Certificate(state.store.active ?: return@Box)
-                            Screen.Lesson -> state.session?.let { Lesson(it, state, vm) }
+                            Screen.Lesson -> state.session?.let { session ->
+                                val job = vm.lettersJob(session)
+                                if (job != null && session.phase == Phase.Learn) {
+                                    val cards = Topics.get(session.topicId, session.seed).cards
+                                    ResidentPreview(job, cards[session.cardIndex], session.cardIndex + 1, cards.size, vm::nextCard)
+                                } else if (job != null)
+                                    ResidentWorkshop(job, session, state.store.active ?: return@Box, vm)
+                                else Lesson(session, state, vm)
+                            }
                             Screen.Journey -> Journey(state.store.active ?: return@Box, vm)
                             Screen.Settings -> Settings(prefs, state.busy, vm::preferences)
                             Screen.About -> About()
@@ -268,7 +279,7 @@ private fun AppBar(state: AppUiState, vm: GameViewModel, back: () -> Unit, openS
         Screen.Review -> "أراجع ما تعلّمت"
         Screen.Shop -> "سوق الميناء"
         Screen.Certificate -> "شهادتي"
-        Screen.Lesson -> "نتعلّم مع هُدهُد"
+        Screen.Lesson -> state.session?.let(vm::lettersJob)?.workplace ?: "نتعلّم مع هُدهُد"
         Screen.Quest -> islands.firstOrNull { it.id == state.quest?.island }?.name ?: "درس"
         Screen.Journey -> "رحلتي"
         Screen.Settings -> "الإعدادات"

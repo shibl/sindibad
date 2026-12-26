@@ -108,6 +108,21 @@ class ProcessRecreationTest {
         assertEquals(Screen.Home, restored.ui.value.screen)
     }
 
+    @Test fun `every Arabic resident opens a workshop even without a history or a resident marker`() {
+        for (topic in org.sindibad.android.content.ArabicTopics.all) {
+            val handle = SavedStateHandle()
+            val vm = model(handle)
+            vm.startTopic(topic.id)
+            val run = requireNotNull(vm.ui.value.session)
+            assertEquals(topic.id, vm.lettersJob(run)?.host?.quest?.topic)
+            repeat(topic.cards.size) { vm.nextCard() }
+            val restored = model(handle.copy())
+            val resumed = requireNotNull(restored.ui.value.session)
+            assertEquals(Phase.Question, resumed.phase)
+            assertEquals(topic.id, restored.lettersJob(resumed)?.host?.quest?.topic)
+        }
+    }
+
     @Test fun `starting a lesson with a locked villager leaves the player on the island`() {
         val vm = model(SavedStateHandle())
         vm.navigate(Screen.Sea)
@@ -117,6 +132,38 @@ class ProcessRecreationTest {
         assertEquals(Screen.LettersWalk, vm.ui.value.screen)
         assertNull(vm.ui.value.session)
         assertNull(vm.returnedLettersNpc())
+    }
+
+    @Test fun `a trip to the theatre restores its page and returns to its speaker exactly once`() {
+        val handle = SavedStateHandle()
+        val vm = model(handle)
+        vm.navigate(Screen.Sea)
+        vm.openLettersWalk()
+        val storyteller = org.sindibad.android.domain.walk.lettersIsland.people.single { it.id == "storyteller" }
+        val topic = org.sindibad.android.content.ArabicTopics.get(requireNotNull(storyteller.quest).topic)
+        vm.startLettersLesson(storyteller.id, topic.id)
+        val preview = requireNotNull(vm.ui.value.session)
+        assertEquals(Phase.Learn, preview.phase)
+        val first = preview.currentQuestion(topic)
+        vm.placeLettersObject(preview.id, first.id, first.answer)
+        assertEquals(preview, vm.ui.value.session)
+        repeat(topic.cards.size) { vm.nextCard() }
+        val run = requireNotNull(vm.ui.value.session)
+        assertEquals(Phase.Question, run.phase)
+        assertEquals("storyteller", vm.lettersJob(run)?.resident)
+        val task = run.currentQuestion(topic)
+        vm.placeLettersObject(run.id, task.id, task.answer)
+        val restored = model(handle.copy())
+        val copy = requireNotNull(restored.ui.value.session)
+        assertEquals(1, copy.index)
+        assertEquals(1, copy.correct)
+        assertEquals("storyteller", restored.lettersJob(copy)?.resident)
+        restored.placeLettersObject("another-session", copy.questionIds[1], copy.currentQuestion(topic).answer)
+        assertEquals(copy, restored.ui.value.session)
+        restored.back()
+        assertEquals(Screen.LettersWalk, restored.ui.value.screen)
+        assertEquals("storyteller", restored.returnedLettersNpc())
+        assertNull(restored.returnedLettersNpc())
     }
 
     @Test fun `walking position survives recreation but resets on the next landing`() {

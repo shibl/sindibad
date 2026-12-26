@@ -64,10 +64,19 @@ internal data class WalkStone(val at: Spot, val row: Int, val word: String, val 
     val rows get() = tiles.size
     /** The village introduces the lessons in the order of the map's residents. */
     fun nextPerson(progress: WalkProgress): WalkPerson? =
-        people.firstOrNull { it.quest?.letter != null && it.id !in progress.rewarded }
+        people.firstOrNull { it.id in introduction && it.id !in progress.rewarded }
+            ?: people.firstOrNull { it.quest != null && it.id !in progress.rewarded }
+
+    private val introduction get() = setOf("storyteller", "bookseller", "calligrapher")
+
+    // Reconstruct pre-eight-letter saves from resident IDs, never from obsolete glyphs.
+    fun restored(progress: WalkProgress): WalkProgress {
+        val earned = people.filter { it.id in progress.rewarded }.mapNotNull { it.quest?.letter }.toSet()
+        return progress.copy(letters = earned, monument = progress.monument && earned.containsAll(tokens))
+    }
 
     fun canTalk(person: WalkPerson, progress: WalkProgress): Boolean =
-        nextPerson(progress)?.id.let { it == null || it == person.id }
+        introduction.all { it in progress.rewarded } || nextPerson(progress)?.id == person.id
 
     fun tile(at: Spot): Char = tiles.getOrNull(floor(at.y).toInt())?.getOrNull(floor(at.x).toInt()) ?: '~'
 

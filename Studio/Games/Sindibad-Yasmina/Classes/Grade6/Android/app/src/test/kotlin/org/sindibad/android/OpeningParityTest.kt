@@ -52,7 +52,7 @@ class OpeningParityTest {
         assertEquals(36, map.rows)
         assertTrue(map.canWalk(from, fresh))
         assertFalse(map.canWalk(Spot(0.5, 0.5), fresh))
-        assertEquals(setOf("ع", "ل", "م"), map.tokens.toSet())
+        assertEquals("أبجديتنا", map.tokens.joinToString(""))
         for (person in map.people) {
             person.quest?.let { assertEquals(it.topic, Topics.get(it.topic, 42).id) }
             val destination = person.at.spot()
@@ -79,7 +79,14 @@ class OpeningParityTest {
             assertEquals(listOf(id), island.people.filter { island.canTalk(it, progress) }.map { it.id })
             progress = progress.copy(rewarded = progress.rewarded + id)
         }
-        assertNull(island.nextPerson(progress))
+        assertEquals(5, island.people.count { it.quest != null && it.id !in progress.rewarded })
+        assertNotNull(island.nextPerson(progress))
+        assertFalse(island.restored(progress.copy(monument = true)).monument)
+        val all = island.people.filter { it.quest != null }.map { it.id }.toSet()
+        val full = island.restored(progress.copy(rewarded = all, monument = true))
+        assertEquals(island.tokens.toSet(), full.letters)
+        assertTrue(full.monument)
+        assertNull(island.nextPerson(full))
         assertTrue(island.people.all { island.canTalk(it, progress) })
         assertEquals("storyteller", island.nextPerson(WalkProgress(rewarded = setOf("calligrapher")))?.id)
     }

@@ -57,16 +57,16 @@ internal fun DrawScope.fountainWater(anchor: Offset, height: Float, time: Double
     }
 }
 
-/** Light up the three letter slots, then raise the golden pennant above the monument. */
+/** Light up the letter slots, then raise the golden pennant above the monument. */
 internal fun DrawScope.monumentReward(anchor: Offset, height: Float, tokens: List<String>, progress: Float,
     time: Double, measurer: TextMeasurer, calm: Boolean) {
     if (progress <= 0f) return
     val unit = height / 200f
     for ((i, token) in tokens.withIndex()) {
-        val reveal = ((progress - i * .13f) / .13f).coerceIn(0f, 1f)
+        val reveal = ((progress - i * .05f) / .05f).coerceIn(0f, 1f)
         if (reveal == 0f) continue
-        val center = anchor - Offset(0f, (192f - 62f - i * 34f) * unit)
-        drawCircle(Gold.copy(alpha = reveal * .23f), 17f * unit, center)
+        val center = anchor + Offset((1.5f - i % 4) * 23f, -122f + (i / 4) * 28f) * unit
+        drawCircle(Gold.copy(alpha = reveal * .23f), 11f * unit, center)
         drawCircle(Gold.copy(alpha = reveal), 10.5f * unit, center)
         val layout = measurer.measure(token, TextStyle(fontFamily = ArabicFont, fontWeight = FontWeight.Bold,
             fontSize = (15f * unit).toSp()))

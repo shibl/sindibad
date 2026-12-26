@@ -20,7 +20,7 @@ class WalkMotionTest {
     }
 
     @Test fun `the Letters monument has its authored key reward`() {
-        assertEquals(3, lettersIsland.tokens.size)
+        assertEquals(8, lettersIsland.tokens.size)
         assertEquals("🗝️", lettersIsland.monument.reward?.icon)
     }
 
