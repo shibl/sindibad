@@ -1,0 +1,48 @@
+{
+  "tokens": [
+    "أ",
+    "ب",
+    "ج",
+    "د",
+    "ي",
+    "ت",
+    "ن",
+    "ا"
+  ],
+  "monument.partial": "في النُّصب ثماني فجوات لأحرف ذهبية. معك {n} منها.",
+  "monument.hint": "ساعد أهل الجزيرة لتجمع الأحرف الثمانية.",
+  "monument.place": [
+    "تضع الأحرف الذهبية في أماكنها: «أبجديتنا»",
+    "«أبجديتنا»! يتوهّج النُّصب ويُسمع صوت كصوت الأجراس!"
+  ],
+  "monument.complete": "تلمع الأحرف الثمانية: «أبجديتنا». أكملتَ جزيرة الحروف!",
+  "signs.2.text": "«نُصب العلم»<br>ثمانية أحرف ذهبية تُكمل كلمته.",
+  "people.teacher.quest.done": [
+    "أحسنت! كان ترفع الاسم وتنصب الخبر — لن ينسوها بعد اليوم.",
+    "خذ هذه اللآلئ هدية مني. ومعها حرف ذهبيّ!"
+  ],
+  "people.teacher.quest.letter": "د",
+  "people.poet.quest.letter": "ي",
+  "people.postman.quest.done": [
+    "وصلت كل رسالة إلى صندوقها! أنت ساعي بريد ماهر.",
+    "تفضّل هذه اللآلئ. ومعها حرف ذهبيّ!"
+  ],
+  "people.postman.quest.letter": "ت",
+  "people.storyteller.quest.letter": "أ",
+  "people.bookseller.quest.letter": "ب",
+  "people.calligrapher.quest.letter": "ج",
+  "people.calligrapher.quest.done": [
+    "ما شاء الله! فككتَ الشيفرة. انظر… البوابة تُفتح!",
+    "وهذا <b>الحرف الذهبي</b> هدية لك. أكمل جمع الحروف من أهل الجزيرة."
+  ],
+  "people.scribe.quest.done": [
+    "رسائل صحيحة بلا خطأ! النون عرفت مكانها أخيراً.",
+    "خذ هذه اللآلئ، شكراً لك. ومعها حرف ذهبيّ!"
+  ],
+  "people.scribe.quest.letter": "ن",
+  "people.printer.quest.done": [
+    "جمل صحيحة مضبوطة! سأطبعها في كتاب جديد.",
+    "خذ هذه اللآلئ. ومعها حرف ذهبيّ!"
+  ],
+  "people.printer.quest.letter": "ا"
+}

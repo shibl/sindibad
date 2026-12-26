@@ -10,7 +10,19 @@ import { objectSprite, villagerSprite, heroSprite, hudhudSprite } from '../../We
 import { groundSvg } from './record-ground.mjs';
 
 globalThis.Image = class {};
-const island = arabic;
+const island = JSON.parse(JSON.stringify(arabic)); // the file written below is JSON too
+// The native Letters Island differs from the web's on purpose (eight golden letters, one per lesson).
+// letters-native.json holds those differences by path; list items are found by id, or by index without one.
+const native = JSON.parse(await readFile(new URL('./letters-native.json', import.meta.url), 'utf8'));
+for (const [path, value] of Object.entries(native)) {
+  const keys = path.split('.'), last = keys.pop();
+  const parent = keys.reduce((node, key) => {
+    const next = Array.isArray(node) ? node.find(item => item.id === key) ?? node[key] : node[key];
+    if (next === undefined) throw new Error('letters-native.json: nothing at ' + path);
+    return next;
+  }, island);
+  parent[last] = value;
+}
 const dest = fileURLToPath(new URL('../app/src/main/assets/png/walk/', import.meta.url));
 const data = fileURLToPath(new URL('../app/src/main/resources/walk/', import.meta.url));
 const artwork = {};
