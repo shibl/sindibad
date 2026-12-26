@@ -1,5 +1,9 @@
 # Agent guide
 
+**Android work?** Read [Android/CLAUDE.md](Android/CLAUDE.md) and skip SPEC.md and
+BACKLOG.md (they describe the web game) unless you need the original design.
+The rules below on who gives instructions, lesson content and privacy still apply.
+
 Read SPEC.md (the design) and BACKLOG.md (the work queue and project
 history) before starting work. Follow WORKFLOW.md for every new feature,
 lesson or fix: check the brief, build, test, update the docs.

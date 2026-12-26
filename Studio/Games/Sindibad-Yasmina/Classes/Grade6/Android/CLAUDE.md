@@ -1,0 +1,45 @@
+# Android app: one-page map
+
+Kotlin and Jetpack Compose, no WebView. Portrait only, Android 10+. Arabic, right to left. All paths below start at
+`app/src/main/kotlin/org/sindibad/android/`. Read this page, then only the files you need; the README is for details.
+
+## Where things are
+
+| Need | File |
+| --- | --- |
+| Which screen shows, app bar, back | `ui/SindibadApp.kt` |
+| Sea map around the 3D view, an island's lesson list | `ui/SeaScreen.kt` |
+| Navigation, saving, every action | `GameViewModel.kt` |
+| Arabic and maths lessons | `ui/LessonScreen.kt`, `ui/MathControls.kt`, rules in `domain/Game.kt` |
+| Settings and About | `ui/SettingsScreen.kt` |
+| A subject island's home (places, quests, stickers) | `ui/quest/IslandHome.kt`; each island adds only its own cards |
+| Playing a quest | `ui/quest/QuestScreen.kt`, shared step kinds in `ui/quest/QuestSteps.kt`, model in `domain/quest/` |
+| An island's own games | `ui/art/ArtGames.kt`, `ui/quest/MusicKit.kt`, `ui/science/`, `ui/english/`, `ui/atlas/`, `ui/farm/` |
+| Letters Island (walkable 2D map) | `ui/walk/`, rules in `domain/walk/` |
+| 3D sea and islands (Filament) | `ui/sea/`, `ui/isle/` |
+| Sound and music | `audio/` |
+| Lesson data | `content/` and `app/src/main/resources/islands/*.json` |
+
+## Reuse before you write
+
+- Colours, theme: `ui/Theme.kt`. `hex()`, canvas font, SVG paths, `Ltr`, `enStyle`: `ui/Drawing.kt`.
+- Drawing a picture: `Pen` (`ui/science/Pen.kt`), in the picture's own units.
+- Number line, angle helm, fraction tank: `ui/MathTools.kt`.
+- Buttons and motion: `ui/GameControls.kt`, `ui/GameMotion.kt`, `ui/GamePanels.kt`. Pictures from the APK: `ui/SharedArt.kt`.
+- Quest cards: `QuestCard`, `QuestActionsRow`. 3D view on and off with the activity: `RunWhileResumed`.
+
+## Rules
+
+- Never edit generated data by hand: `content/ReviewBank.kt`, `MathTopics.kt`, `resources/**/*.json`, `assets/png/`
+  come from the web source through `tools/import-*`. CI fails on any difference.
+- Every animation has a calm version (`LocalCalmMotion`). Touch targets are 48 dp or more.
+- A new save field needs a default, or old saves break (`SaveFixturesTest`).
+- No INTERNET permission. New art as JPG or drawn in Kotlin where possible; the APK is about 22 MB, keep it small.
+
+## Check
+
+```sh
+./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleRelease
+```
+
+Versions are in `gradle/libs.versions.toml`; signing and releases in `docs/PACKAGING.md`.

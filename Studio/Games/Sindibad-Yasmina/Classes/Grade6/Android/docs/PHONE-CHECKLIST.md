@@ -45,7 +45,7 @@ PRs». Run those too; where a step below says *(V-n)* it points to step n there.
       scenery and labels, then the camera frees up at the destination.
 - [ ] Select an island, tap open water to dismiss its card, and select another
       island. Try the close and Android Back controls too.
-- [ ] Check the white-edged labels and surf line in portrait and landscape.
+- [ ] Check the white-edged labels and surf line.
       Check the cloud transition in each direction and with Calm mode on.
 - [ ] Turn Music off while Sound stays on. Listen for surf and gulls at sea and
       on an island. The recording should sit quietly below music and effects.
@@ -53,9 +53,9 @@ PRs». Run those too; where a step below says *(V-n)* it points to step n there.
 
 - [ ] From the final story page, **Sail** opens the 3D sea without an extra
       chart screen. On returning, **Continue voyage** opens the sea too.
-- [ ] In portrait and landscape, the sea continues behind the HUD and through
-      the screen edges. Temporarily reveal the status and navigation bars by
-      swiping. Check both navigation modes and a display cutout. The drawing
+- [ ] The sea continues behind the HUD and through
+      the screen edges. Temporarily reveal the status bar by
+      swiping down. Check both navigation modes and a display cutout. The drawing
       stays in place and the HUD buttons remain clear of the cutout.
 - [ ] Open **Voyage route**, **All voyages**, Settings and My journey from the
       floating HUD. The chart's Sail button returns to the map. The topmost
@@ -105,7 +105,7 @@ PRs». Run those too; where a step below says *(V-n)* it points to step n there.
 - [ ] From the map, lesson list, and a resumed session, enter Huda's classroom.
       Reveal the example with the chalk. Match all three cards to the pupils.
       Leave one card correct, swap the others, then retry. Check that the board
-      and desk labels are legible in portrait and landscape.
+      and desk labels are legible.
 - [ ] Pan over every corner and the flag at minimum zoom. Check the sea gradient,
       the end of the pier, the shoreline and the positions of tappable residents.
 - [ ] Place both ink marks, turn the key by dragging, change a stamp before
@@ -113,7 +113,7 @@ PRs». Run those too; where a step below says *(V-n)* it points to step n there.
       and check that one wrong delivery costs exactly one heart.
 
 - [ ] Check that each new lesson opens on the rule with a printed reference.
-      Reveal each example and rotate midway. Confirm that the exercise opens
+      Reveal each example, leave the app and return midway. Confirm that the exercise opens
       only after the final card, and that an interrupted exercise resumes.
 - [ ] Watch the first two pages and the gate's first two locks for matching
       pictures. Try swapping, removing, misplacing and replacing words, with
@@ -132,8 +132,8 @@ PRs». Run those too; where a step below says *(V-n)* it points to step n there.
       manuscript, and rearrange type on the press. Pull the press down to print.
 - [ ] Visit the fisher and Rami. Catch large fish and leave small fish in the
       water. Open shells, string both groups of pearl words, and leave with Back.
-- [ ] Repeat with large text, landscape and reduced motion. Tap an object and
-      then its destination. Check TalkBack labels, missed-item retry, rotation,
+- [ ] Repeat with large text and reduced motion. Tap an object and
+      then its destination. Check TalkBack labels, missed-item retry,
       result saving, and returning to the same resident. Complete all eight
       gold-letter jobs, fit أبجديتنا into the monument, and confirm the flag
       remains raised on a second visit.
@@ -231,17 +231,18 @@ and pearls. Replaying a finished quest must not pay its reward twice.
       Island quest log and dialogue, a lesson hint, and the quit confirmation.
       Check the grow and shrink animations. Repeat with Calm mode on.
 
-## 6. Rotation and backgrounding
+## 6. Portrait lock, leaving and coming back
 
-- [ ] Rotate in the middle of: a lesson's teaching card, a quest step with a partial
+- [ ] Turn the phone on its side: the game stays in portrait.
+- [ ] Play music in another app, open the game, then leave it: the music resumes by itself.
+- [ ] With "Don't keep activities" on, leave and return in the middle of: a lesson's teaching card, a quest step with a partial
       answer, a farm job, the easel with an unsaved drawing, the globe. The same step
       and drawing come back.
 - [ ] Press Home in each of those, open another heavy app, come back: same state; no
       sound continues while the app is in the background (music, English voice).
 - [ ] System back walks back through the screens you came from, then exits.
-- [ ] Android's status and navigation bars stay hidden during play. Swiping from an
-      edge reveals them temporarily in both gesture and three-button navigation.
-      Confirm they hide again after returning from the system UI and that controls
+- [ ] The status bar stays hidden during play and one swipe up leaves the game.
+      Confirm it hides again after returning from the system UI and that controls
       remain usable with a display cutout and while entering a profile name.
 
 ## 7. Process death ("Don't keep activities")

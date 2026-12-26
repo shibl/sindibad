@@ -138,7 +138,7 @@ black-key usability (PHONE-CHECKLIST §3–5).
 - Problems: the back history grew without limit in the saved-state bundle (every
   `navigate` appended), and `back()` called `Screen.valueOf` on a restored name, which
   would crash if a name were unknown.
-- Activity recreation on rotation is the default (no `configChanges`,
+- Since 0.9.0-beta the app is portrait only. Activity recreation on other changes is the default (no `configChanges`,
   `Android/app/src/main/AndroidManifest.xml`), so every screen is rebuilt from the view
   model; the 3D screens build a new Filament engine.
 - Release: Filament — each 3D screen destroys every entity, asset, material, buffer,
