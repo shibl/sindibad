@@ -73,7 +73,7 @@ class MusicEngine(context: Context) {
         if (background == soundtrack) return@synchronized
         releaseBackground()
         background = soundtrack
-        if (soundtrack != null && !focusPaused && requestFocus(AudioManager.AUDIOFOCUS_GAIN)) {
+        if (soundtrack != null && !focusPaused && requestFocus(GAME_FOCUS)) {
             resumeBackground()
         }
         releaseFocusIfIdle()
@@ -135,7 +135,7 @@ class MusicEngine(context: Context) {
     private val attributes = AudioAttributes.Builder()
         .setUsage(AudioAttributes.USAGE_GAME).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build()
 
-    /** Stream the full stereo MP3 from the APK. Only the current track has a decoder. */
+    /** Stream the full stereo track from the APK. Only the current track has a decoder. */
     private fun resumeBackground() {
         val soundtrack = background ?: return
         if (!enabled || focusPaused || focus == null || musicHoldUntil > written) return
@@ -199,8 +199,14 @@ class MusicEngine(context: Context) {
 
     private fun releaseFocusIfIdle() {
         if (background == null && !ambience.active && voices.isEmpty() &&
-            track?.playState != AudioTrack.PLAYSTATE_PLAYING) abandonFocus()
+            track?.playState != AudioTrack.PLAYSTATE_PLAYING) releaseCueFocus()
     }
+
+    private val holdsGameFocus get() = focus?.focusGain == GAME_FOCUS
+
+    /** A lone cue gives focus back at once. The scene's focus stays until the player leaves the game
+     * ([setEnabled] false), so their own music does not start and stop between screens. */
+    private fun releaseCueFocus() { if (!holdsGameFocus) abandonFocus() }
 
     private fun requestFocus(kind: Int): Boolean {
         if (focus?.focusGain == kind) return true
@@ -245,12 +251,12 @@ class MusicEngine(context: Context) {
 
     private fun ensureOpen(): Boolean {
         if (focusPaused) return false // Wait for Android to return focus.
-        val kind = if (background != null || ambience.active) AudioManager.AUDIOFOCUS_GAIN else AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK
+        val kind = if (background != null || ambience.active || holdsGameFocus) GAME_FOCUS else AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK
         val restartMusic = focus?.focusGain != kind || backgroundPlayer == null
         if (!requestFocus(kind)) return false
         if (restartMusic) resumeBackground()
         // A failed decoder may have released focus before this cue was queued.
-        if (focus == null && !requestFocus(if (ambience.active) AudioManager.AUDIOFOCUS_GAIN else kind)) return false
+        if (focus == null && !requestFocus(kind)) return false
         if (track != null) return true
         val min = AudioTrack.getMinBufferSize(Synth.RATE, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT)
         val t = runCatching {
@@ -262,7 +268,7 @@ class MusicEngine(context: Context) {
         }.getOrNull()
         if (t == null || t.state != AudioTrack.STATE_INITIALIZED) {
             t?.release()
-            if (background == null) abandonFocus()
+            if (background == null) releaseCueFocus()
             return false
         }
         track = t
@@ -282,7 +288,7 @@ class MusicEngine(context: Context) {
                     if (voices.isEmpty() && !ambience.active && musicHoldUntil <= written) quiet += CHUNK else quiet = 0
                     if (track === t && quiet >= Synth.RATE / 4 && !focusPaused) {
                         pauseTrack()
-                        if (background == null) abandonFocus()
+                        if (background == null) releaseCueFocus()
                         while (track === t && voices.isEmpty() && !ambience.active) lock.wait()
                         quiet = 0
                     }
@@ -317,7 +323,7 @@ class MusicEngine(context: Context) {
                 if (track === t) {
                     val wasCelebrating = musicHoldUntil != 0L
                     discardTrack()
-                    if (background == null) abandonFocus()
+                    if (background == null) releaseCueFocus()
                     else if (wasCelebrating) main.post { synchronized(lock) { resumeBackground() } }
                     lock.notifyAll()
                 }
@@ -353,6 +359,9 @@ class MusicEngine(context: Context) {
     }
 
     private companion object {
+        /** Temporary, so the player's own music or podcast resumes when they leave the game. A permanent
+         * request (AUDIOFOCUS_GAIN) tells the other app to stop for good. */
+        const val GAME_FOCUS = AudioManager.AUDIOFOCUS_GAIN_TRANSIENT
         const val CHUNK = 512
         const val EFFECT_GAIN = 1.6f
     }
