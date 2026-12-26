@@ -15,8 +15,8 @@
         },
         {
           "path": "runtime/png/heroes/sindbad.png",
-          "bytes": 63786,
-          "sha256": "616fa469d5642f1b7ca629e6ff74513af0042b50c89e86c49bbd558667b32529"
+          "bytes": 38048,
+          "sha256": "dabba731602361abf9dbe9a58494fb07ec52dca11cc54957ad4c390f34fab55c"
         }
       ],
       "width": 600,
@@ -46,8 +46,8 @@
         },
         {
           "path": "runtime/png/heroes/yasmina.png",
-          "bytes": 69141,
-          "sha256": "3f2134e01512ab136761f0d2149cf4c46b827744721a3d1f1d6af0934306b046"
+          "bytes": 42131,
+          "sha256": "f61bb332706126cdbc9403ba6a478060f71ffd8d1df5c27c42ce5432ab2b9d06"
         }
       ],
       "width": 600,
@@ -77,8 +77,8 @@
         },
         {
           "path": "runtime/png/heroes/hudhud.png",
-          "bytes": 34785,
-          "sha256": "7a491dd8596de996c7b2fe4c05ee52222d8b873bd8d15fc01a8de577a5f5fa61"
+          "bytes": 22229,
+          "sha256": "ade6b7acf984d3f98d2f30fe1b29bbe814461ff762679785fae3b7ca86ba428a"
         }
       ],
       "width": 480,
@@ -107,8 +107,8 @@
         },
         {
           "path": "runtime/png/ships/crew.png",
-          "bytes": 132990,
-          "sha256": "8e8593ed0650b9c85c2e1efbad2b675c689e2878ff4c4f1ace92758efd415711"
+          "bytes": 78233,
+          "sha256": "1e2e4683be929712fe9e5d2553d83d117ad838a83afa84a134419754efc7c360"
         }
       ],
       "width": 720,
@@ -146,8 +146,8 @@
         },
         {
           "path": "runtime/png/ships/empty.png",
-          "bytes": 96572,
-          "sha256": "cde0f3be49b6ac0f8ff09e2a493a56d95312b811ae34c6e34f4e7f026b38fd19"
+          "bytes": 54495,
+          "sha256": "32f5c126c992906fa9860b64d3b14db2087d3f520b36c567ea680365053ee738"
         }
       ],
       "width": 720,
@@ -175,8 +175,8 @@
         },
         {
           "path": "runtime/png/ships/sindbad.png",
-          "bytes": 118303,
-          "sha256": "d1a44718b03a3a127f438e0635f594359cbd61223ea79ae3ae37c2c45fb33462"
+          "bytes": 68813,
+          "sha256": "4ba41bd8c6f0238973900dff9d1881c2b8f105fdd81bc96f76ef85b80ecb8dd9"
         }
       ],
       "width": 720,
@@ -212,8 +212,8 @@
         },
         {
           "path": "runtime/png/ships/yasmina.png",
-          "bytes": 119583,
-          "sha256": "ab4e9c3b0435a811c99afd45b73b3eae9502a392db7dde471862cebd5192ecad"
+          "bytes": 69837,
+          "sha256": "5c632ff1aca88bb2e024f94b97d47b15756e791b1aec2c5173a971fd9bdf24b5"
         }
       ],
       "width": 720,
@@ -249,8 +249,8 @@
         },
         {
           "path": "runtime/png/islands/port.png",
-          "bytes": 23065,
-          "sha256": "50a0eeb791523f284d9f54d5214b52b44d199643c42a761c6e7e17bc8b25cfec"
+          "bytes": 13168,
+          "sha256": "958780194430eca539b0eabb1e01ace994db290f28ac57db01b0c46e5434a44f"
         }
       ],
       "width": 480,
@@ -276,8 +276,8 @@
         },
         {
           "path": "runtime/png/islands/letters.png",
-          "bytes": 23519,
-          "sha256": "e904427ade572dc50311e5f067fad93df93b4f9aeb437470cd01556470a39f8f"
+          "bytes": 13676,
+          "sha256": "eed844acabee7aa7fed243566ac96b1087273a01807e4492c2ddffa1b1e92775"
         }
       ],
       "width": 480,
@@ -302,8 +302,8 @@
         },
         {
           "path": "runtime/png/islands/farm.png",
-          "bytes": 28470,
-          "sha256": "d42001c497f70322d8bd0bfc1bbd94dbd46609eb4cc7b3caf21b42eeb58ae911"
+          "bytes": 15958,
+          "sha256": "8740aefea5f18646c03152f180cf22cc2b1a736a960ae855801e7b6bb959269d"
         }
       ],
       "width": 480,
@@ -329,8 +329,8 @@
         },
         {
           "path": "runtime/png/islands/music.png",
-          "bytes": 27089,
-          "sha256": "826eb8d3c7f10b0e8146c0eaa6548669acac6d9f3aab9c94002a51db460176c7"
+          "bytes": 15722,
+          "sha256": "0c4bb0f66c9f7ec8d98103f6fcf056b90bd932bab279cef5b7702c7deb177b7d"
         }
       ],
       "width": 480,
@@ -356,8 +356,8 @@
         },
         {
           "path": "runtime/png/islands/numbers.png",
-          "bytes": 26706,
-          "sha256": "f7dc32ae8048e5c8356936a7e452fc4507cb49379df384e96ac015c442d8c1a4"
+          "bytes": 15631,
+          "sha256": "46f9769f5bb531923f40009c522343cda1e4b70dce18354c7935300ec0c1e030"
         }
       ],
       "width": 480,
@@ -383,8 +383,8 @@
         },
         {
           "path": "runtime/png/islands/palette.png",
-          "bytes": 32530,
-          "sha256": "f4a1962a758a8b9a2b13a89f6d5f8b92f5eb7e9d6d789f658772401a508de991"
+          "bytes": 18901,
+          "sha256": "2c0090e446a0d33b548e53f6ff74bd55204eec5c6c55abff036ad1d90aebda7d"
         }
       ],
       "width": 480,
@@ -409,8 +409,8 @@
         },
         {
           "path": "runtime/png/islands/science.png",
-          "bytes": 26445,
-          "sha256": "d286c6a00f9f41261b58bfd2fa5bc2e162e17164aefe26f4ba79f08bd5ea6f84"
+          "bytes": 15320,
+          "sha256": "9e24bc56404aef27ac102d56fef6fc40261036c93653bd188ab429def525b80b"
         }
       ],
       "width": 480,
@@ -436,8 +436,8 @@
         },
         {
           "path": "runtime/png/islands/atlas.png",
-          "bytes": 30987,
-          "sha256": "26b7ef5562a2abb25f63364a33c08af047cc5d6370836889dc6812d39af0d77d"
+          "bytes": 18522,
+          "sha256": "f2a01654f25ea66caa60036ff7a9724553e05ecfa929341e33d78bb9dc4e793e"
         }
       ],
       "width": 480,
@@ -462,8 +462,8 @@
         },
         {
           "path": "runtime/png/islands/english.png",
-          "bytes": 26316,
-          "sha256": "9fa9d16edf92c5ac61630a6eb0c20a187f11cb36cf3794322b531a8b0652ffc1"
+          "bytes": 15312,
+          "sha256": "7276401ad5dec4140139986f4082676632cdf97aa266ed49fdeeaa028051781a"
         }
       ],
       "width": 480,
@@ -488,8 +488,8 @@
         },
         {
           "path": "runtime/png/islands/treasure.png",
-          "bytes": 29099,
-          "sha256": "14f03123d8e0f62d5110353ba75a5971385fd3dfa39bf90317a76b237ec402b3"
+          "bytes": 17059,
+          "sha256": "056e74ec7c320ebb7ca9ca60abf40ad0f95752644a9a12eec670d66c344daa2f"
         }
       ],
       "width": 480,
@@ -515,8 +515,8 @@
         },
         {
           "path": "runtime/png/scenery/palm.png",
-          "bytes": 132084,
-          "sha256": "774362121836992a5c4dc1740012a9f818c69f06d8d21dc40e5addb06cd71a34"
+          "bytes": 59616,
+          "sha256": "ca299d8cc5bc6980f6e423eb18654ca611965e46e17877d4a27ea4141ebc96b9"
         }
       ],
       "width": 720,
@@ -542,8 +542,8 @@
         },
         {
           "path": "runtime/png/scenery/skyline.png",
-          "bytes": 1896,
-          "sha256": "62f9536a0cf8d4a18c9a4873086b84c0978703ef7c60ba4b7163b83f7e844b62"
+          "bytes": 962,
+          "sha256": "5f1eb75c2e5fcee7eba972c34e8390f5c02f326ad73fcd7232e18159ae712832"
         }
       ],
       "width": 720,
@@ -571,8 +571,8 @@
         },
         {
           "path": "runtime/png/scenery/cloud.png",
-          "bytes": 7743,
-          "sha256": "d77fec8d5f568f0ffbf5bf176874432528d055c5fd8190fce02f7f98923ffd60"
+          "bytes": 2969,
+          "sha256": "7fba01a7db75a2b0ce2783b1255703109826627abc50fb6702e662da5b939821"
         }
       ],
       "width": 720,
@@ -596,8 +596,8 @@
         },
         {
           "path": "runtime/png/scenery/gull.png",
-          "bytes": 9013,
-          "sha256": "f04da1e7a4449f47ae7b3d4e66e17fad54a6a1b81e69b36302888c004190e850"
+          "bytes": 2883,
+          "sha256": "845dbe3a1c413f7b3ab8ab639d713cd5f4a833931cc99d25f3c60c530e355860"
         }
       ],
       "width": 720,
@@ -621,8 +621,8 @@
         },
         {
           "path": "runtime/png/scenery/shore.png",
-          "bytes": 9051,
-          "sha256": "b349eea6aa5e5e3b9370a2cb309f214f69193cc681b07a68cea4f4e97da59603"
+          "bytes": 4407,
+          "sha256": "2d5a0705de007b13ff6969d052c435941da15808902f675ccbf3ef4110408c38"
         }
       ],
       "width": 720,
@@ -646,8 +646,8 @@
         },
         {
           "path": "runtime/png/scenery/whale.png",
-          "bytes": 22399,
-          "sha256": "b6b4b77b260fcbaa8f05dc355a48e5d2cd9b757084af9e8dcb0baddb4cafc151"
+          "bytes": 8758,
+          "sha256": "0232a05205a5dcd3ed363da872ea8ebc9a2ee022eb4120c1bddbf9bd8d8e9053"
         }
       ],
       "width": 720,
@@ -672,8 +672,8 @@
         },
         {
           "path": "runtime/png/objects/compass.png",
-          "bytes": 16661,
-          "sha256": "51bb61ec65cb787ab68d94de69b8b70180af6e05ec927a24a0d3c89c9ce814a9"
+          "bytes": 6817,
+          "sha256": "b98ebced0d94ce0289d4fe2bc161f66ba6c54d2b2eddc69baeec36de51441be3"
         }
       ],
       "width": 300,
@@ -697,8 +697,8 @@
         },
         {
           "path": "runtime/png/objects/chest.png",
-          "bytes": 191864,
-          "sha256": "69f7e7256ed51a2a06ba7ce87a18b53f526c4f0466af7af5d946bc0bd4b4203e"
+          "bytes": 60428,
+          "sha256": "d251895c66e334b2cf0b4f721251119478d9dc8c427a1ab737b3b384dd90f095"
         }
       ],
       "width": 720,
@@ -3719,8 +3719,8 @@
         },
         {
           "path": "runtime/png/lessons/math-fractions-line/card-0-0.png",
-          "bytes": 1818,
-          "sha256": "913ba0dd63fb983a7278489266207f0f24211e1f12930c5a8595c2102a3f10ab"
+          "bytes": 347,
+          "sha256": "fa243facd5a83dc0bc0e3fe1c7b1e838de96b1c32aaf5a97ba8a6077dd188276"
         }
       ],
       "description": "ما الكسر؟",
@@ -3744,8 +3744,8 @@
         },
         {
           "path": "runtime/png/lessons/math-fractions-line/card-1-0.png",
-          "bytes": 2903,
-          "sha256": "896ce290939d8a27576f908556efeea8f5183a11d8809b3c6d183d727cd7c1f1"
+          "bytes": 933,
+          "sha256": "f426b5da794303357304b506a4b400e4ca0975dd9904b00ba2cd4402d5cf03f5"
         }
       ],
       "description": "الكسر على خط الأعداد",
@@ -3769,8 +3769,8 @@
         },
         {
           "path": "runtime/png/lessons/math-fractions-line/card-2-0.png",
-          "bytes": 3178,
-          "sha256": "6b9d3833de3395b91a0767e8a3429b51db1a6bee5e051a3a7e71fb8e94634798"
+          "bytes": 1003,
+          "sha256": "5aec349e6ed65c202a1c691cab640f2acf55ffae5395557a589e433d3c5e1a74"
         }
       ],
       "description": "أكبر من الواحد",
@@ -3794,8 +3794,8 @@
         },
         {
           "path": "runtime/png/lessons/math-decimals/card-0-0.png",
-          "bytes": 3750,
-          "sha256": "4ba199e4f0d5a482c1d16a5a8d8ea6f475a615916de0e13a60c6fcd6003be8d6"
+          "bytes": 505,
+          "sha256": "c8768b542f3a3061abf9f8abccc688b07e7015aa1deb97e87108f7651af10a3e"
         }
       ],
       "description": "الأعشار",
@@ -3819,8 +3819,8 @@
         },
         {
           "path": "runtime/png/lessons/math-decimals/card-1-0.png",
-          "bytes": 3345,
-          "sha256": "d8b0f9e396948a0ca150562b73443837f90535f3cc2f8c895ac89ac22c83a1c5"
+          "bytes": 1002,
+          "sha256": "85ace3f41e9c2ade92044a1b3ed23e2c924f6d430d2daf15090ec62646ffb27b"
         }
       ],
       "description": "بين 1 و2",
@@ -3844,8 +3844,8 @@
         },
         {
           "path": "runtime/png/lessons/math-percent/card-0-0.png",
-          "bytes": 19011,
-          "sha256": "22dce39a15f390932ad18d517c137538adf75605f7fc6b7ed0761a340766ed96"
+          "bytes": 2177,
+          "sha256": "0303ac31f7d0bba1a8a12fa8f689a47897e44289b1996de53797d2aeea43fd47"
         }
       ],
       "description": "النسبة المئوية",
@@ -3869,8 +3869,8 @@
         },
         {
           "path": "runtime/png/lessons/math-percent/card-2-0.png",
-          "bytes": 18805,
-          "sha256": "4c7cfb2cba9c97fd992fe74f09dc312539889b137cbba85b56e9ed3f309d9585"
+          "bytes": 2195,
+          "sha256": "0491ec19986ce19888dc25355cb016f00be2da3b1e2fcb85e2bba588a1007634"
         }
       ],
       "description": "من كسر إلى نسبة",
@@ -3894,8 +3894,8 @@
         },
         {
           "path": "runtime/png/lessons/math-fraction-ops/card-0-0.png",
-          "bytes": 2689,
-          "sha256": "d493f5d6ab9ba759406c9eb97480a7c87cbc1c1b129910759606ab1d90d19a8a"
+          "bytes": 362,
+          "sha256": "4197646698ccd738c256e9270886f0f09417b780d7b32f6517c4280f91dad23d"
         }
       ],
       "description": "مقامات متساوية",
@@ -3919,8 +3919,8 @@
         },
         {
           "path": "runtime/png/lessons/math-fraction-ops/card-1-0.png",
-          "bytes": 1822,
-          "sha256": "f61f83ebc70a181f2de3de5869b8bd16a1670cfb8c20481d6ffd23ffdc4bf5f9"
+          "bytes": 352,
+          "sha256": "f61fb6223916c6e9e98a0d53a0b2b4e7247f779de930d282e683a68fa124949e"
         }
       ],
       "description": "مقامات مختلفة",
@@ -3944,8 +3944,8 @@
         },
         {
           "path": "runtime/png/lessons/math-fraction-ops/card-1-1.png",
-          "bytes": 1818,
-          "sha256": "79cfc5439727a5b88cc92f50874ed7aa44f3c18ef3f1101148c2b7945c837865"
+          "bytes": 347,
+          "sha256": "915b8565b8e560e574e3d63867364480a2b24edd0d78c003fce711205b93ff28"
         }
       ],
       "description": "مقامات مختلفة",
@@ -3969,8 +3969,8 @@
         },
         {
           "path": "runtime/png/lessons/math-integers/card-0-0.png",
-          "bytes": 2780,
-          "sha256": "ef7a3d94e3c0dee3d2f7f6ecb31deb220192ddbc5cca2607bb91dfe6525f0ed3"
+          "bytes": 935,
+          "sha256": "fbee516b74f0ab31d8906ecaa8cccdf5e24bcbc8c2b9637643b660d35a40fe59"
         }
       ],
       "description": "الأعداد السالبة",
@@ -3994,8 +3994,8 @@
         },
         {
           "path": "runtime/png/lessons/math-area/card-0-0.png",
-          "bytes": 7105,
-          "sha256": "0ba66610dcfff1eb5934618456afc258746ed3e69ba2b28633f7455f7857d4f1"
+          "bytes": 2007,
+          "sha256": "859d0b7e66a027dbe236769b2de7a6d4d817cfdef90cc2cf95243b438de38b04"
         }
       ],
       "description": "المساحة والمحيط",
@@ -4019,8 +4019,8 @@
         },
         {
           "path": "runtime/png/lessons/math-area/card-1-0.png",
-          "bytes": 11543,
-          "sha256": "ac2d071879d75db3ee26dece5ba96dab0faaf1dad4f0af6a3f60bff8f07ae27a"
+          "bytes": 3526,
+          "sha256": "ee13ca5d1e4ffd8cddd0fff9c5358756a324512a9d6bb7b81811dfd4d520c4fd"
         }
       ],
       "description": "مساحة المثلث",
@@ -4044,8 +4044,8 @@
         },
         {
           "path": "runtime/png/lessons/math-area/question-0-0.png",
-          "bytes": 7105,
-          "sha256": "0ba66610dcfff1eb5934618456afc258746ed3e69ba2b28633f7455f7857d4f1"
+          "bytes": 2007,
+          "sha256": "859d0b7e66a027dbe236769b2de7a6d4d817cfdef90cc2cf95243b438de38b04"
         }
       ],
       "description": "ما مساحة هذا المستطيل؟",
@@ -4069,8 +4069,8 @@
         },
         {
           "path": "runtime/png/lessons/math-area/question-1-0.png",
-          "bytes": 7908,
-          "sha256": "841259776cf84b325a83c7e4d245cd1737b0ea23eea21f57ffbc20dc65506d24"
+          "bytes": 2137,
+          "sha256": "b6f5cbb8b4c00a8570979600e2ffc06afd312c79a0ed211898e8be57a3fdca16"
         }
       ],
       "description": "ما مساحة هذا المربع؟",
@@ -4094,8 +4094,8 @@
         },
         {
           "path": "runtime/png/lessons/math-area/question-2-0.png",
-          "bytes": 5757,
-          "sha256": "a35d811e46947232efa02bdcb1642c76bfbb180bf41cf3857994a70dec9ce036"
+          "bytes": 1732,
+          "sha256": "3a49045034b2138fc9d85fa137efa9efc6d5a07cfa8ae7438091f7facf03e7a6"
         }
       ],
       "description": "ما مساحة هذا المستطيل؟",
@@ -4119,8 +4119,8 @@
         },
         {
           "path": "runtime/png/lessons/math-area/question-3-0.png",
-          "bytes": 7305,
-          "sha256": "927e68524ef40e549f6aa10b98de69ec4d34454dbd906ae23b247b0b8ee72557"
+          "bytes": 1982,
+          "sha256": "e112dd9e5fe4ca6e24157432ddd87ac60241396a29e614e64e6be27aba677946"
         }
       ],
       "description": "ما مساحة هذا المربع؟",
@@ -4144,8 +4144,8 @@
         },
         {
           "path": "runtime/png/lessons/math-area/question-4-0.png",
-          "bytes": 4479,
-          "sha256": "540008fb840bf5328f42fc19975fb794d8a3e2fdb0cf3c5765952eb92943b3f3"
+          "bytes": 1386,
+          "sha256": "ea4f953dd80ac56a4809923a680b31bf91fda83747f3959dbb99646fb025fab6"
         }
       ],
       "description": "ما مساحة هذا المستطيل؟",
@@ -4169,8 +4169,8 @@
         },
         {
           "path": "runtime/png/lessons/math-area/question-5-0.png",
-          "bytes": 5501,
-          "sha256": "44db93afc02ddecb08b372804222da6e0d0e7b063b7fd03288e0b7d403641224"
+          "bytes": 1622,
+          "sha256": "b1887dd73a010db6b9252c687601d79e87a6c97aff550d31668150b343dd3241"
         }
       ],
       "description": "ما مساحة هذا المستطيل؟",
@@ -4194,8 +4194,8 @@
         },
         {
           "path": "runtime/png/lessons/math-area/question-6-0.png",
-          "bytes": 7105,
-          "sha256": "0ba66610dcfff1eb5934618456afc258746ed3e69ba2b28633f7455f7857d4f1"
+          "bytes": 2007,
+          "sha256": "859d0b7e66a027dbe236769b2de7a6d4d817cfdef90cc2cf95243b438de38b04"
         }
       ],
       "description": "ما محيط هذا المستطيل؟",
@@ -4219,8 +4219,8 @@
         },
         {
           "path": "runtime/png/lessons/math-area/question-7-0.png",
-          "bytes": 7908,
-          "sha256": "841259776cf84b325a83c7e4d245cd1737b0ea23eea21f57ffbc20dc65506d24"
+          "bytes": 2137,
+          "sha256": "b6f5cbb8b4c00a8570979600e2ffc06afd312c79a0ed211898e8be57a3fdca16"
         }
       ],
       "description": "ما محيط هذا المربع؟",
@@ -4244,8 +4244,8 @@
         },
         {
           "path": "runtime/png/lessons/math-area/question-8-0.png",
-          "bytes": 5757,
-          "sha256": "a35d811e46947232efa02bdcb1642c76bfbb180bf41cf3857994a70dec9ce036"
+          "bytes": 1732,
+          "sha256": "3a49045034b2138fc9d85fa137efa9efc6d5a07cfa8ae7438091f7facf03e7a6"
         }
       ],
       "description": "ما محيط هذا المستطيل؟",
@@ -4269,8 +4269,8 @@
         },
         {
           "path": "runtime/png/lessons/math-area/question-9-0.png",
-          "bytes": 7305,
-          "sha256": "927e68524ef40e549f6aa10b98de69ec4d34454dbd906ae23b247b0b8ee72557"
+          "bytes": 1982,
+          "sha256": "e112dd9e5fe4ca6e24157432ddd87ac60241396a29e614e64e6be27aba677946"
         }
       ],
       "description": "ما محيط هذا المربع؟",
@@ -4294,8 +4294,8 @@
         },
         {
           "path": "runtime/png/lessons/math-area/question-10-0.png",
-          "bytes": 4479,
-          "sha256": "540008fb840bf5328f42fc19975fb794d8a3e2fdb0cf3c5765952eb92943b3f3"
+          "bytes": 1386,
+          "sha256": "ea4f953dd80ac56a4809923a680b31bf91fda83747f3959dbb99646fb025fab6"
         }
       ],
       "description": "ما محيط هذا المستطيل؟",
@@ -4319,8 +4319,8 @@
         },
         {
           "path": "runtime/png/lessons/math-area/question-11-0.png",
-          "bytes": 5501,
-          "sha256": "44db93afc02ddecb08b372804222da6e0d0e7b063b7fd03288e0b7d403641224"
+          "bytes": 1622,
+          "sha256": "b1887dd73a010db6b9252c687601d79e87a6c97aff550d31668150b343dd3241"
         }
       ],
       "description": "ما محيط هذا المستطيل؟",
@@ -4344,8 +4344,8 @@
         },
         {
           "path": "runtime/png/lessons/math-area/question-12-0.png",
-          "bytes": 11543,
-          "sha256": "ac2d071879d75db3ee26dece5ba96dab0faaf1dad4f0af6a3f60bff8f07ae27a"
+          "bytes": 3526,
+          "sha256": "ee13ca5d1e4ffd8cddd0fff9c5358756a324512a9d6bb7b81811dfd4d520c4fd"
         }
       ],
       "description": "ما مساحة هذا المثلث؟",
@@ -4369,8 +4369,8 @@
         },
         {
           "path": "runtime/png/lessons/math-area/question-13-0.png",
-          "bytes": 11761,
-          "sha256": "f868c107c922457297289c6c741d8ce772d2afbdd77f7bb8094ab45682d17eb3"
+          "bytes": 3621,
+          "sha256": "562fa0252d1abbadcca3bc8abb90731f742ec57f94a96419773a5f0aa912d3bb"
         }
       ],
       "description": "ما مساحة هذا المثلث؟",
@@ -4394,8 +4394,8 @@
         },
         {
           "path": "runtime/png/lessons/math-area/question-14-0.png",
-          "bytes": 6984,
-          "sha256": "9e98fa16e2013fa9429337ca2adb192cd0818e6eb82ba515df3d9c405b8cb37b"
+          "bytes": 2385,
+          "sha256": "f4c05004b1053e4a5290b25feee23213c586589e1298dcb61b0377756914f77c"
         }
       ],
       "description": "ما مساحة هذا المثلث؟",
@@ -4419,8 +4419,8 @@
         },
         {
           "path": "runtime/png/lessons/math-angles/card-0-0.png",
-          "bytes": 7345,
-          "sha256": "f44b72026e1039f6159f1e39256b27a14cefc9c790c0566575ad12079795e841"
+          "bytes": 2245,
+          "sha256": "534c00c9a66ed5a71d73d06c0473887014e7c72b45272c72546ea781dbe39a83"
         }
       ],
       "description": "ما الزاوية؟",
@@ -4444,8 +4444,8 @@
         },
         {
           "path": "runtime/png/lessons/math-angles/card-1-0.png",
-          "bytes": 4658,
-          "sha256": "b3d7516cd290deedf04e51a6882c1efaf33060992b4f6d5f3f377a57acc2e02b"
+          "bytes": 1698,
+          "sha256": "9fedcd80362e8b92ce66ce79d9c12c5937841b6a092756a762338486261313cb"
         }
       ],
       "description": "أنواع الزوايا",
@@ -4469,8 +4469,8 @@
         },
         {
           "path": "runtime/png/lessons/math-angles/card-1-1.png",
-          "bytes": 4392,
-          "sha256": "f7d4f563cdf7ac6bc97337c9a579b36f7d3f7c21d5141c9b787d1e8a7a3138c5"
+          "bytes": 1358,
+          "sha256": "69b653e8a7e6318026bacd524fccf36c915087a0abec6951fa269790bbcfa4b9"
         }
       ],
       "description": "أنواع الزوايا",
@@ -4494,8 +4494,8 @@
         },
         {
           "path": "runtime/png/lessons/math-angles/card-1-2.png",
-          "bytes": 5936,
-          "sha256": "dae3a42fdb86ad2b1e02a493f957ff134c7bec17e6c5cbf0df94506f7d0ece62"
+          "bytes": 2191,
+          "sha256": "904ad3a1ff88f555b55ef18bf4c8fd32af2b7002dd2242d3d222d52edcb13a23"
         }
       ],
       "description": "أنواع الزوايا",
@@ -4519,8 +4519,8 @@
         },
         {
           "path": "runtime/png/lessons/math-angles/card-1-3.png",
-          "bytes": 6382,
-          "sha256": "24ba3c02633a40ae19f707bb724f3e3a356edbbd8694a9bb47ac4b600e1eb050"
+          "bytes": 2223,
+          "sha256": "e824326687c3ab0e05b34f63e95be8a8ab3c9a4e2419ee97368ca413e1ee2696"
         }
       ],
       "description": "أنواع الزوايا",
@@ -4544,8 +4544,8 @@
         },
         {
           "path": "runtime/png/lessons/math-market/card-0-0.png",
-          "bytes": 19011,
-          "sha256": "22dce39a15f390932ad18d517c137538adf75605f7fc6b7ed0761a340766ed96"
+          "bytes": 2177,
+          "sha256": "0303ac31f7d0bba1a8a12fa8f689a47897e44289b1996de53797d2aeea43fd47"
         }
       ],
       "description": "الحسم",
@@ -4569,8 +4569,8 @@
         },
         {
           "path": "runtime/png/lessons/math-equivalent/card-0-0.png",
-          "bytes": 966,
-          "sha256": "0f4057a434691eccb34876795d3e575fec2232db66a3b80a443c8439bd2c3743"
+          "bytes": 324,
+          "sha256": "22a7a02dbabeaf28afb1143ddf23c334a43efc1f27fdb97352da2997cf0073ef"
         }
       ],
       "description": "كسور متكافئة",
@@ -4594,8 +4594,8 @@
         },
         {
           "path": "runtime/png/lessons/math-equivalent/card-0-1.png",
-          "bytes": 1820,
-          "sha256": "e018fb4381db1bf257c5efff8832c5b1d1901fc389f83fa3531738a9adf20d01"
+          "bytes": 345,
+          "sha256": "ba6cbac036f1741e39ce5c1b523dd170008f75f96a67bcf5bc8c70cf2c80b095"
         }
       ],
       "description": "كسور متكافئة",
@@ -4619,8 +4619,8 @@
         },
         {
           "path": "runtime/png/lessons/math-equivalent/card-0-2.png",
-          "bytes": 3854,
-          "sha256": "909113cb9f43f54debf9dd9d350d6fcc51fce1747c7d331f1ba8a70cc848aacf"
+          "bytes": 473,
+          "sha256": "9905d83790791bb39a82f322393a6f7c6f4377ccb6eb4b89cd7e17d1f01fa568"
         }
       ],
       "description": "كسور متكافئة",
@@ -7080,8 +7080,8 @@
         },
         {
           "path": "runtime/png/layers/ship/rigging.png",
-          "bytes": 10960,
-          "sha256": "75e74b183eb809675886be32e3e746b88537a19d4da60cf810ccdf71f5b0fbba"
+          "bytes": 2960,
+          "sha256": "d18fa8f71c19c3e943493a2af868f7b4ba62c047f2312c28c6d174da72939cf9"
         }
       ]
     },
@@ -7101,8 +7101,8 @@
         },
         {
           "path": "runtime/png/layers/ship/hull.png",
-          "bytes": 39043,
-          "sha256": "695f514e3c8a149644c3dce17741e9af2419250be8df95b6db34addd9abb9621"
+          "bytes": 25768,
+          "sha256": "19dbd8e6f5bd921c130798fb8cdb22e5c98c63f32fbce112bff9154bad3e087f"
         }
       ]
     },
@@ -7122,8 +7122,8 @@
         },
         {
           "path": "runtime/png/layers/ship/sail-original.png",
-          "bytes": 36563,
-          "sha256": "4fc85725147de609957ccd2e71000f794ed28e1dfe958eb7697f0581ca1efaaf"
+          "bytes": 17135,
+          "sha256": "fea5f61c79c1eaff2c3425afded680b8463a45ab28668ef89b8f9f19940deefc"
         }
       ]
     },
@@ -7143,8 +7143,8 @@
         },
         {
           "path": "runtime/png/layers/ship/sail-rose.png",
-          "bytes": 17189,
-          "sha256": "be08ad350aaf05d73fbb3a59185853cb7308cc03aeec5cf86644a43d5eff9fbe"
+          "bytes": 6351,
+          "sha256": "d79fa7f3593dd2f2fbc6602acc8935b9c016a4250a29aae7644fde4e45e1ce81"
         }
       ]
     },
@@ -7164,8 +7164,8 @@
         },
         {
           "path": "runtime/png/layers/ship/sail-sky.png",
-          "bytes": 17340,
-          "sha256": "658245016219abd615d429f99b53ecabbcdd71141ac85a5b08bf6eb90a6fb73e"
+          "bytes": 6362,
+          "sha256": "ead5c3b7f7514fdbdc81e150133b3129e69e0d5284959cdce1ebc76ea74c0f9f"
         }
       ]
     },
@@ -7185,8 +7185,8 @@
         },
         {
           "path": "runtime/png/layers/ship/sail-stripes.png",
-          "bytes": 39451,
-          "sha256": "6f430161946a7b67db9210b9f81f5a49a166c33934899ce09bcb0902b7fa9642"
+          "bytes": 20929,
+          "sha256": "352511fc6168c265dd219276e780df77eba6e316a580047aa48ce89c45fc44df"
         }
       ]
     },
@@ -7206,8 +7206,8 @@
         },
         {
           "path": "runtime/png/layers/ship/sail-gold.png",
-          "bytes": 17116,
-          "sha256": "a2c1678632d735963b5d28a16808ba2088c55e61cf4a2d984ef4568a4230b546"
+          "bytes": 6324,
+          "sha256": "db11c2ff6ebb4cf31337a8b98b43a226cad34d8d430b9391f31bfe87cdd50d8e"
         }
       ]
     },
@@ -7227,8 +7227,8 @@
         },
         {
           "path": "runtime/png/layers/ship/flag-original.png",
-          "bytes": 3698,
-          "sha256": "a07bb09b5beb714c6ff045a6f7a59d2d9f74b9a6e725cd7ad73a128b52dc4e3d"
+          "bytes": 1230,
+          "sha256": "c7080595b7a46629c2a2743edeb8c011be90f6baa42f5b6f14a02e6f631ee47d"
         }
       ]
     },
@@ -7248,8 +7248,8 @@
         },
         {
           "path": "runtime/png/layers/ship/flag-green.png",
-          "bytes": 3681,
-          "sha256": "da4f0cfb7624c695de057576cf7e22e206da6414b6f8d108323b9dc6f284b325"
+          "bytes": 1207,
+          "sha256": "8aabbac91ff580b208e6a5615c404d3e8e55d88b15477fb52fbe03de1d6b139e"
         }
       ]
     },
@@ -7269,8 +7269,8 @@
         },
         {
           "path": "runtime/png/layers/ship/flag-teal.png",
-          "bytes": 3692,
-          "sha256": "b52848460bfc02ad65405a68d193fcea80247ed9d7593b5b08a29666c7b345ec"
+          "bytes": 1230,
+          "sha256": "976480ebd76742b97b55643b5a898ab78b7d2082df7d94352dbf6f663b9c211d"
         }
       ]
     },
@@ -7290,8 +7290,8 @@
         },
         {
           "path": "runtime/png/layers/ship/flag-gold.png",
-          "bytes": 3713,
-          "sha256": "2d1ebdc53bcd13b9bd6cef2852d111950e0689a842faaaa46baaae8a4986a03e"
+          "bytes": 1241,
+          "sha256": "4710819d6b6be614dd7906763f2438d26b23e6d6d3194c8bed4fc2e69df52048"
         }
       ]
     },
@@ -7311,8 +7311,8 @@
         },
         {
           "path": "runtime/png/layers/ship/sindbad-original.png",
-          "bytes": 16223,
-          "sha256": "aea5a6f1a0abd656936bfffa4760aede0e3f40195744eebf1bf3be34dad05234"
+          "bytes": 10519,
+          "sha256": "f25bf3441caa4fd112d573ba7406a070251b202f30acacd7ce0b182db7dac864"
         }
       ]
     },
@@ -7332,8 +7332,8 @@
         },
         {
           "path": "runtime/png/cosmetics/sindbad/original.png",
-          "bytes": 63786,
-          "sha256": "616fa469d5642f1b7ca629e6ff74513af0042b50c89e86c49bbd558667b32529"
+          "bytes": 38048,
+          "sha256": "dabba731602361abf9dbe9a58494fb07ec52dca11cc54957ad4c390f34fab55c"
         }
       ]
     },
@@ -7353,8 +7353,8 @@
         },
         {
           "path": "runtime/png/layers/ship/sindbad-teal.png",
-          "bytes": 16258,
-          "sha256": "77e9c167d2cb1b261c87aa3311a0158b068e381d8f8e0ec28b0e607455ca16ef"
+          "bytes": 10555,
+          "sha256": "231af761d86e55c32ba9cf548847eef40378fc1450f6714a7301bec1acaa00e5"
         }
       ]
     },
@@ -7374,8 +7374,8 @@
         },
         {
           "path": "runtime/png/cosmetics/sindbad/teal.png",
-          "bytes": 63954,
-          "sha256": "980ab4eaa78e55c81d57377ea2a316e3c8a4c09c03c8997de90d68a404a9f02d"
+          "bytes": 38149,
+          "sha256": "0024f835d6245034ae3545f4bd2380cffd631e677d50efdd13a3cb0336abf6b0"
         }
       ]
     },
@@ -7395,8 +7395,8 @@
         },
         {
           "path": "runtime/png/layers/ship/sindbad-purple.png",
-          "bytes": 16211,
-          "sha256": "b3ffb86ed05598141709752eb6818d535d48a51032d195840b818718e7c5d173"
+          "bytes": 10547,
+          "sha256": "7b9a7fe7dedafeff10b2d23231ce6dbc600d99ebd0e988e8674a2621e6bf6b6b"
         }
       ]
     },
@@ -7416,8 +7416,8 @@
         },
         {
           "path": "runtime/png/cosmetics/sindbad/purple.png",
-          "bytes": 63702,
-          "sha256": "c4bd4afc644ed7912eac55b0f8cf70881ed83b8530f920299db1b00cf70b6789"
+          "bytes": 38131,
+          "sha256": "64a56fbe0ff36bc0ef3281af54caf6c323996ed00775dc7062046170cfafaa98"
         }
       ]
     },
@@ -7437,8 +7437,8 @@
         },
         {
           "path": "runtime/png/layers/ship/sindbad-green.png",
-          "bytes": 16101,
-          "sha256": "7ed0ff55243324af955f63199aaa306bdc429fde5d7c0fea925827534be25815"
+          "bytes": 10517,
+          "sha256": "cf9588942d59d2aa733f4f38be03e02d9ebff1a248c27c6b7b2360e5dda20e14"
         }
       ]
     },
@@ -7458,8 +7458,8 @@
         },
         {
           "path": "runtime/png/cosmetics/sindbad/green.png",
-          "bytes": 63562,
-          "sha256": "152ad4d43223e170a1f619b89a219a674cd88d6742eedd48e1088f8243c65b1a"
+          "bytes": 37871,
+          "sha256": "e1b20dcb9b7371d845623230acb58946dc7aab7c25822fe1e2ddf929943d364e"
         }
       ]
     },
@@ -7479,8 +7479,8 @@
         },
         {
           "path": "runtime/png/layers/ship/sindbad-navy.png",
-          "bytes": 16163,
-          "sha256": "3c0f8f05e56a0b121750966953c7cf5c322ebbbf9089552bd769fb6438e7c7cb"
+          "bytes": 10510,
+          "sha256": "330918f0b317d9efec917dcdbe1c0a1737bcb5f5a35334f20edb358bacd45306"
         }
       ]
     },
@@ -7500,8 +7500,8 @@
         },
         {
           "path": "runtime/png/cosmetics/sindbad/navy.png",
-          "bytes": 63662,
-          "sha256": "af0d9105e8e10a885017de77b2b01c1aae28190eef946f780f4fa7d00d3588c0"
+          "bytes": 38059,
+          "sha256": "561533af7945baffcf6f5c921feb676a3b45e25af64eaffce31e4fc3bc1d0883"
         }
       ]
     },
@@ -7521,8 +7521,8 @@
         },
         {
           "path": "runtime/png/layers/ship/yasmina-original.png",
-          "bytes": 17359,
-          "sha256": "59d6765882a6a1c6f5d59d130ee10a2845b4394a041640c75c3e67c7d1581b07"
+          "bytes": 11631,
+          "sha256": "767a531d8ca540f578c86c51511d4bbc5bfd0d90d32729d74f2f0212f94b15d8"
         }
       ]
     },
@@ -7542,8 +7542,8 @@
         },
         {
           "path": "runtime/png/cosmetics/yasmina/original.png",
-          "bytes": 69141,
-          "sha256": "3f2134e01512ab136761f0d2149cf4c46b827744721a3d1f1d6af0934306b046"
+          "bytes": 42131,
+          "sha256": "f61bb332706126cdbc9403ba6a478060f71ffd8d1df5c27c42ce5432ab2b9d06"
         }
       ]
     },
@@ -7563,8 +7563,8 @@
         },
         {
           "path": "runtime/png/layers/ship/yasmina-teal.png",
-          "bytes": 17336,
-          "sha256": "00e097e43aa9212f99b9b3e9cb9c224bea6e488b0e3480c8ad8143faa44ed420"
+          "bytes": 11554,
+          "sha256": "214d48b1b6ac06287a993abd1f504698578c4d5fb751141f27cfda649ffabe3d"
         }
       ]
     },
@@ -7584,8 +7584,8 @@
         },
         {
           "path": "runtime/png/cosmetics/yasmina/teal.png",
-          "bytes": 69375,
-          "sha256": "4a016415a78b5b4bfda80c11d7ac62009c13e47fe2752bf54aa15deb589e421d"
+          "bytes": 41975,
+          "sha256": "5d0978f7cd7d38dd04d7282cf535823d2489a28180e85f68c1b0cedc28637379"
         }
       ]
     },
@@ -7605,8 +7605,8 @@
         },
         {
           "path": "runtime/png/layers/ship/yasmina-purple.png",
-          "bytes": 17357,
-          "sha256": "e89fab31e83bc79bc18f1cbd36e212f5aa1bcab9f0246f47f555ec59c85b4e71"
+          "bytes": 11616,
+          "sha256": "f0cff01183f07f952eea82270bc5386abc8a621a14f154116bc3ace09500e2ad"
         }
       ]
     },
@@ -7626,8 +7626,8 @@
         },
         {
           "path": "runtime/png/cosmetics/yasmina/purple.png",
-          "bytes": 69101,
-          "sha256": "1d1b8567e6a0a5b33c0eb4c4526f87be185a0e0adf2caf425d9ff541566e85b7"
+          "bytes": 42152,
+          "sha256": "8e4bf886fdaf1dce58dd65ffa1745dba75954c476bbdd08ea5ff921b51df0b28"
         }
       ]
     },
@@ -7647,8 +7647,8 @@
         },
         {
           "path": "runtime/png/layers/ship/yasmina-green.png",
-          "bytes": 17277,
-          "sha256": "38a26bf0f932361162de182bf46a856061ae9f0edb78b67a562315b9b39744c0"
+          "bytes": 11561,
+          "sha256": "ebde6fb207fa6d35b05be7f8ead64d27d31d8d55db40af5c45d1784a60a96e76"
         }
       ]
     },
@@ -7668,8 +7668,8 @@
         },
         {
           "path": "runtime/png/cosmetics/yasmina/green.png",
-          "bytes": 68898,
-          "sha256": "742b45399c569ba5294fcdac30822d5552a5072d6d8791810aa647a8f59743ed"
+          "bytes": 41932,
+          "sha256": "8a602952396ccaf6a8b5b79678c2805de3867045c5adda0ed8bbb00392f761f9"
         }
       ]
     },
@@ -7689,8 +7689,8 @@
         },
         {
           "path": "runtime/png/layers/ship/yasmina-navy.png",
-          "bytes": 17257,
-          "sha256": "de3d42ed16e34d78a18fee66aeb9d5ac1ea573a80ef3371b0d2a82c84ec27fec"
+          "bytes": 11525,
+          "sha256": "713d284ab840094bae0a003d98b32c16afa09b679306f71653bb655fbf8b349e"
         }
       ]
     },
@@ -7710,8 +7710,8 @@
         },
         {
           "path": "runtime/png/cosmetics/yasmina/navy.png",
-          "bytes": 68958,
-          "sha256": "9a14faf9f6a7a28fd8c3b54841f204b4128ac3cc22d214adda8f0826bf06d45a"
+          "bytes": 41954,
+          "sha256": "d738dcba90676a93dbc9a9d5a0b8b35c01b9a861dc3ceefb21f16a8594019ecd"
         }
       ]
     },
@@ -7731,8 +7731,8 @@
         },
         {
           "path": "runtime/png/layers/ship/hudhud-original.png",
-          "bytes": 11537,
-          "sha256": "3e97c9fbc4a51737567b1bdb85968cd375331573f63b56cd75828d7c50ed55be"
+          "bytes": 7550,
+          "sha256": "dae4de792e4f1a80cfccdd70c37665cb1e37a9a58b6b12c0e4734800246c2d0f"
         }
       ]
     },
@@ -7752,8 +7752,8 @@
         },
         {
           "path": "runtime/png/cosmetics/hudhud/original.png",
-          "bytes": 41744,
-          "sha256": "ebc1698c94c708c0db020e5a6931d90bf394a10e4beda0d80f2d6f9aaf2c6b99"
+          "bytes": 26983,
+          "sha256": "a876c6dd3fd9fa970a19a061f30ecd4ec253ec1304067bc85aefdd66535c5f66"
         }
       ]
     },
@@ -7773,8 +7773,8 @@
         },
         {
           "path": "runtime/png/layers/ship/hudhud-flower.png",
-          "bytes": 11802,
-          "sha256": "e687ed97a24ea18a4359b5aa13b93bd1b4eb9d0d8d9e4db97e0f7dcd98200567"
+          "bytes": 7783,
+          "sha256": "97573bf09a3501ae62bcf5410f5025b31ac888185af85d330c572f4bec85a6ca"
         }
       ]
     },
@@ -7794,8 +7794,8 @@
         },
         {
           "path": "runtime/png/cosmetics/hudhud/flower.png",
-          "bytes": 42769,
-          "sha256": "3a6bfad16a0df35505e8665bce02af118b243cc4cff428039d17f42b3dd2342b"
+          "bytes": 27447,
+          "sha256": "db807d61237e633969a1dd95b57348af3aa51a548736ef25fc9ad9dfb191f2ae"
         }
       ]
     },
@@ -7815,8 +7815,8 @@
         },
         {
           "path": "runtime/png/layers/ship/hudhud-fez.png",
-          "bytes": 11163,
-          "sha256": "febb5a8917e36f1bc2404d8ad00682ca65269c85888a712f5c3c2c77ae596e71"
+          "bytes": 7394,
+          "sha256": "c0c11a3dd2943f66b606a2a8e9ecbbc917e99c5df25b24fcce8726f8a6318656"
         }
       ]
     },
@@ -7836,8 +7836,8 @@
         },
         {
           "path": "runtime/png/cosmetics/hudhud/fez.png",
-          "bytes": 40385,
-          "sha256": "6eec738e2bd80d4cfe834073a0740b6c95909ed222f1b7a422ca1f914d7b0dea"
+          "bytes": 26045,
+          "sha256": "bf967eca964a3b4a5e9a2ba0f79be3d0472b2f2fd99f6442f25a70aa0bc22335"
         }
       ]
     },
@@ -7857,8 +7857,8 @@
         },
         {
           "path": "runtime/png/layers/ship/hudhud-grad.png",
-          "bytes": 11380,
-          "sha256": "27004114e30012addba786b846e898dd4e2acce799c839b0638c88fa1c32b04a"
+          "bytes": 7480,
+          "sha256": "079fa36177684d5190ea4b9268d08e0039a7797ce6587bb19dccbce258ff2e26"
         }
       ]
     },
@@ -7878,8 +7878,8 @@
         },
         {
           "path": "runtime/png/cosmetics/hudhud/grad.png",
-          "bytes": 40852,
-          "sha256": "47f9ed06c1f08d4b813effc906a83e8a12f11efeaf4f3375ebec972dc091c136"
+          "bytes": 26269,
+          "sha256": "14f6ece8b31c20abba9895539c62a7684529dcbdedd5f3ecc028d94dbd657841"
         }
       ]
     },
@@ -7899,8 +7899,8 @@
         },
         {
           "path": "runtime/png/layers/ship/hudhud-crown.png",
-          "bytes": 11580,
-          "sha256": "d972f9711164603e55327a72d14ce60fd6a49abbf34ce153e9f1bd17d867c136"
+          "bytes": 7573,
+          "sha256": "96820e24e17ea6dd4a7323b77f6a04e4436878dd13af97718d1767243209d92d"
         }
       ]
     },
@@ -7920,8 +7920,8 @@
         },
         {
           "path": "runtime/png/cosmetics/hudhud/crown.png",
-          "bytes": 42610,
-          "sha256": "5d0c3809a01646d7b8f9c81465e9aac7d1a9d13e08b2dca3142a4b5c78c75f2e"
+          "bytes": 27347,
+          "sha256": "14ff2a7fcadc58212ad38b7a3840c29f8153b4f16f6d31baa8f0752269eb3678"
         }
       ]
     },
@@ -7941,8 +7941,8 @@
         },
         {
           "path": "runtime/png/guardians/arabic/ok.png",
-          "bytes": 29318,
-          "sha256": "ecbc13324b60dbc41cc2249b5809541b168592caad7e5267c26691cf5dfa9ad5"
+          "bytes": 10633,
+          "sha256": "505d5f178b98f657bd05e59fe1a59a764af2948eb8a8ca4dbe82781d0a399946"
         }
       ]
     },
@@ -7962,8 +7962,8 @@
         },
         {
           "path": "runtime/png/guardians/arabic/hit.png",
-          "bytes": 26634,
-          "sha256": "e67d7ec99e339bbd81cb23bbedb7b9227330c6f121a2a44e89666e726dbd34b1"
+          "bytes": 9604,
+          "sha256": "1036354ca25dd8c4932d12f600e2610a5c30d76e13eeb004ee12ebc5c591ff43"
         }
       ]
     },
@@ -7983,8 +7983,8 @@
         },
         {
           "path": "runtime/png/guardians/arabic/happy.png",
-          "bytes": 26630,
-          "sha256": "c084c1c507d2a53aceca388b1dfcd009f56207b0128950d48f22d5f3a90c0c89"
+          "bytes": 9604,
+          "sha256": "4ac3e75474fda03c6a474c78eb08f769576c96631fad03755e451068eed6d508"
         }
       ]
     },
@@ -8004,8 +8004,8 @@
         },
         {
           "path": "runtime/png/guardians/math/ok.png",
-          "bytes": 29429,
-          "sha256": "d489afe400f0b46dc29f64c0f144cb4789bf431e2c7e7e5195cd56435a55ecfd"
+          "bytes": 10577,
+          "sha256": "175d998980f6266fe198bfb4a234a226a588807ee5bfa73e64d76dd477b021b3"
         }
       ]
     },
@@ -8025,8 +8025,8 @@
         },
         {
           "path": "runtime/png/guardians/math/hit.png",
-          "bytes": 26701,
-          "sha256": "f1a230a628b7099d7046b1a13ecf4982cc6c8ab6311b72465e16679c0d489c8d"
+          "bytes": 9509,
+          "sha256": "48adc2bba2d9e0f7028cd1fdd1c811aa50a49331c56e47709b8ab2c89fe91dbb"
         }
       ]
     },
@@ -8046,8 +8046,8 @@
         },
         {
           "path": "runtime/png/guardians/math/happy.png",
-          "bytes": 26747,
-          "sha256": "0242eb4ed01471702a0c6756e7f3ec04e8dd2b8a867db8913e2a2a295497db32"
+          "bytes": 9505,
+          "sha256": "7bdf50e4e4436429c831524b96bb5e72e3ba3cad543f0490044abf60fe9b661d"
         }
       ]
     },
@@ -8067,8 +8067,8 @@
         },
         {
           "path": "runtime/png/guardians/science/ok.png",
-          "bytes": 28242,
-          "sha256": "3bb41b01eccc8348bdc12ca3059fd1c330133a75edb56739ab52e20e03e5f3cb"
+          "bytes": 10376,
+          "sha256": "52b5c734f05dde74abbe97fd16398c7de59acb470286cf7a10ad1c65d1a40c35"
         }
       ]
     },
@@ -8088,8 +8088,8 @@
         },
         {
           "path": "runtime/png/guardians/science/hit.png",
-          "bytes": 25487,
-          "sha256": "10cfc68f91a5c02e100dc60f99cd4e591f7bdc75819d3817acda12e2caad41b6"
+          "bytes": 9063,
+          "sha256": "4f3cb748c183383b5552bcff41fddce01c74f363495cd96cafc03838b82ac5e2"
         }
       ]
     },
@@ -8109,8 +8109,8 @@
         },
         {
           "path": "runtime/png/guardians/science/happy.png",
-          "bytes": 25472,
-          "sha256": "c646805ea013a5e60037652f98de63d6ad2cec568614351c8e4027858f9069e4"
+          "bytes": 9169,
+          "sha256": "efee6feb5570d8dd2f6f706cb539cd7b6eaeda53db45347cf9c863065df4fdcd"
         }
       ]
     },
@@ -8130,8 +8130,8 @@
         },
         {
           "path": "runtime/png/guardians/social/ok.png",
-          "bytes": 27301,
-          "sha256": "74c1834747de4cc477178f917224683df2aabe840112542c59842188555998c4"
+          "bytes": 9925,
+          "sha256": "6d3a5964c938b90f0b179c63dddf3143edc45ec8e4eb4e6e65ddeeda46d20fd0"
         }
       ]
     },
@@ -8151,8 +8151,8 @@
         },
         {
           "path": "runtime/png/guardians/social/hit.png",
-          "bytes": 24494,
-          "sha256": "543a4f2df5b1b2e452502f6b43fb1bfa0164007a4e5544b04c510c91d573a126"
+          "bytes": 8873,
+          "sha256": "ac7f72fc87f7972137ca78ed2f02ff2b75f48413549c01e35518b97d7294e0c7"
         }
       ]
     },
@@ -8172,8 +8172,8 @@
         },
         {
           "path": "runtime/png/guardians/social/happy.png",
-          "bytes": 24521,
-          "sha256": "d8cb8b190b8b8b34ce427c5fbacc4cad4bd7482cc594d265cf2f818bc171381c"
+          "bytes": 8777,
+          "sha256": "af44e84a9d8e37429e4b873c26376e1db2b60128f18afb1f429e3ff7da58e688"
         }
       ]
     },
@@ -8193,8 +8193,8 @@
         },
         {
           "path": "runtime/png/guardians/treasure/ok.png",
-          "bytes": 28958,
-          "sha256": "1853a22017ed1c5db352b362d51b9a8f347886582ded4a8b66168502e770d2bc"
+          "bytes": 10545,
+          "sha256": "811b6b2694f1e336d0d436a330702ba28f9da3ff989da0af9909173bee0d1500"
         }
       ]
     },
@@ -8214,8 +8214,8 @@
         },
         {
           "path": "runtime/png/guardians/treasure/hit.png",
-          "bytes": 26226,
-          "sha256": "598185fea6deff9093183ece4ef1cd94885c1d9a9e028a61044ecd7d7baba8b6"
+          "bytes": 9297,
+          "sha256": "4c996bca127b2aead7cbfd0bd7300de01fb4909ab6db2e225a0c475fd50949e5"
         }
       ]
     },
@@ -8235,8 +8235,8 @@
         },
         {
           "path": "runtime/png/guardians/treasure/happy.png",
-          "bytes": 26261,
-          "sha256": "39c922b2b153cad7ba19bcd6ae66bbf378e5f32d5d9bcd11887acc4ea5871b86"
+          "bytes": 9410,
+          "sha256": "2001d6a10c748afca6a5a9bffb2a666dca036e464adfec1762f5929ed2965ab4"
         }
       ]
     }
