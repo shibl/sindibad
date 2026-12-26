@@ -23,7 +23,8 @@ internal fun rememberGameAudio(state: AppUiState, prefs: Preferences): MusicEngi
     val context = LocalContext.current
     val engine = remember(context) { MusicEngine(context) }
     val shore = remember(context) { lazy { AmbientSound.loop(context.assets, "audio/shore.ogg") } }
-    val crowd = remember(context) { lazy { AmbientSound.loop(context.assets, "audio/letters-crowd.ogg") } }
+    val crowd = remember(context) { arrayOfNulls<ShortArray>(1) }
+    LaunchedEffect(engine) { withContext(Dispatchers.IO) { engine.warmUp() } }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val enabled = !state.loading && prefs.sound
     val soundtrack = if (enabled && prefs.music) state.soundtrack() else null
@@ -50,13 +51,16 @@ internal fun rememberGameAudio(state: AppUiState, prefs: Preferences): MusicEngi
             engine.setBackground(soundtrack)
         }
     }
+    // The village crowd is 1 MB: kept through a lesson there, dropped once the player is on another island or at sea.
+    if (ambient == AmbientScene.Shore) crowd[0] = null
     LaunchedEffect(ambient, state.screen, state.isle, engine, lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             if (ambient == AmbientScene.Silent) {
                 engine.setAmbience(null, null)
             } else {
                 val (waves, people) = withContext(Dispatchers.IO) {
-                    shore.value to if (ambient == AmbientScene.Village) crowd.value else null
+                    shore.value to if (ambient != AmbientScene.Village) null
+                        else crowd[0] ?: AmbientSound.loop(context.assets, "audio/letters-crowd.ogg").also { crowd[0] = it }
                 }
                 engine.setAmbience(waves, people)
             }

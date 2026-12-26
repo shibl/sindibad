@@ -28,7 +28,9 @@ class MusicEngine(context: Context) {
     private val main = Handler(Looper.getMainLooper())
     private val correctCue by lazy { AmbientSound.load(assets, "audio/correct.pcm") }
     private val wrongCue by lazy { AmbientSound.load(assets, "audio/wrong.pcm") }
-    private val celebrationCue by lazy { AmbientSound.load(assets, "audio/celebration.pcm") }
+    private val celebrationCue by lazy { AmbientSound.loop(assets, "audio/celebration.ogg")?.let { cue -> FloatArray(cue.size) { cue[it] / 32768f } } }
+    /** Decodes the fanfare ahead of the first victory. Takes a moment: call it off the main thread. */
+    internal fun warmUp() { celebrationCue }
     private var background: Soundtrack? = null
     private var backgroundPlayer: MediaPlayer? = null
     private var backgroundPrepared = false
