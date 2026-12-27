@@ -78,12 +78,24 @@ $ANDROID_HOME/build-tools/37.0.0/zipalign -P 16 -f 4 app-release-unsigned.apk ap
 $ANDROID_HOME/build-tools/37.0.0/apksigner sign --ks ~/keys/sindibad-release.jks --out app-release.apk app-release-aligned.apk
 ```
 
-Store publication (Play App Signing, an Android App Bundle with `:app:bundleRelease`,
-a privacy label for a children's app) is an owner decision and is not set up.
+## Google Play closed testing
+
+From version code 18, the application ID is `studio.sindibad.sindiyasmina`, matching
+`sindiyasmina.sindibad.studio`. Earlier builds with `org.sindibad.android` keep their
+own local profiles and can remain installed. The Kotlin namespace stays unchanged.
+
+Run `./gradlew :app:bundleRelease` with the upload key configured above. Verify
+`app/build/outputs/bundle/release/app-release.aab` with `jarsigner -verify` and
+`bundletool validate`. Check the application ID before the first Play upload.
+Keep the upload key and its password outside the checkout and back them up securely.
+Play App Signing manages the app signing key separately.
+
+[Privacy policy](https://sindiyasmina.sindibad.studio/privacy.html) ·
+[Terms of use](https://sindiyasmina.sindibad.studio/terms.html)
 
 ## Versioning
 
-`app/build.gradle.kts` holds `versionName` (shown in «عن الرحلة») and `versionCode`
+`app/build.gradle.kts` holds `versionName` and `versionCode`
 (what Android compares on update). Every feature issue bumps the minor version and
 `versionCode` by one: 0.11.0 (11) for the 3D islands (#8), **0.12.0 (12)** for this
 release-readiness audit (#15). On 2026-12-27 the owner
@@ -101,7 +113,7 @@ adb install -r app/build/outputs/apk/release/app-release.apk    # a signed relea
 ```
 
 - A debug build and a release build have **different signatures**: switching from
-  one to the other needs `adb uninstall org.sindibad.android` first, and that deletes
+  one to the other needs `adb uninstall studio.sindibad.sindiyasmina` first, and that deletes
   the local profiles (backups are disabled on purpose, see RELEASE-READINESS.md §5).
 - `INSTALL_FAILED_NO_MATCHING_ABIS` means the device is not 64-bit ARM.
 - Without adb: copy the APK to the phone and open it (allow "install unknown apps"

@@ -251,7 +251,7 @@ and pearls. Replaying a finished quest must not pay its reward twice.
 - [ ] Repeat section 6 (Home, then return): the screen, the quest step, the lesson
       card, the island and the easel drawing come back; finished rewards are not paid
       twice.
-- [ ] Also: `adb shell am kill org.sindibad.android` while the app is in the background,
+- [ ] Also: `adb shell am kill studio.sindibad.sindiyasmina` while the app is in the background,
       then reopen from recents.
 - [ ] Force-stop during an unfinished island quest: completed progress is kept
       (unfinished quests restart; that is expected).
@@ -261,7 +261,7 @@ and pearls. Replaying a finished quest must not pay its reward twice.
 
 - [ ] Sail to all six islands one after another and back to the sea three times: no
       crash, no growing slowness. Note Settings › Developer options › Memory (or
-      `adb shell dumpsys meminfo org.sindibad.android`) after that: target ≤ 300 MB
+      `adb shell dumpsys meminfo studio.sindibad.sindiyasmina`) after that: target ≤ 300 MB
       PSS on a 2 GB phone.
 - [ ] The picture is slightly softer on a low-RAM phone (70% resolution) — expected.
 
