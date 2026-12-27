@@ -12,7 +12,7 @@ android {
         applicationId = "org.sindibad.android"
         minSdk = 29
         targetSdk = 37
-        versionCode = 16
+        versionCode = 17
         versionName = "0.9.0-beta"
         // 64-bit ARM phones only: Filament's native 3D libraries are about
         // 6 MB per processor type, and 32-bit and x86 phones are rare.
