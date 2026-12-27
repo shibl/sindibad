@@ -122,7 +122,7 @@ private fun GameContent(vm: GameViewModel, state: AppUiState, prefs: Preferences
         }
     }
     SindibadTheme(prefs.largeText) {
-        OpeningUi(if (state.screen.openingWebLayout) state.store.language else GameLanguage.Arabic) {
+        OpeningUi(if (state.screen.openingWebLayout || state.screen == Screen.About) state.store.language else GameLanguage.Arabic) {
         BackHandler(state.screen != Screen.Home, onBack = requestBack)
         Feedback(state.session?.takeIf { state.screen == Screen.Lesson && vm.lettersJob(it) == null })
         LaunchedEffect(state.session?.id, state.session?.finished) {
@@ -271,7 +271,7 @@ private fun AppBar(state: AppUiState, vm: GameViewModel, back: () -> Unit, openS
         Screen.Journey -> "رحلتي"
         Screen.Settings -> "الإعدادات"
         Screen.Profiles -> "مَن سيلعب؟"
-        Screen.About -> "عن الرحلة"
+        Screen.About -> wc("عن المشروع", "About the project")
         Screen.Globe -> "🌍 أطلس العالم"
     }
     Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {

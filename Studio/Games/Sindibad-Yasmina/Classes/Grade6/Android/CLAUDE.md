@@ -11,7 +11,7 @@ Kotlin and Jetpack Compose, no WebView. Portrait only, Android 10+. Arabic, righ
 | Sea map around the 3D view, an island's lesson list | `ui/SeaScreen.kt` |
 | Navigation, saving, every action | `GameViewModel.kt` |
 | Arabic and maths lessons | `ui/LessonScreen.kt`, `ui/MathControls.kt`, rules in `domain/Game.kt` |
-| Settings and About | `ui/SettingsScreen.kt` |
+| Settings and About | `ui/SettingsScreen.kt`, `ui/About.kt` |
 | A subject island's home (places, quests, stickers) | `ui/quest/IslandHome.kt`; each island adds only its own cards |
 | Playing a quest | `ui/quest/QuestScreen.kt`, shared step kinds in `ui/quest/QuestSteps.kt`, model in `domain/quest/` |
 | An island's own games | `ui/art/ArtGames.kt`, `ui/quest/MusicKit.kt`, `ui/science/`, `ui/english/`, `ui/atlas/`, `ui/farm/` |

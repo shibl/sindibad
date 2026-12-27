@@ -129,10 +129,8 @@ internal fun WebTitle(state: AppUiState, vm: GameViewModel, calm: Boolean) {
             WebButton(label, Modifier.heightIn(min = 60.dp).padding(horizontal = 16.dp),
                 fontSize = (viewportW * .07f).coerceIn(24f, 32f).sp, onClick = vm::startVoyage)
             Spacer(Modifier.height(10.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                WebButton(wc("👪 للأهل", "👪 Parents"), kind = WebButtonStyle.Link, fontSize = 12.sp) { vm.navigate(Screen.Parents) }
-                WebButton(wc("ℹ️ عن المشروع", "ℹ️ About the project"), kind = WebButtonStyle.Link, fontSize = 12.sp) { vm.navigate(Screen.About) }
-            }
+            WebButton(wc("ℹ️ عن المشروع", "ℹ️ About the project"), Modifier.heightIn(min = 48.dp),
+                kind = WebButtonStyle.Link, fontSize = 14.sp) { vm.navigate(Screen.About) }
         }
     }
 }
@@ -172,9 +170,9 @@ internal fun WebProfiles(state: AppUiState, vm: GameViewModel) {
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (first) {
                 SharedArt("heroes/hudhud", null, Modifier.size(132.dp, 115.dp))
-                SpeechPanel(wc("أهلاً بك في الميناء! أنا هُدهُد. قبل أن نُبحر… ما اسمك؟",
-                    "Welcome to the harbour! I'm Hudhud. Before we set sail… what is your name?"))
-                WebInput(name, { name = it.take(20) }, wc("اكتب اسمك هنا", "Type your name here"), submit = submit)
+                SpeechPanel(wc("أهلاً بك في الميناء! أنا هُدهُد. اختر اسماً مستعاراً لرحلتك.",
+                    "Welcome to the harbour! I'm Hudhud. Choose a nickname for your voyage."))
+                WebInput(name, { name = it.take(20) }, wc("اسمك المستعار", "Your nickname"), submit = submit)
                 WebButton(wc("هذا اسمي ←", "This is my name →"), enabled = canSubmit, onClick = submit)
             } else {
                 Column(Modifier.fillMaxWidth().webPlate(radius = 26.dp, drop = 8.dp)
@@ -203,8 +201,8 @@ internal fun WebProfiles(state: AppUiState, vm: GameViewModel) {
                         }
                     }
                     if (new) {
-                        WebText(wc("ما اسمك؟", "What is your name?"), 18.sp, bold = true)
-                        WebInput(name, { name = it.take(20) }, wc("اكتب اسمك هنا", "Type your name here"), submit = submit)
+                        WebText(wc("اختر اسماً مستعاراً", "Choose a nickname"), 18.sp, bold = true)
+                        WebInput(name, { name = it.take(20) }, wc("اسمك المستعار", "Your nickname"), submit = submit)
                         WebButton(wc("التالي ←", "Next →"), Modifier.fillMaxWidth(), enabled = canSubmit, onClick = submit)
                     }
                 }

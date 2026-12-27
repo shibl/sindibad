@@ -17,7 +17,7 @@ import org.sindibad.android.audio.LocalGameAudio
 import org.sindibad.android.domain.*
 import org.sindibad.android.ui.opening.*
 
-// Settings (also shown over a game) and the About page.
+// Settings (also shown over a game).
 
 @Composable
 internal fun Settings(prefs: Preferences, busy: Boolean, change: (Preferences) -> Unit) {
@@ -76,19 +76,5 @@ private fun Toggle(label: String, value: Boolean, enabled: Boolean, onChange: (B
         verticalAlignment = Alignment.CenterVertically) {
         Text(label, Modifier.weight(1f))
         Switch(value, onCheckedChange = null, enabled = enabled)
-    }
-}
-
-@Composable
-internal fun About() {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val version = remember { runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull().orEmpty() }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        PaperCard(Modifier.fillMaxWidth()) {
-            Text("رحلات سندباد وياسمينة", style = MaterialTheme.typography.headlineSmall)
-            Text("مغامرة تعليمية مجانية مستوحاة من المنهاج السوري. تعمل دون إنترنت، ويحفظ هذا الجهاز تقدّم كل مغامر.")
-            Text("المحتوى التعليمي مسوّدة بانتظار مراجعة معلّمين سوريين.")
-            Text("الإصدار التجريبي $version لتطبيق أندرويد. ما زال بعض ما في نسخة الويب غير منقول إلى هذا التطبيق.")
-        }
     }
 }
