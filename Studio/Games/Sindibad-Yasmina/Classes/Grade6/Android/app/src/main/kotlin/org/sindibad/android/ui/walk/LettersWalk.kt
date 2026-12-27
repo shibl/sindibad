@@ -112,7 +112,7 @@ internal fun LettersWalk(profile: Profile, vm: GameViewModel, onSettings: () -> 
         value = withContext(Dispatchers.IO) {
             names.associateWith { name ->
                 val ground = name == "ground-arabic"
-                val bitmap = context.assets.picture("png/walk/$name.png", drawOnly = !ground)
+                val bitmap = context.assets.picture("walk/$name", drawOnly = !ground)
                 (if (ground) extendSea(bitmap) else bitmap).asImageBitmap()
             }
         }

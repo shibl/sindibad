@@ -114,7 +114,7 @@ hint opens the relevant examples. Incorrect placements return the object to
 play; a later repair keeps the original first-attempt score. Completed jobs
 use the existing topic, save and reward rules. Scored visits resume at the
 current item after recreation. The shore games are unscored and repeatable.
-The interiors use the offline atlas in `app/src/main/assets/png/walk/letters-rooms.jpg`.
+The interiors use the offline atlas in `art/png/walk/letters-rooms.jpg`.
 The classroom uses `classroom.jpg` with board and desk targets aligned to the art.
 The island renderer extends the sea beyond each edge when it loads the map and
 fades the four margins together without changing tile or interaction coordinates.
@@ -146,7 +146,7 @@ speech panels grow in and shrink out. Calm mode uses smaller movement and
 keeps the cloud and sailing transitions.
 Game controls avoid display cutouts and the keyboard where needed.
 
-The native app streams three bundled stereo recordings (96 kbps Opus) offline. Track plays in the
+The native app streams three bundled stereo recordings (about 67 kbps Opus) offline. Track plays in the
 main menu, alt#1 accompanies sailing and island exploration, and alt#2 plays during
 subject activities. Each recording loops and continues between scenes sharing it.
 Correct and wrong answers use distinct recorded cues. Passing a stage plays a short victory fanfare with the background track paused until the fanfare finishes. Button and dialogue cues are generated locally. Music and English
@@ -168,9 +168,9 @@ give one longer pulse. The app follows Android's touch vibration setting.
 
 [`../Shared/Art/`](../Shared/Art/README.md) owns the exported asset catalog:
 234 SVG/PNG illustrations and interaction states, 110 GLB models, four TTF fonts and attribution.
-Gradle reads PNGs directly from its `runtime/` directory and generates
+`tools/pack-pictures.py` packs its PNGs, and the Android-only ones in `art/png/`, as WebP into the app. Gradle generates
 Android font/icon resources from the same files. Original art is reused through native controls and shared bitmap layers. Only the assets the app needs are bundled. The build compacts the 3D models
-without changing a triangle (`buildSrc/`), and the maths instruments are drawn in Kotlin (`ui/MathTools.kt`).
+without a visible change (`buildSrc/`), and the maths instruments are drawn in Kotlin (`ui/MathTools.kt`).
 
 The same art can be used from Swift. The shared folder includes a tested
 GLB-to-USDZ conversion command for RealityKit.

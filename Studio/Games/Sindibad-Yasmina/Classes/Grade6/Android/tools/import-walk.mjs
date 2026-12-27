@@ -23,7 +23,7 @@ for (const [path, value] of Object.entries(native)) {
   }, island);
   parent[last] = value;
 }
-const dest = fileURLToPath(new URL('../app/src/main/assets/png/walk/', import.meta.url));
+const dest = fileURLToPath(new URL('../art/png/walk/', import.meta.url));
 const data = fileURLToPath(new URL('../app/src/main/resources/walk/', import.meta.url));
 const artwork = {};
 const files = [];

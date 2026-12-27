@@ -26,7 +26,7 @@ await mkdir(dir, { recursive: true });
 await writeFile(new URL('voyages.json', dir), JSON.stringify(chart, null, 2) + '\n');
 
 if (process.argv.includes('--art')) {
-  const out = new URL('../app/src/main/assets/png/opening/', import.meta.url);
+  const out = new URL('../art/png/opening/', import.meta.url);
   await mkdir(out, { recursive: true });
   const css = await readFile(new URL('../../Web/style.css', import.meta.url), 'utf8');
   const sky = await readFile(new URL('../../Shared/Art/svg/scenery/skyline.svg', import.meta.url), 'utf8');

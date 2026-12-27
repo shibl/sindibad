@@ -3,7 +3,7 @@ package org.sindibad.android.audio
 import org.sindibad.android.AppUiState
 import org.sindibad.android.Screen
 
-/** The owner's recordings as 96 kbps stereo Opus. The full-quality MP3s are in Git history before 0.9.0-beta. */
+/** The owner's recordings as about 67 kbps stereo Opus. The full-quality MP3s are in Git history before 0.9.0-beta. */
 internal enum class Soundtrack(val asset: String, val gain: Float) {
     Title("audio/track.ogg", .43f),
     Islands("audio/alt-1.ogg", .32f),

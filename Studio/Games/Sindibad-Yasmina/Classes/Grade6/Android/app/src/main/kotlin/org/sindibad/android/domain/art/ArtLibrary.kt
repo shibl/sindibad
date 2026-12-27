@@ -61,9 +61,13 @@ import kotlinx.serialization.json.Json
 
     companion object {
         private val json = Json
-        val get: ArtLibrary by lazy {
+        @Volatile private var open: ArtLibrary? = null
+        val get: ArtLibrary get() = open ?: synchronized(this) { open ?: read().also { open = it } }
+        /** The player went to another island: the pictures are read again on the next visit. */
+        fun close() { open = null }
+        private fun read(): ArtLibrary {
             val resource = requireNotNull(ArtLibrary::class.java.getResourceAsStream("/islands/art-pictures.json")) { "No art pictures" }
-            json.decodeFromString(serializer(), resource.bufferedReader().use { it.readText() })
+            return json.decodeFromString(serializer(), resource.bufferedReader().use { it.readText() })
         }
     }
 }
