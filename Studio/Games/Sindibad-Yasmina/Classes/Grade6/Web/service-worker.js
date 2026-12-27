@@ -7,7 +7,7 @@
 // build`, which also fills in APP_SHELL and CACHE_VERSION there
 // (tools/update-shell.ts; tests/check-shell.ts fails if they are stale).
 // A new version makes clients download the new files once.
-const CACHE_VERSION = 'e4a1fd10c8';
+const CACHE_VERSION = '8a0d8169cb';
 // The staging copy (under /staging/, see core/env.js) keeps its own offline
 // copy, so it never clears the live game's, nor the live game its.
 const CACHE_PREFIX = /\/staging\//.test(self.location.pathname) ? 'sindbad-staging-' : 'sindbad-web-';
@@ -17,6 +17,9 @@ const APP_SHELL = [
   './',
   'index.html',
   'about.html',
+  'privacy.html',
+  'terms.html',
+  'info.css',
   'style.css',
   'app.js',
   'manifest.json',
@@ -50,6 +53,7 @@ const APP_SHELL = [
   'core/i18n/content-en.js',
   'core/i18n/en.js',
   'core/i18n/math-en.js',
+  'core/info.js',
   'core/isle/ground.js',
   'core/isle/island.js',
   'core/isle/kit.js',

@@ -151,16 +151,26 @@ try {
     await choose(p, 'ar');
     await p.goto(url); await ready(p);
     check(await p.locator('html').getAttribute('lang') === 'en', 'staging language does not affect production');
-    await p.goto(url + 'about.html');
+    check(await p.locator('#screen-title [data-go=parents]').count() === 0, 'Parents is hidden');
+    await p.click('#screen-title .about-link');
     await p.waitForFunction(() => document.documentElement.lang === 'en');
-    check(await p.locator('main').evaluate(root => {
+    check(await p.locator('main article:visible').evaluate(root => {
       const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
       while (walker.nextNode()) if (!walker.currentNode.parentElement!.closest('[translate=no]') && /[\u0621-\u064a]/.test((walker.currentNode as Text).data)) return false;
       return true;
     }), 'About page content is fully English');
-    check(await p.locator('.shot img').first().getAttribute('alt') === 'Start screen', 'image alternative text is translated');
+    check(await p.getByRole('heading', { name: 'Our mission' }).isVisible(), 'the mission is visible');
     check(await fit(p, '[data-language]'), 'About page language controls fit');
     await snapshot(p, `about-en-${viewport.width}`);
+    await p.getByRole('link', { name: 'Privacy Policy' }).click();
+    await p.waitForSelector('article[lang=en]:visible h1');
+    check((await p.locator('article:visible h1').innerText()) === 'Privacy Policy', 'English privacy policy');
+    await choose(p, 'ar');
+    await p.getByRole('link', { name: 'شروط الاستخدام' }).click();
+    await p.waitForSelector('article[lang=ar]:visible h1');
+    check((await p.locator('article:visible h1').innerText()) === 'شروط الاستخدام', 'Arabic terms');
+    check(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'terms fit');
+    await choose(p, 'en');
     if (viewport.width === 360) {
       await p.goto(url + 'staging/'); await ready(p);
       await choose(p, 'en');
