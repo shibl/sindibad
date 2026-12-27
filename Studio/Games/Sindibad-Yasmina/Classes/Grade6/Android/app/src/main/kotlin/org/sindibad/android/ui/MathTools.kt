@@ -1,6 +1,5 @@
 package org.sindibad.android.ui
 
-import android.graphics.Typeface
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
@@ -10,17 +9,14 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.platform.LocalContext
-import androidx.core.content.res.ResourcesCompat
-import org.sindibad.android.R
-import org.sindibad.android.ui.science.Pen
 import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
+import org.sindibad.android.R
+import org.sindibad.android.ui.science.Pen
 
 // The three maths instruments, drawn natively from the web engines' shapes (numberline, helm, fill). Each comes as
 // a composable that glides to its value, and as a Pen drawing that any other picture can place.
@@ -37,7 +33,7 @@ private val Digits = Color(0xFF6B4A32)
 /** A number line from [min] to [max] in [ticks] equal parts, its ends (and a whole middle) numbered. */
 @Composable
 fun NumberLine(min: Int, max: Int, ticks: Int, modifier: Modifier = Modifier) {
-    val font = rememberDigitFont()
+    val font = rememberCanvasFont(R.font.baloo_latin_800)
     Canvas(modifier.fillMaxWidth().aspectRatio(NumberLineArt.WIDTH / NumberLineArt.HEIGHT)) {
         Pen(this, font, NumberLineArt.WIDTH).numberLine(min, max, ticks)
     }
@@ -46,7 +42,7 @@ fun NumberLine(min: Int, max: Int, ticks: Int, modifier: Modifier = Modifier) {
 /** A half-circle protractor of sea with a ship steering to [degrees], 0 (right) to 180 (left). */
 @Composable
 fun AngleHelm(degrees: Float, modifier: Modifier = Modifier) {
-    val font = rememberDigitFont()
+    val font = rememberCanvasFont(R.font.baloo_latin_800)
     val shown by glide(degrees)
     Canvas(modifier.fillMaxWidth().aspectRatio(HelmArt.WIDTH / HelmArt.HEIGHT)) {
         Pen(this, font, HelmArt.WIDTH).helm(shown)
@@ -146,13 +142,6 @@ fun Pen.tank(parts: Int, level: Float) = move(TankArt.MARGIN, TankArt.MARGIN) {
     rect(left, top, w, h, stroke = Ink, sw = 4, r = 14)
 }
 
-
 @Composable
 private fun glide(value: Float) = animateFloatAsState(value,
     if (LocalCalmMotion.current) snap() else spring(Spring.DampingRatioLowBouncy, Spring.StiffnessMediumLow), label = "instrument")
-
-@Composable
-private fun rememberDigitFont(): Typeface? {
-    val context = LocalContext.current
-    return remember { runCatching { ResourcesCompat.getFont(context, R.font.baloo_latin_800) }.getOrNull() }
-}

@@ -3,8 +3,10 @@ package org.sindibad.android
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import kotlinx.coroutines.Job
+import java.util.UUID
+import kotlin.random.Random
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -15,17 +17,15 @@ import org.sindibad.android.content.QuestBooks
 import org.sindibad.android.content.Topics
 import org.sindibad.android.data.GameRepository
 import org.sindibad.android.domain.*
-import org.sindibad.android.domain.quest.*
-import org.sindibad.android.domain.english.*
-import java.util.UUID
-import kotlin.random.Random
 import org.sindibad.android.domain.art.saveArtwork
-import org.sindibad.android.domain.walk.Spot
+import org.sindibad.android.domain.english.*
+import org.sindibad.android.domain.quest.*
 import org.sindibad.android.domain.walk.LettersJob
-import org.sindibad.android.domain.walk.beginWorkshop
-import org.sindibad.android.domain.walk.workshopDrop
+import org.sindibad.android.domain.walk.Spot
 import org.sindibad.android.domain.walk.WalkProgress
+import org.sindibad.android.domain.walk.beginWorkshop
 import org.sindibad.android.domain.walk.lettersIsland
+import org.sindibad.android.domain.walk.workshopDrop
 
 enum class Screen { English, Easel, ArtGallery, WordBook, Art, Atlas, Science, Home, Voyages, Sea, Music, Farm, Arabic, Math, Treasure, Review, Shop, Certificate, Lesson, Quest, Journey, Settings, Profiles, About, Globe, Isle, HeroSelect, Story, Parents, LettersWalk }
 

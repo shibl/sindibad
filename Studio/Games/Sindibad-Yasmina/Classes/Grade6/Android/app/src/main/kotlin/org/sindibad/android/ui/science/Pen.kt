@@ -1,5 +1,6 @@
 package org.sindibad.android.ui.science
 
+import org.sindibad.android.ui.SvgPaths
 import android.graphics.Paint
 import android.graphics.Typeface
 import androidx.compose.ui.geometry.CornerRadius
@@ -15,23 +16,20 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.nativeCanvas
-import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.graphics.vector.PathParser
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
+import org.sindibad.android.ui.Ink
 
 // A small pen for every native picture: each is drawn in its own units, [width] across (320 × 200 by default as in the book's
 // diagrams the web drew), and the pen scales them to the canvas. Shapes are Compose paths; words and emoji
 // are drawn by the platform text engine at their final size, so they stay sharp and Arabic joins properly.
 
-val INK = Color(0xFF3B2414)
-/** "#rrggbb" → a colour (pure Kotlin, so the picture tables load in JVM tests). */
-internal fun hex(h: String) = Color(0xFF000000 or h.removePrefix("#").toLong(16))
 internal typealias N = Number
 internal val Number.f get() = toFloat()
 
@@ -60,12 +58,12 @@ class Pen(val scope: DrawScope, private val font: Typeface?, width: Float = 320f
         fill?.let { drawOval(it, Offset(cx.f - rx.f, cy.f - ry.f), Size(rx.f * 2, ry.f * 2), alpha = alpha) }
         stroke?.let { drawOval(it, Offset(cx.f - rx.f, cy.f - ry.f), Size(rx.f * 2, ry.f * 2), style = stroke(sw.f), alpha = alpha) }
     }
-    fun line(x1: N, y1: N, x2: N, y2: N, color: Color = INK, sw: N = 2, dash: FloatArray? = null, alpha: Float = 1f, cap: StrokeCap = StrokeCap.Round) = shape {
+    fun line(x1: N, y1: N, x2: N, y2: N, color: Color = Ink, sw: N = 2, dash: FloatArray? = null, alpha: Float = 1f, cap: StrokeCap = StrokeCap.Round) = shape {
         drawLine(color, Offset(x1.f, y1.f), Offset(x2.f, y2.f), sw.f, cap, dash?.let { PathEffect.dashPathEffect(it) }, alpha)
     }
     /** An SVG path (`d`) in picture units. */
     fun path(d: String, fill: Color? = null, stroke: Color? = null, sw: N = 2, alpha: Float = 1f, dash: FloatArray? = null) {
-        val p = parsed(d)
+        val p = SvgPaths.of(d)
         shape {
             fill?.let { drawPath(p, it, alpha) }
             stroke?.let { drawPath(p, it, alpha, stroke(sw.f, dash)) }
@@ -80,7 +78,7 @@ class Pen(val scope: DrawScope, private val font: Typeface?, width: Float = 320f
     }
 
     /** An arrow from (x1, y1) to (x2, y2) with a head (the web's sv-ar). */
-    fun arrow(x1: N, y1: N, x2: N, y2: N, color: Color = INK, head: N = 9, sw: N = 3.5, alpha: Float = 1f) {
+    fun arrow(x1: N, y1: N, x2: N, y2: N, color: Color = Ink, head: N = 9, sw: N = 3.5, alpha: Float = 1f) {
         val a = atan2(y2.f - y1.f, x2.f - x1.f)
         val hx = x2.f - cos(a) * head.f; val hy = y2.f - sin(a) * head.f
         val px = sin(a) * head.f * .6f; val py = -cos(a) * head.f * .6f
@@ -89,7 +87,7 @@ class Pen(val scope: DrawScope, private val font: Typeface?, width: Float = 320f
     }
 
     /** Words (SVG text: x is the middle, or the start with `start`; y the baseline). */
-    fun text(t: String, x: N, y: N, size: N = 12, color: Color = INK, bold: Boolean = true, halo: Boolean = false, alpha: Float = 1f, start: Boolean = false) =
+    fun text(t: String, x: N, y: N, size: N = 12, color: Color = Ink, bold: Boolean = true, halo: Boolean = false, alpha: Float = 1f, start: Boolean = false) =
         scope.drawIntoCanvas { cv ->
             paint.typeface = if (bold) font ?: Typeface.DEFAULT_BOLD else font ?: Typeface.DEFAULT
             paint.textSize = size.f * k
@@ -123,7 +121,5 @@ class Pen(val scope: DrawScope, private val font: Typeface?, width: Float = 320f
 
     companion object {
         val LABEL = Color(0xFF6A3FB0)
-        private val cache = HashMap<String, Path>()
-        fun parsed(d: String): Path = synchronized(cache) { cache.getOrPut(d) { PathParser().parsePathString(d).toPath() } }
     }
 }

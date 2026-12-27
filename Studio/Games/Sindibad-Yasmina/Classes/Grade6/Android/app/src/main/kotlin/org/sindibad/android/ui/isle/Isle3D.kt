@@ -1,19 +1,11 @@
 package org.sindibad.android.ui.isle
 
-import org.sindibad.android.ui.MotionOutlinedButton
-import org.sindibad.android.ui.MotionTextButton
-import org.sindibad.android.ui.MotionButton
-import org.sindibad.android.ui.PressSurface
 import android.app.ActivityManager
 import android.content.Context
 import android.view.TextureView
-import androidx.activity.compose.BackHandler
 import android.view.accessibility.AccessibilityManager
-import androidx.compose.foundation.BorderStroke
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
-import org.sindibad.android.ui.walk.HumanRig
-import org.sindibad.android.ui.walk.drawHumanRig
-import org.sindibad.android.ui.walk.rememberRigArt
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateCentroid
@@ -28,8 +20,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -38,7 +30,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
@@ -50,62 +41,60 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalViewConfiguration
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.zIndex
-import org.sindibad.android.ui.sea.MapLabel
-import org.sindibad.android.ui.HapticCue
-import org.sindibad.android.ui.GamePanelValue
-import org.sindibad.android.ui.BottomOrigin
-import org.sindibad.android.ui.gameEntrance
-import org.sindibad.android.ui.LocalGameHaptics
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.compose.ui.zIndex
+import kotlin.math.hypot
+import kotlin.math.roundToInt
 import org.sindibad.android.GameViewModel
-import org.sindibad.android.Screen
 import org.sindibad.android.content.Places
 import org.sindibad.android.content.QuestBooks
 import org.sindibad.android.domain.FarmBook
 import org.sindibad.android.domain.Profile
 import org.sindibad.android.domain.islands
 import org.sindibad.android.domain.isle.IsleMap
-import org.sindibad.android.ui.sea.bestStars
-import org.sindibad.android.ui.sea.maxStars
-import org.sindibad.android.ui.opening.OutlinedWebText
 import org.sindibad.android.domain.isle.IsleWorld
 import org.sindibad.android.domain.isle.P3
 import org.sindibad.android.domain.isle.Quality
 import org.sindibad.android.domain.quest.questDone
+import org.sindibad.android.ui.BottomOrigin
 import org.sindibad.android.ui.GameHudBottomInsets
 import org.sindibad.android.ui.GameHudTopInsets
+import org.sindibad.android.ui.GamePanelValue
 import org.sindibad.android.ui.Gold
+import org.sindibad.android.ui.HapticCue
 import org.sindibad.android.ui.Ink
+import org.sindibad.android.ui.LocalGameHaptics
+import org.sindibad.android.ui.MotionButton
+import org.sindibad.android.ui.MotionTextButton
 import org.sindibad.android.ui.Paper
-import org.sindibad.android.ui.Sand
+import org.sindibad.android.ui.PressSurface
 import org.sindibad.android.ui.SharedArt
-import org.sindibad.android.ui.Stars
-import org.sindibad.android.ui.Teal
-import kotlin.math.hypot
-import kotlin.math.roundToInt
+import org.sindibad.android.ui.gameEntrance
+import org.sindibad.android.ui.opening.OutlinedWebText
+import org.sindibad.android.ui.quest.DraftNote
+import org.sindibad.android.ui.quest.QuestActionsRow
+import org.sindibad.android.ui.quest.QuestCard
+import org.sindibad.android.ui.sea.MapLabel
+import org.sindibad.android.ui.sea.RunWhileResumed
+import org.sindibad.android.ui.sea.bestStars
+import org.sindibad.android.ui.sea.maxStars
+import org.sindibad.android.ui.walk.HumanRig
+import org.sindibad.android.ui.walk.drawHumanRig
+import org.sindibad.android.ui.walk.rememberRigArt
 
 /** This phone's drawing budget (budget phones: Android's low-RAM flag or a small memory class), and calm. */
 @Composable
@@ -157,7 +146,6 @@ fun Isle3D(region: String, profile: Profile, vm: GameViewModel, onSettings: () -
     var renderer by remember { mutableStateOf<IsleRenderer?>(null) }
     val failed by rememberUpdatedState(onFailed)
     BackHandler(open != null) { open = null }
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
     val slop = LocalViewConfiguration.current.touchSlop
 
     // Which lessons are done, and where the next one is (the web's golden arrow).
@@ -293,28 +281,9 @@ fun Isle3D(region: String, profile: Profile, vm: GameViewModel, onSettings: () -
                 axis = Offset(dx / length, dy / length), calm = calm)
         } else SharedArt("heroes/${profile.hero.asset}", profile.hero.arabic, heroModifier)
 
-
     }
 
-    val current = renderer
-    DisposableEffect(lifecycle, current) {
-        val r = current
-        val observer = LifecycleEventObserver { _, event ->
-            when (event) {
-                Lifecycle.Event.ON_RESUME -> r?.resume()
-                Lifecycle.Event.ON_PAUSE -> r?.pause()
-                else -> Unit
-            }
-        }
-        lifecycle.addObserver(observer)
-        if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) r?.resume()
-        onDispose {
-            lifecycle.removeObserver(observer)
-            // Only pause: this also runs when `renderer` is first set (the key changes),
-            // so destroying here killed the live renderer. AndroidView's onRelease destroys it.
-            r?.pause()
-        }
-    }
+    RunWhileResumed(renderer, { it.resume() }, { it.pause() })
 }
 
 private fun since(downAt: Long) = android.os.SystemClock.uptimeMillis() - downAt
@@ -352,19 +321,12 @@ private fun PlaceCard(region: String, place: Places.Place, profile: Profile, don
                 val book = QuestBooks.get(region)
                 book.questsAt(place.id).forEach { q ->
                     val finished = q.topic in done
-                    Surface(color = if (finished) Color(0xFFF3EEDF) else Color.White, shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, Sand)) {
-                        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text("${q.icon} ${q.title}", style = MaterialTheme.typography.titleMedium)
-                            if (finished) Stars(profile.topics[q.topic]?.stars ?: 0)
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                MotionButton(onClick = { vm.startQuest(region, q.id) }, Modifier.heightIn(min = 48.dp).weight(1f),
-                                    colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Ink)) { Text(if (finished) "↻ العب مجدداً" else "ابدأ ▶") }
-                                if (finished) MotionOutlinedButton(onClick = { vm.startTopic(q.topic) }, Modifier.heightIn(min = 48.dp).weight(1f)) { Text("🔁 راجع") }
-                            }
-                        }
+                    QuestCard(finished) {
+                        Text("${q.icon} ${q.title}", style = MaterialTheme.typography.titleMedium)
+                        QuestActionsRow(region, q, finished, profile, vm)
                     }
                 }
-                Text("مسودة محتوى، بانتظار مراجعة معلّمين سوريين", color = Ink.copy(alpha = .6f), style = MaterialTheme.typography.bodySmall)
+                DraftNote(Ink.copy(alpha = .6f))
             }
         }
     }

@@ -14,48 +14,35 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.sindibad.android.*
 import org.sindibad.android.audio.JourneySound
-import org.sindibad.android.audio.LocalGameAudio
 import org.sindibad.android.audio.LocalEffectsVolume
-import androidx.compose.ui.text.AnnotatedString
-import kotlin.math.roundToInt
+import org.sindibad.android.audio.LocalGameAudio
 import org.sindibad.android.audio.rememberGameAudio
 import org.sindibad.android.content.Topics
 import org.sindibad.android.domain.*
+import org.sindibad.android.ui.atlas.AtlasIsland
+import org.sindibad.android.ui.atlas.GlobeScreen
+import org.sindibad.android.ui.english.EnglishIsland
+import org.sindibad.android.ui.english.WordBookScreen
 import org.sindibad.android.ui.farm.FarmIsland
 import org.sindibad.android.ui.music.IslandQuest
 import org.sindibad.android.ui.music.MusicIsland
-import org.sindibad.android.ui.science.ScienceIsland
-import org.sindibad.android.ui.english.EnglishIsland
-import org.sindibad.android.ui.english.WordBookScreen
-import org.sindibad.android.domain.english.hasWord
-import org.sindibad.android.ui.atlas.AtlasIsland
-import org.sindibad.android.ui.atlas.GlobeScreen
-import org.sindibad.android.ui.sea.Sea3DMap
-import org.sindibad.android.ui.sea.VoyageRoute
-import org.sindibad.android.ui.sea.SailingInterlude
 import org.sindibad.android.ui.opening.*
+import org.sindibad.android.ui.science.ScienceIsland
 import org.sindibad.android.ui.walk.LettersWalk
-import org.sindibad.android.ui.walk.ResidentWorkshop
 import org.sindibad.android.ui.walk.ResidentPreview
+import org.sindibad.android.ui.walk.ResidentWorkshop
 import org.sindibad.android.ui.walk.workplace
 
 @Composable
@@ -321,136 +308,6 @@ internal fun GoldButton(text: String, enabled: Boolean = true, onClick: () -> Un
 }
 
 @Composable
-private fun SeaMap(profile: Profile, calm: Boolean, state: AppUiState, vm: GameViewModel) {
-    var failed by rememberSaveable { mutableStateOf(false) }
-    var hudHeight by remember { mutableIntStateOf(0) }
-    var showPort by rememberSaveable(profile.id) {
-        mutableStateOf("home" !in profile.helpersMet && state.shipAt in setOf("home", "farm"))
-    }
-    val portName = openingChart.port.local(state.store.language)
-    val openPort = { showPort = true }
-    val density = LocalDensity.current
-    val quality = org.sindibad.android.ui.isle.rememberQuality(calm)
-    val talkBack = org.sindibad.android.ui.isle.rememberTouchExploration()
-    val use3D = !state.guidedSeaRoute && !failed && !talkBack
-    val bottomClearance = GameHudBottomInsets.getBottom(density)
-    var passage by remember(profile.id) { mutableStateOf<Island?>(null) }
-    val sailFlat: (Island) -> Unit = { passage = it }
-    val open: (Island) -> Unit = { island ->
-        vm.moor(island.id)
-        if (island.id == "arabic" && !talkBack) vm.openLettersWalk()
-        else if (!failed && !talkBack && org.sindibad.android.content.Places.of(island.id) != null) vm.openIsle(island.id)
-        else vm.openIslandScreen(island.id)
-    }
-    Box(Modifier.fillMaxSize()) {
-        if (hudHeight > 0) {
-            if (use3D) Sea3DMap(profile, calm, quality, state.shipAt, open, onFailed = { failed = true },
-                topHudPx = hudHeight, bottomInsetPx = bottomClearance,
-                onPort = openPort, onSailFallback = sailFlat)
-            else VoyageRoute(profile, calm, sailFlat, Modifier.padding(top = with(density) { hudHeight.toDp() })
-                .windowInsetsPadding(GameHudBottomInsets))
-        }
-        Column(Modifier.align(Alignment.TopCenter).fillMaxWidth()
-            .onSizeChanged { hudHeight = it.height }
-            .background(Brush.verticalGradient(0f to Color.Black.copy(alpha = .42f),
-                .56f to Color.Black.copy(alpha = .24f), 1f to Color.Transparent))
-            .windowInsetsPadding(GameHudTopInsets)
-            .padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 13.dp),
-            horizontalAlignment = Alignment.CenterHorizontally) {
-            Row(Modifier.widthIn(max = 620.dp).fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                val journey = wc("رحلتي", "My journey")
-                Box(Modifier.size(48.dp).semantics { contentDescription = journey }
-                    .gameClickable(role = Role.Button) { vm.navigate(Screen.Journey) }, contentAlignment = Alignment.Center) {
-                    HeroFace(profile.hero, Modifier.size(44.dp))
-                }
-                OutlinedWebText(wc("الصف السادس", "Grade 6"), 19.sp, Color.White, 4.dp, Modifier.weight(1f))
-                SeaHudText("★ ${travelStars(profile)}/${remember { maximumTravelStars() }}")
-                SeaHudText("🦪 ${profile.pearls}", onClick = { vm.navigate(Screen.Shop) })
-                val settings = wc("الإعدادات", "Settings")
-                SeaHudText("⚙", Modifier.size(48.dp).semantics { contentDescription = settings },
-                    icon = true, onClick = { vm.navigate(Screen.Settings) })
-            }
-            FlowRow(Modifier.widthIn(max = 620.dp).fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.Center) {
-                SeaHudText(wc("🗺 كل الرحلات", "🗺 All voyages"), onClick = { vm.navigate(Screen.Voyages) })
-                if (!failed && !talkBack) SeaHudText(
-                    if (use3D) wc("مسار الرحلة", "Voyage route") else wc("خريطة البحر", "Sea map"),
-                    onClick = { vm.showGuidedSeaRoute(use3D) })
-                if (!use3D) SeaHudText(portName, onClick = openPort)
-                OpeningLanguageControl(state.store.language, vm::chooseLanguage, compact = true)
-            }
-        }
-        passage?.let { island ->
-            val name = openingChart.stops[island.id]?.name?.local(state.store.language) ?: island.name
-            SailingInterlude(profile, island, name) { open(island) }
-        }
-    }
-    ArwadIntroduction(showPort && passage == null, portName, use3D) {
-        showPort = false
-        if ("home" !in profile.helpersMet) vm.meetHelper("home")
-    }
-}
-
-@Composable
-private fun ArwadIntroduction(shown: Boolean, portName: String, map3D: Boolean, close: () -> Unit) {
-    GameDialog(shown, onDismissRequest = close) {
-        PaperCard(Modifier.fillMaxWidth()) {
-            Column(Modifier.fillMaxWidth().heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                SharedArt("islands/port", null, Modifier.fillMaxWidth().height(84.dp))
-                WebText(portName, 25.sp, bold = true)
-                WebText(wc("أهلاً بك! أنا هُدهُد. لكلّ مادّةٍ جزيرةٌ في بحر الصفّ السادس.",
-                    "Welcome! I'm Hudhud. Each subject has its own island in the Grade 6 sea."), 17.sp)
-                if (map3D) WebText(wc("حرّك الخريطة بإصبع، وكبّرها بإصبعين. اختر جزيرةً ثم اضغط «العب» للإبحار.",
-                    "Drag to explore and pinch to zoom. Pick an island, then choose Play to sail there."), 16.sp)
-                else WebText(wc("تنقّل بين محطّات الرحلة، واختر جزيرةً ثم اضغط «العب».",
-                    "Browse the voyage stops, choose an island, then press Play."), 16.sp)
-                WebText(wc("ابدأ بشرح كل درس على الجزيرة، ثم جرّب النشاط واستعن بالتلميح عند الحاجة.",
-                    "Start with the island lesson, then try the activity. Use the hint whenever you need it."), 16.sp)
-                WebButton(wc("إلى البحر", "To the sea"), Modifier.fillMaxWidth(), onClick = close)
-            }
-        }
-    }
-}
-
-@Composable
-private fun SeaHudText(label: String, modifier: Modifier = Modifier, icon: Boolean = false, onClick: (() -> Unit)? = null) {
-    val action = if (onClick == null) Modifier else Modifier.heightIn(min = 48.dp).gameClickable(role = Role.Button, onClick = onClick)
-    Box(modifier.then(action).padding(horizontal = 4.dp).gameEntrance(), contentAlignment = Alignment.Center) {
-        OutlinedWebText(label, if (icon) 24.sp else 14.sp, Color.White, 3.dp)
-    }
-}
-
-@Composable
-private fun SubjectIsland(region: String, profile: Profile, open: (String) -> Unit) {
-    val island = islands.first { it.id == region }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item {
-            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
-                SharedArt("islands/${island.art}", null, Modifier.height(150.dp))
-                Text(if (region == "math") "أبحر بالأرقام، وجّه السفينة، وأدِر الناعورة" else if (region == "arabic") "كل جملة شيفرة… وأنت مَن يفكّها" else island.subject, color = Color.White, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
-            }
-        }
-        if (region in listOf("arabic", "math")) item { PaperCard(Modifier.fillMaxWidth()) {
-            val ready = Topics.guardianReady(profile, region)
-            SharedArt("guardians/$region/${if (region in profile.guardians) "happy" else "ok"}", null, Modifier.height(90.dp).fillMaxWidth())
-            Text(if (ready) "الحارس يتحدّاك!" else "اجمع نجمة في كل درس قبل تحدّي الحارس")
-            GoldButton("تحدّي الحارس", ready) { open("guardian-$region") }
-        } }
-        items(Topics.inRegion(region), key = { it.id }) { topic ->
-            PressSurface(onClick = { open(topic.id) }, color = Paper, shape = RoundedCornerShape(20.dp)) {
-                Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    Text(topic.title, style = MaterialTheme.typography.titleLarge)
-                    Text(topic.blurb, style = MaterialTheme.typography.bodyMedium)
-                    Stars(profile.topics[topic.id]?.stars ?: 0)
-                }
-            }
-        }
-    }
-}
-
-@Composable
 internal fun Stars(count: Int, modifier: Modifier = Modifier) {
     Text("★".repeat(count) + "☆".repeat(3 - count), modifier.semantics { contentDescription = "$count من 3 نجوم" },
         color = Color(0xFFAE7308), fontSize = 28.sp)
@@ -473,187 +330,7 @@ internal fun ResultStars(count: Int) {
 }
 
 @Composable
-private fun Lesson(session: LessonSession, state: AppUiState, vm: GameViewModel) {
-    val topic = remember(session.topicId, session.seed) { Topics.get(session.topicId, session.seed) }
-    val saved = state.store.profiles.find { it.id == session.profileId }?.completedSessions?.contains(session.id) == true
-    val scroll = rememberScrollState()
-    LaunchedEffect(session.phase, session.index, session.cardIndex) { scroll.scrollTo(0) }
-    Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(18.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Text(topic.title, color = Color.White, style = MaterialTheme.typography.headlineSmall)
-        when (session.phase) {
-            Phase.Learn -> {
-                val card = topic.cards[session.cardIndex]
-                Text("أتعلّم  •  ${session.cardIndex + 1} / ${topic.cards.size}", color = Paper)
-                PaperCard(Modifier.fillMaxWidth()) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        SharedArt("cosmetics/hudhud/${state.store.active?.variant("hat") ?: "original"}", "هُدهُد", Modifier.size(80.dp).dialogueBreath())
-                        Text(card.title, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-                    }
-                    if (card.spoken.isNotBlank()) SpokenPrompt(card.spoken, state.store.active?.preferences?.sound == true)
-                    else TypedNarration(AnnotatedString(card.text), MaterialTheme.typography.bodyLarge)
-                    card.art.forEach { id -> SharedArt(id, card.title, Modifier.fillMaxWidth().height(150.dp)) }
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        card.example.forEachIndexed { i, example ->
-                            Surface(color = listOf(Rose, Teal, Color(0xFF8360A5))[i % 3].copy(alpha = .12f), shape = RoundedCornerShape(12.dp)) {
-                                Column(Modifier.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Text(example, style = MaterialTheme.typography.titleLarge)
-                                    card.labels.getOrNull(i)?.let { Text(it, color = Teal, style = MaterialTheme.typography.bodySmall) }
-                                }
-                            }
-                        }
-                    }
-                    card.words.forEach { word ->
-                        Text(word.en + " — " + word.ar)
-                        Text(word.sentence)
-                        val added = state.store.active?.hasWord(word.en) == true
-                        MotionTextButton(enabled = !added, onClick = { vm.bookmarkWord(word) }) { Text(if (added) "✓" else "أضف إلى دفتر كلماتي") }
-                    }
-                    var practiceDone by rememberSaveable(session.id, session.cardIndex) { mutableStateOf(false) }
-                    val hasPractice = card.response.isNotEmpty() || card.sequence.isNotEmpty()
-                    if (hasPractice) key(session.id, session.cardIndex) { PracticeCard(card, session.seed, practiceDone) { practiceDone = true } }
-                    var usedTools by rememberSaveable(session.id, session.cardIndex) { mutableStateOf<List<String>>(emptyList()) }
-                    var toolHint by rememberSaveable(session.id, session.cardIndex) { mutableStateOf("") }
-                    if (card.tools.isNotEmpty()) {
-                        FlowRow {
-                            card.tools.forEach { tool ->
-                                MotionTextButton(enabled = tool !in usedTools, onClick = {
-                                    if (tool in card.requiredTools) {
-                                        usedTools = usedTools + tool
-                                        toolHint = tool + " ✓"
-                                    } else toolHint = "حاول بأداة أخرى"
-                                }) { Text(tool) }
-                            }
-                        }
-                        Text(toolHint)
-                    }
-                    var noteIndex by rememberSaveable(session.id, session.cardIndex) { mutableIntStateOf(0) }
-                    if (card.notes.isNotEmpty()) PracticeKeyboard(card.notes, noteIndex) { noteIndex++ }
-                    GoldButton(if (session.cardIndex == topic.cards.lastIndex) "فهمت، لنجرّب!" else "التالي", enabled = (!hasPractice || practiceDone) && usedTools.containsAll(card.requiredTools) && noteIndex >= card.notes.size, onClick = vm::nextCard)
-                    if (session.cardIndex > 0) MotionTextButton(onClick = vm::previousCard) { Text("السابق") }
-                    if (session.reviewing) MotionTextButton(onClick = vm::returnToQuestion) { Text("العودة إلى السؤال") }
-                }
-            }
-            Phase.Question -> QuestionPanel(session, topic, vm)
-            Phase.Result -> {
-                PaperCard(Modifier.fillMaxWidth()) {
-                    StyledShip(state.store.active, Modifier.fillMaxWidth().height(150.dp))
-                    if (session.guardian) {
-                        SharedArt("guardians/${session.topicId.removePrefix("guardian-")}/${if (session.guardianHealth == 0) "happy" else "ok"}", null, Modifier.height(130.dp).fillMaxWidth())
-                        Text(if (session.guardianHealth == 0) "أحسنت! كسبت صداقة الحارس" else "راجع دروسك ثم عُد للتحدّي")
-                    }
-                    if (!session.guardian) Text(if (session.correct.toFloat() / session.questionIds.size >= .7f) "أحسنت يا مغامر!" else "كل محاولة تعلّمك شيئاً", style = MaterialTheme.typography.headlineSmall)
-                    if (!session.guardian) ResultStars(starsFor(session.correct, session.questionIds.size))
-                    Text("${session.correct} إجابات صحيحة من المحاولة الأولى")
-                    if (session.topicId == "review-treasure") {
-                        val stars = starsFor(session.correct, session.questionIds.size)
-                        Text(if (stars > 0) "فتحت صندوق الكنز! عُد إلى الجزيرة لتستلم شهادتك."
-                            else "اقتربت من الكنز! راجع التلميحات ثم جرّب مرّة أخرى.", color = Teal)
-                    }
-                    Text(if (saved) "حُفظ تقدّمك على هذا الجهاز" else "جارٍ حفظ التقدّم…", color = Teal)
-                    GoldButton("العودة إلى الجزيرة", saved && !state.busy, vm::back)
-                    MotionOutlinedButton(enabled = saved && !state.busy, onClick = { vm.startTopic(session.topicId) }) {
-                        Text("أراجع وأجرّب مجدداً")
-                    }
-                    if (!saved && !state.busy) MotionTextButton(onClick = vm::saveResult) { Text("إعادة الحفظ") }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun QuestionPanel(session: LessonSession, topic: Topic, vm: GameViewModel) {
-    val question = session.currentQuestion(topic)
-    var hint by rememberSaveable(session.id, session.index) { mutableStateOf(false) }
-    Text("السؤال ${session.index + 1} من ${session.questionIds.size}", color = Paper)
-    if (session.topicId == "review-treasure") {
-        val goal = (session.questionIds.size + 1) / 2
-        Text("لفتح الصندوق: ${session.correct} من $goal إجابات صحيحة من المحاولة الأولى", color = Paper)
-    }
-    LinearProgressIndicator(progress = { session.index.toFloat() / session.questionIds.size }, modifier = Modifier.fillMaxWidth(),
-        color = Gold, trackColor = Color.White.copy(alpha = .2f))
-    PaperCard(Modifier.fillMaxWidth()) {
-        if (session.guardian) {
-            val region = session.topicId.removePrefix("guardian-")
-            SharedArt("guardians/$region/${if (session.guardianHealth == 0) "happy" else if (session.lastCorrect == true) "hit" else "ok"}", null, Modifier.fillMaxWidth().height(100.dp))
-            Text("قوة الحارس: ${session.guardianHealth}  •  القلوب: ${session.hearts} / 3",
-                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-        }
-        TypedNarration(AnnotatedString(question.prompt), MaterialTheme.typography.titleLarge.copy(textDirection = TextDirection.ContentOrLtr))
-        question.art.forEach { id -> SharedArt(id, "رسم السؤال: ${question.prompt}", Modifier.fillMaxWidth().height(150.dp)) }
-        if (question.stimulus.isNotEmpty()) {
-            Text(question.stimulus, Modifier.fillMaxWidth().padding(vertical = 14.dp), style = MaterialTheme.typography.headlineLarge, textAlign = TextAlign.Center)
-        }
-        if (topic.kind == ActivityKind.Build) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                question.slots.forEachIndexed { slot, label ->
-                    val chosen = session.selection.getOrNull(slot)
-                    MotionOutlinedButton(onClick = { chosen?.let(vm::choose) }, enabled = chosen != null && !session.resolved,
-                        modifier = Modifier.heightIn(min = 60.dp), shape = RoundedCornerShape(12.dp)) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(chosen?.let { question.choices[it] } ?: "…", style = MaterialTheme.typography.titleMedium)
-                            Text(label, style = MaterialTheme.typography.bodySmall)
-                        }
-                    }
-                }
-            }
-            HorizontalDivider(color = Sand)
-        }
-        if (question.number != null) {
-            MathControl(session, topic, vm)
-        } else if (topic.kind == ActivityKind.Word || topic.kind == ActivityKind.Build) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                session.choiceOrder(topic).forEach { i ->
-                    AnswerChip(question.choices[i], session, question, i, topic.kind == ActivityKind.Build && i in session.selection) { vm.choose(i) }
-                }
-            }
-        } else {
-            session.choiceOrder(topic).forEach { i ->
-                AnswerChip(question.choices[i], session, question, i, false, Modifier.fillMaxWidth()) { vm.choose(i) }
-            }
-        }
-        if (topic.kind == ActivityKind.Build && !session.resolved) GoldButton("تحقّق", session.selection.size == question.answer.size, vm::submit)
-        key(session.id, session.index) {
-            GamePanelValue(session.lastCorrect) { correct ->
-                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    val explanation = if (correct || session.resolved) question.explanation else "ليس تماماً… ${question.hint}"
-                    TypedNarration(AnnotatedString(explanation), MaterialTheme.typography.bodyLarge.copy(color = if (correct) Correct else Ink))
-                    if (session.resolved) {
-                        Text("${if (question.number?.acceptable != null) "مثال صحيح" else "الإجابة"}: ${question.answerText()}", fontWeight = FontWeight.Bold)
-                        val finished = session.index == session.questionIds.lastIndex ||
-                            (session.guardian && (session.guardianHealth == 0 || session.hearts == 0))
-                        GoldButton(if (finished) "نتيجة الرحلة" else "السؤال التالي", onClick = vm::nextQuestion)
-                    }
-                }
-            }
-        }
-        GamePanel(hint && !session.resolved) {
-            TypedNarration(AnnotatedString(question.hint), MaterialTheme.typography.bodyLarge.copy(color = Teal))
-        }
-        FlowRow {
-            MotionTextButton(onClick = { hint = !hint }) { Text(if (hint) "إخفاء التلميح" else "تلميح من هُدهُد") }
-            MotionTextButton(onClick = vm::review) { Text("أراجع الشرح") }
-        }
-    }
-}
-
-@Composable
-private fun AnswerChip(text: String, session: LessonSession, question: Question, index: Int, inTraySelection: Boolean,
-    modifier: Modifier = Modifier, onClick: () -> Unit) {
-    val isAnswer = session.resolved && index in question.answer
-    MotionOutlinedButton(onClick, modifier.heightIn(min = 52.dp), enabled = !session.resolved && !inTraySelection,
-        border = BorderStroke(if (isAnswer) 2.dp else 1.dp, if (isAnswer) Correct else Sand),
-        shape = RoundedCornerShape(14.dp),
-        colors = ButtonDefaults.outlinedButtonColors(contentColor = Ink, containerColor = Color.White,
-            disabledContainerColor = if (isAnswer) Correct.copy(alpha = .12f) else Paper,
-            disabledContentColor = if (isAnswer) Correct else Ink.copy(alpha = .5f))) {
-        Text(text, style = MaterialTheme.typography.titleMedium.copy(textDirection = TextDirection.ContentOrLtr), textAlign = TextAlign.Center)
-    }
-}
-
-@Composable
-private fun Journey(profile: Profile, vm: GameViewModel) {
+internal fun Journey(profile: Profile, vm: GameViewModel) {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { PaperCard(Modifier.fillMaxWidth()) {
             Text("${profile.name}  •  ${profile.totalStars} نجوم", style = MaterialTheme.typography.headlineSmall)
@@ -671,96 +348,5 @@ private fun Journey(profile: Profile, vm: GameViewModel) {
             Stars(record?.stars ?: 0)
             Text(if (record == null) "رحلة تنتظرك" else "المحاولات: ${record.plays}  •  أفضل نتيجة: ${(record.best * 100).toInt()}%")
         } }
-    }
-}
-
-@Composable
-private fun Settings(prefs: Preferences, busy: Boolean, change: (Preferences) -> Unit) {
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp)) {
-        PaperCard(Modifier.fillMaxWidth()) {
-            Text(wc("رحلة تناسبك", "Your voyage"), style = MaterialTheme.typography.headlineSmall)
-            SettingsControls(prefs, busy, change)
-        }
-    }
-}
-
-@Composable
-private fun SettingsControls(prefs: Preferences, busy: Boolean, change: (Preferences) -> Unit) {
-    val audio = LocalGameAudio.current
-    val haptics = LocalGameHaptics.current
-    Toggle(wc("الصوت", "Sound"), prefs.sound, !busy) { change(prefs.copy(sound = it)) }
-    VolumeSetting(wc("مستوى المؤثرات الصوتية", "Sound effects volume"), prefs.soundVolume, prefs.sound && !busy,
-        preview = { audio.setVolumes(it, prefs.musicVolume) },
-        commit = { change(prefs.copy(soundVolume = it)); audio.answer(true) })
-    Toggle(wc("الموسيقى", "Music"), prefs.music, prefs.sound && !busy) { change(prefs.copy(music = it)) }
-    VolumeSetting(wc("مستوى الموسيقى", "Music volume"), prefs.musicVolume, prefs.sound && prefs.music && !busy,
-        preview = { audio.setVolumes(prefs.soundVolume, it) },
-        commit = { change(prefs.copy(musicVolume = it)) })
-    Toggle(wc("الاهتزاز", "Vibration"), prefs.haptics, !busy) {
-        if (it) haptics.play(HapticCue.Success, preview = true)
-        change(prefs.copy(haptics = it))
-    }
-    Toggle(wc("حركة هادئة", "Reduced motion"), prefs.calm, !busy) { change(prefs.copy(calm = it)) }
-    Toggle(wc("خط أكبر", "Larger text"), prefs.largeText, !busy) { change(prefs.copy(largeText = it)) }
-}
-
-@Composable
-private fun VolumeSetting(label: String, saved: Float, enabled: Boolean,
-    preview: (Float) -> Unit, commit: (Float) -> Unit) {
-    var level by remember(saved) { mutableFloatStateOf(saved.coerceIn(0f, 1f)) }
-    Column(Modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-            Text("${(level * 100).roundToInt()}%", style = MaterialTheme.typography.labelLarge)
-        }
-        Slider(value = level, onValueChange = {
-            level = it
-            preview(it)
-        }, onValueChangeFinished = { commit(level) }, enabled = enabled,
-            modifier = Modifier.fillMaxWidth().semantics {
-                contentDescription = label
-                stateDescription = "${(level * 100).roundToInt()}%"
-            }, colors = SliderDefaults.colors(thumbColor = Gold, activeTrackColor = Teal))
-    }
-}
-
-@Composable
-private fun Toggle(label: String, value: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit) {
-    // One TalkBack stop for the whole row: the label is read once with the switch's state (#15).
-    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).gameToggleable(value, enabled = enabled, role = Role.Switch, onValueChange = onChange),
-        verticalAlignment = Alignment.CenterVertically) {
-        Text(label, Modifier.weight(1f))
-        Switch(value, onCheckedChange = null, enabled = enabled)
-    }
-}
-
-@Composable
-private fun About() {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val version = remember { runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull().orEmpty() }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        PaperCard(Modifier.fillMaxWidth()) {
-            Text("رحلات سندباد وياسمينة", style = MaterialTheme.typography.headlineSmall)
-            Text("مغامرة تعليمية مجانية مستوحاة من المنهاج السوري. تعمل دون إنترنت، ويحفظ هذا الجهاز تقدّم كل مغامر.")
-            Text("المحتوى التعليمي مسوّدة بانتظار مراجعة معلّمين سوريين.")
-            Text("الإصدار التجريبي $version لتطبيق أندرويد. ما زال بعض ما في نسخة الويب غير منقول إلى هذا التطبيق.")
-        }
-    }
-}
-
-@Composable
-private fun Feedback(session: LessonSession?) {
-    val haptics = LocalGameHaptics.current
-    val audio = LocalGameAudio.current
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
-    // Only feedback for answers submitted during this composition, not restoration.
-    var previous by remember { mutableStateOf(session?.let { "${it.id}:${it.index}:${it.attempts}:${it.finished}" }) }
-    LaunchedEffect(session?.id, session?.index, session?.attempts, session?.finished) {
-        val key = session?.let { "${it.id}:${it.index}:${it.attempts}:${it.finished}" }
-        if (previous != key && session != null && session.attempts > 0 && session.lastCorrect != null && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
-            haptics.play(if (session.lastCorrect == true) HapticCue.Success else HapticCue.Error)
-            JourneySound.feedback(audio, session.lastCorrect == true)
-        }
-        previous = key
     }
 }

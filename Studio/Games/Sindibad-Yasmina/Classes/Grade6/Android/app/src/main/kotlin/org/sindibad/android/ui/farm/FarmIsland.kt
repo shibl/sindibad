@@ -2,10 +2,6 @@
 
 package org.sindibad.android.ui.farm
 
-import org.sindibad.android.ui.MotionOutlinedButton
-import org.sindibad.android.ui.MotionTextButton
-import org.sindibad.android.ui.PressSurface
-import org.sindibad.android.ui.gameClickable
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.BorderStroke
@@ -38,14 +34,18 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import kotlin.math.sin
+import kotlin.random.Random
 import org.sindibad.android.GameViewModel
 import org.sindibad.android.audio.JourneySound
 import org.sindibad.android.audio.LocalGameAudio
 import org.sindibad.android.content.Topics
 import org.sindibad.android.domain.*
 import org.sindibad.android.ui.*
-import kotlin.math.sin
-import kotlin.random.Random
+import org.sindibad.android.ui.MotionOutlinedButton
+import org.sindibad.android.ui.MotionTextButton
+import org.sindibad.android.ui.PressSurface
+import org.sindibad.android.ui.gameClickable
 
 // «مزرعتي السعيدة» natively: a Compose Canvas scene with real buttons over every place (TalkBack), the
 // web's tool tray, small choices and quick review, played on the profile's saved farm (domain/FarmPlay.kt).

@@ -71,7 +71,6 @@ object SeaLayout {
             return Px((nx + 1) / 2 * width, (1 - ny) / 2 * height)
         }
 
-
         fun ground(x: Double, y: Double): V3? {
             val ray = f + r * ((2 * x / width - 1) * t * width / height) + u * ((1 - 2 * y / height) * t)
             if (ray.y >= -1e-6) return null

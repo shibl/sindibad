@@ -1,29 +1,26 @@
 package org.sindibad.android.ui.sea
 
-import org.sindibad.android.ui.MotionTextButton
-import org.sindibad.android.ui.gameClickable
 import android.view.TextureView
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsFocusedAsState
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateCentroid
 import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.*
-import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -37,31 +34,28 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
+import kotlin.math.roundToInt
 import org.sindibad.android.audio.JourneySound
 import org.sindibad.android.audio.LocalGameAudio
 import org.sindibad.android.domain.Island
 import org.sindibad.android.domain.Profile
 import org.sindibad.android.domain.isle.Quality
 import org.sindibad.android.domain.sailingIslands
+import org.sindibad.android.ui.BottomOrigin
 import org.sindibad.android.ui.GameHudBottomInsets
 import org.sindibad.android.ui.GamePanel
 import org.sindibad.android.ui.GamePanelValue
-import org.sindibad.android.ui.BottomOrigin
-import org.sindibad.android.ui.gameEntrance
-import org.sindibad.android.ui.Gold
-import org.sindibad.android.ui.Ink
 import org.sindibad.android.ui.HapticCue
+import org.sindibad.android.ui.Ink
 import org.sindibad.android.ui.LocalGameHaptics
+import org.sindibad.android.ui.MotionTextButton
 import org.sindibad.android.ui.Paper
+import org.sindibad.android.ui.gameClickable
+import org.sindibad.android.ui.gameEntrance
 import org.sindibad.android.ui.opening.*
-import kotlin.math.roundToInt
 
 /**
  * The sea map in 3D: the shared island models on the water, the ship with the hero aboard,
@@ -80,7 +74,6 @@ fun Sea3DMap(
 ) {
     var frame by remember { mutableStateOf<SeaLayout.Frame?>(null) }
     var renderer by remember { mutableStateOf<SeaRenderer?>(null) }
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
     val audio = LocalGameAudio.current
     val haptics by rememberUpdatedState(LocalGameHaptics.current)
     val enter by rememberUpdatedState(onIsland)
@@ -209,25 +202,7 @@ fun Sea3DMap(
         }
     }
 
-    val current = renderer
-    DisposableEffect(lifecycle, current) {
-        val r = current
-        val observer = LifecycleEventObserver { _, event ->
-            when (event) {
-                Lifecycle.Event.ON_RESUME -> r?.resume()
-                Lifecycle.Event.ON_PAUSE -> r?.pause()
-                else -> Unit
-            }
-        }
-        lifecycle.addObserver(observer)
-        if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) r?.resume()
-        onDispose {
-            lifecycle.removeObserver(observer)
-            // Only pause: this also runs when `renderer` is first set (the key changes),
-            // so destroying here killed the live renderer. AndroidView's onRelease destroys it.
-            r?.pause()
-        }
-    }
+    RunWhileResumed(renderer, { it.resume() }, { it.pause() })
 }
 
 @Composable

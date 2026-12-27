@@ -1,6 +1,5 @@
 package org.sindibad.android.ui.walk
 
-import android.graphics.BitmapFactory
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.geometry.Offset
@@ -17,16 +16,17 @@ import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.platform.LocalContext
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import org.sindibad.android.domain.walk.WalkPerson
-import org.sindibad.android.domain.walk.WalkFacing
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.sin
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.sindibad.android.domain.walk.WalkFacing
+import org.sindibad.android.domain.walk.WalkPerson
+import org.sindibad.android.ui.Ink
+import org.sindibad.android.ui.picture
 
-private val Outline = Color(0xFF3B2414)
 private val Shadow = Color(0x240C171F)
 
 internal data class HumanRig(val name: String, val skin: Color, val sleeve: Color, val trousers: Color,
@@ -53,15 +53,13 @@ internal fun rememberRigArt(names: List<String>): Map<String, ImageBitmap> {
         value = withContext(Dispatchers.IO) {
             val files = context.assets.list("png/rig").orEmpty()
             files.filter { file -> names.any { file == "$it.png" || file == "$it-prop.png" || file == "$it-back.png" || file == "$it-side.png" || (it == "hudhud" && file == "hudhud-wing.png") } }
-                .associate { file -> file.removeSuffix(".png") to context.assets.open("png/rig/$file").use {
-                    requireNotNull(BitmapFactory.decodeStream(it)).asImageBitmap()
-                } }
+                .associate { file -> file.removeSuffix(".png") to context.assets.picture("png/rig/$file").asImageBitmap() }
         }
     }.value
 }
 
 private fun DrawScope.bone(from: Offset, to: Offset, width: Float, color: Color) {
-    drawLine(Outline, from, to, width + 3f, StrokeCap.Round)
+    drawLine(Ink, from, to, width + 3f, StrokeCap.Round)
     drawLine(color, from, to, width, StrokeCap.Round)
 }
 
@@ -123,7 +121,7 @@ internal fun DrawScope.drawHumanRig(art: Map<String, ImageBitmap>, rig: HumanRig
             bone(knee, ankle, width - 2f, rig.trousers)
             if (rig.name == "hero-sindbad") bone(ankle - Offset(0f, 8f), ankle, 17f, Color(0xFFEFE1C2))
             val shoe = Offset(ankle.x + if (profileView) -6f else if (!directional && rig.hero) -3f * direction else 0f, ankle.y + 4)
-            drawOval(Outline, shoe - Offset(12f, 6f), Size(24f, 12f))
+            drawOval(Ink, shoe - Offset(12f, 6f), Size(24f, 12f))
             drawOval(rig.shoes, shoe - Offset(10f, 4.5f), Size(20f, 9f))
         }
 
@@ -152,7 +150,7 @@ internal fun DrawScope.drawHumanRig(art: Map<String, ImageBitmap>, rig: HumanRig
             translate(hand.x - original.x, hand.y - original.y) { drawImage(prop) }
         }
         for ((side, hand) in hands) {
-            drawCircle(Outline, 8f, hand)
+            drawCircle(Ink, 8f, hand)
             drawCircle(rig.skin, 6.2f, hand)
             drawCircle(rig.skin, 3.1f, hand + Offset(-side * 4f, -2f))
         }
@@ -160,14 +158,14 @@ internal fun DrawScope.drawHumanRig(art: Map<String, ImageBitmap>, rig: HumanRig
             val syllable = if (talking) (2.0 + 3.7 * abs(sin(time * 13.0))).toFloat() else 1.4f
             val center = Offset(100f + weight, 109f + bob)
             if (talking) {
-                drawOval(Outline, center - Offset(9f, syllable + 1), Size(18f, (syllable + 1) * 2))
+                drawOval(Ink, center - Offset(9f, syllable + 1), Size(18f, (syllable + 1) * 2))
                 drawOval(Color(0xFF87382E), center - Offset(7f, syllable), Size(14f, syllable * 2))
                 if (syllable > 3.5f) drawOval(Color(0xFFF4EFDE), center - Offset(5f, syllable), Size(10f, 2.4f))
             } else {
                 val smile = Path().apply {
                     moveTo(center.x - 7, center.y); quadraticTo(center.x, center.y + 4, center.x + 7, center.y)
                 }
-                drawPath(smile, Outline, style = Stroke(2f, cap = StrokeCap.Round))
+                drawPath(smile, Ink, style = Stroke(2f, cap = StrokeCap.Round))
             }
         }
     }

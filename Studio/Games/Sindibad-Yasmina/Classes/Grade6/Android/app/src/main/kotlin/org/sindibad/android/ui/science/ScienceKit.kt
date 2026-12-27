@@ -2,14 +2,12 @@
 
 package org.sindibad.android.ui.science
 
-import org.sindibad.android.ui.gameClickable
-import android.graphics.Typeface
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.border
@@ -25,15 +23,12 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
-import androidx.core.content.res.ResourcesCompat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import org.sindibad.android.R
 import org.sindibad.android.audio.Hit
 import org.sindibad.android.audio.MusicEngine
 import org.sindibad.android.audio.Score
@@ -41,9 +36,11 @@ import org.sindibad.android.audio.Synth
 import org.sindibad.android.domain.quest.*
 import org.sindibad.android.ui.Gold
 import org.sindibad.android.ui.Sand
+import org.sindibad.android.ui.gameClickable
 import org.sindibad.android.ui.quest.AnswerButton
 import org.sindibad.android.ui.quest.QuestActions
 import org.sindibad.android.ui.quest.QuestKit
+import org.sindibad.android.ui.rememberCanvasFont
 
 // The science island's part of the quest player (web: core/lab/games.ts): its steps are the shared kinds, so
 // the island only brings its pictures — drawn natively (ScienceViews), with a touch target per part read by
@@ -139,8 +136,7 @@ fun SciencePicture(
 ) {
     // Another island may lend its own drawing (the English island's whale, plant and planets).
     val view = drawn ?: ScienceViews[name] ?: return
-    val context = LocalContext.current
-    val font = remember { runCatching { ResourcesCompat.getFont(context, R.font.baloo_arabic_800) }.getOrNull() ?: Typeface.DEFAULT_BOLD }
+    val font = rememberCanvasFont()
     // Each part's experiment, 0..1: the parts found before the picture appeared (a restored step) are done.
     val initial = remember(key) { found }
     val progress = remember(key) { mutableStateMapOf<String, Float>() }

@@ -7,9 +7,9 @@ import android.media.AudioFormat
 import android.media.AudioManager
 import android.media.AudioTrack
 import android.media.MediaPlayer
-import android.os.Process
 import android.os.Handler
 import android.os.Looper
+import android.os.Process
 import android.util.Log
 import android.util.LruCache
 import kotlin.math.roundToLong
@@ -40,7 +40,9 @@ class MusicEngine(context: Context) {
     private var musicLevel = 1f
     private var enabled = false
 
-    private val pianoCache = LruCache<String, FloatArray>(48)
+    private val pianoCache = object : LruCache<String, FloatArray>(2 * 1024 * 1024) {
+        override fun sizeOf(key: String, value: FloatArray) = value.size * Float.SIZE_BYTES
+    }
     fun pianoNote(note: String) = pianoCache.get(note) ?: Synth.piano(note).also { pianoCache.put(note, it) }
 
     /** Called on the main thread by the activity lifecycle and the profile sound setting. */
@@ -80,7 +82,7 @@ class MusicEngine(context: Context) {
         lock.notifyAll()
     }
 
-    internal fun setAmbience(waves: FloatArray?, people: FloatArray?) = synchronized(lock) {
+    internal fun setAmbience(waves: ShortArray?, people: ShortArray?) = synchronized(lock) {
         if (!enabled && (waves != null || people != null)) return@synchronized
         ambience.set(waves, people)
         if (ambience.active) ensureOpen()

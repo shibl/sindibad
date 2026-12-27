@@ -1,9 +1,8 @@
 package org.sindibad.android.ui.walk
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.border
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -19,13 +18,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.*
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.sin
 import org.sindibad.android.audio.LocalGameAudio
 import org.sindibad.android.domain.Hero
 import org.sindibad.android.domain.walk.LettersJob
 import org.sindibad.android.ui.*
-import kotlin.math.sin
 
 /** The two guides offer optional hands-on play. Neither visit mints stars or repeatable pearls. */
 @Composable

@@ -11,15 +11,15 @@ import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
-import org.sindibad.android.domain.FarmRun
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
+import org.sindibad.android.domain.FarmRun
+import org.sindibad.android.ui.Ink
 
 // Native vector drawings of the farm (web: core/farm/models.ts, every model made in code).
 // All coordinates are scene units (FarmLayout.SIZE); the caller scales the canvas.
 
-private val Outline = Color(0xFF3B2414)
 private val Leaf = Color(0xFF4FAE45)
 private val LeafDark = Color(0xFF2F8A3A)
 private val LeafLight = Color(0xFF7CC85A)
@@ -29,12 +29,12 @@ private val Soil = mapOf("grass" to Color(0xFF7FBF55), "ploughed" to Color(0xFF9
 
 internal fun DrawScope.outlined(path: Path, fill: Color, width: Float = 4f) {
     drawPath(path, fill)
-    drawPath(path, Outline, style = Stroke(width))
+    drawPath(path, Ink, style = Stroke(width))
 }
 
 private fun DrawScope.blob(c: Offset, rx: Float, ry: Float, fill: Color, width: Float = 3f) {
     drawOval(fill, Offset(c.x - rx, c.y - ry), Size(rx * 2, ry * 2))
-    drawOval(Outline, Offset(c.x - rx, c.y - ry), Size(rx * 2, ry * 2), style = Stroke(width))
+    drawOval(Ink, Offset(c.x - rx, c.y - ry), Size(rx * 2, ry * 2), style = Stroke(width))
 }
 
 /** Sea, beach, the island's grass and the paths between places. */
@@ -72,7 +72,7 @@ internal fun DrawScope.drawPlot(r: SceneRect, crop: String?, run: FarmRun?, t: F
     val soil = Soil.getValue(if (run == null) "grass" else run.soil)
     drawRoundRect(Color(0xFF8A5A34), Offset(r.x, r.y + 8f), Size(r.w, r.h), CornerRadius(18f))
     drawRoundRect(soil, Offset(r.x, r.y), Size(r.w, r.h), CornerRadius(18f))
-    drawRoundRect(Outline, Offset(r.x, r.y), Size(r.w, r.h), CornerRadius(18f), style = Stroke(4f))
+    drawRoundRect(Ink, Offset(r.x, r.y), Size(r.w, r.h), CornerRadius(18f), style = Stroke(4f))
     when (run?.soil ?: "grass") {
         "ploughed", "rich" -> for (k in 1..4) {
             val y = r.y + r.h * k / 5
@@ -162,20 +162,20 @@ internal fun DrawScope.drawBarn(r: SceneRect) {
     val body = Path().apply { moveTo(r.x + 20f, r.bottom); lineTo(r.x + 20f, r.y + 80f); lineTo(r.cx, r.y + 10f); lineTo(r.right - 20f, r.y + 80f); lineTo(r.right - 20f, r.bottom); close() }
     outlined(body, Color(0xFFC0392B))
     drawRect(Color(0xFFF7E8D0), Offset(r.cx - 45f, r.bottom - 100f), Size(90f, 100f))
-    drawLine(Outline, Offset(r.cx - 45f, r.bottom - 100f), Offset(r.cx + 45f, r.bottom), 5f)
-    drawLine(Outline, Offset(r.cx + 45f, r.bottom - 100f), Offset(r.cx - 45f, r.bottom), 5f)
-    drawRect(Outline, Offset(r.cx - 45f, r.bottom - 100f), Size(90f, 100f), style = Stroke(4f))
-    drawCircle(Color(0xFFF7E8D0), 18f, Offset(r.cx, r.y + 70f)); drawCircle(Outline, 18f, Offset(r.cx, r.y + 70f), style = Stroke(4f))
+    drawLine(Ink, Offset(r.cx - 45f, r.bottom - 100f), Offset(r.cx + 45f, r.bottom), 5f)
+    drawLine(Ink, Offset(r.cx + 45f, r.bottom - 100f), Offset(r.cx - 45f, r.bottom), 5f)
+    drawRect(Ink, Offset(r.cx - 45f, r.bottom - 100f), Size(90f, 100f), style = Stroke(4f))
+    drawCircle(Color(0xFFF7E8D0), 18f, Offset(r.cx, r.y + 70f)); drawCircle(Ink, 18f, Offset(r.cx, r.y + 70f), style = Stroke(4f))
     // Silo
     drawRoundRect(Color(0xFFB0BEC5), Offset(r.right - 40f, r.y + 40f), Size(36f, r.h - 40f), CornerRadius(14f))
-    drawRoundRect(Outline, Offset(r.right - 40f, r.y + 40f), Size(36f, r.h - 40f), CornerRadius(14f), style = Stroke(3f))
+    drawRoundRect(Ink, Offset(r.right - 40f, r.y + 40f), Size(36f, r.h - 40f), CornerRadius(14f), style = Stroke(3f))
 }
 
 /** The dairy: a white house with a pot whose milk changes as the cheese is made. */
 internal fun DrawScope.drawDairy(r: SceneRect, run: FarmRun?, t: Float) {
     val body = Path().apply { moveTo(r.x + 10f, r.bottom); lineTo(r.x + 10f, r.y + 60f); lineTo(r.cx, r.y + 6f); lineTo(r.right - 10f, r.y + 60f); lineTo(r.right - 10f, r.bottom); close() }
     outlined(body, Color(0xFFF6F1E6))
-    drawRect(Color(0xFF4FA3D9), Offset(r.x + 30f, r.y + 80f), Size(50f, 40f)); drawRect(Outline, Offset(r.x + 30f, r.y + 80f), Size(50f, 40f), style = Stroke(3f))
+    drawRect(Color(0xFF4FA3D9), Offset(r.x + 30f, r.y + 80f), Size(50f, 40f)); drawRect(Ink, Offset(r.x + 30f, r.y + 80f), Size(50f, 40f), style = Stroke(3f))
     // The pot by the door
     val pot = Offset(r.right - 60f, r.bottom - 30f)
     blob(pot, 38f, 26f, Color(0xFF9EA7AD))
@@ -199,8 +199,8 @@ internal fun DrawScope.drawThermometer(c: Offset, value: Int, h: Float) {
     drawRoundRect(Color.White, Offset(c.x - 9f, c.y - h / 2), Size(18f, h), CornerRadius(9f))
     val filled = h * value.coerceIn(0, 100) / 100f
     drawRoundRect(Color(0xFFE53935), Offset(c.x - 5f, c.y + h / 2 - filled), Size(10f, filled), CornerRadius(5f))
-    drawRoundRect(Outline, Offset(c.x - 9f, c.y - h / 2), Size(18f, h), CornerRadius(9f), style = Stroke(3f))
-    drawCircle(Color(0xFFE53935), 12f, Offset(c.x, c.y + h / 2 + 6f)); drawCircle(Outline, 12f, Offset(c.x, c.y + h / 2 + 6f), style = Stroke(3f))
+    drawRoundRect(Ink, Offset(c.x - 9f, c.y - h / 2), Size(18f, h), CornerRadius(9f), style = Stroke(3f))
+    drawCircle(Color(0xFFE53935), 12f, Offset(c.x, c.y + h / 2 + 6f)); drawCircle(Ink, 12f, Offset(c.x, c.y + h / 2 + 6f), style = Stroke(3f))
 }
 
 /** The pen: fence, the Shami cow, the feeder, the trough and the milk bucket, as the cow quest goes on. */
@@ -217,11 +217,11 @@ internal fun DrawScope.drawPen(r: SceneRect, run: FarmRun?, t: Float, cowHappy: 
     drawLine(Color(0xFF9B6B3A), Offset(r.x, r.bottom - 10f), Offset(r.right, r.bottom - 10f), 6f)
     // feeder and trough
     val feeder = SceneRect(r.x + 24f, r.y + 200f, 90f, 40f)
-    drawRect(Color(0xFFA9773F), Offset(feeder.x, feeder.y), Size(feeder.w, feeder.h)); drawRect(Outline, Offset(feeder.x, feeder.y), Size(feeder.w, feeder.h), style = Stroke(3f))
+    drawRect(Color(0xFFA9773F), Offset(feeder.x, feeder.y), Size(feeder.w, feeder.h)); drawRect(Ink, Offset(feeder.x, feeder.y), Size(feeder.w, feeder.h), style = Stroke(3f))
     val fed = run != null && (step > 1 || "feed" in done)
     if (fed) { drawOval(Color(0xFFE0C35A), Offset(feeder.x + 6f, feeder.y - 10f), Size(40f, 18f)); drawOval(Color(0xFF7CC85A), Offset(feeder.x + 44f, feeder.y - 10f), Size(40f, 18f)) }
     val trough = SceneRect(r.right - 110f, r.y + 220f, 90f, 34f)
-    drawRect(Color(0xFF8D9AA3), Offset(trough.x, trough.y), Size(trough.w, trough.h)); drawRect(Outline, Offset(trough.x, trough.y), Size(trough.w, trough.h), style = Stroke(3f))
+    drawRect(Color(0xFF8D9AA3), Offset(trough.x, trough.y), Size(trough.w, trough.h)); drawRect(Ink, Offset(trough.x, trough.y), Size(trough.w, trough.h), style = Stroke(3f))
     if (run != null && (step > 1 || "drink" in done)) drawRect(Color(0xFF4FC3F7), Offset(trough.x + 4f, trough.y + 4f), Size(trough.w - 8f, 10f))
     drawCow(Offset(r.cx, r.y + 140f), t, cowHappy || fed, sparkle = run != null && step >= 3)
     if (run != null && "milk" in done || (run?.harvested ?: 0) > 0 && run?.quest == "cow") {
@@ -233,14 +233,14 @@ internal fun DrawScope.drawCow(c: Offset, t: Float, happy: Boolean, sparkle: Boo
     val bob = sin(t * 2 * PI.toFloat()) * 2f
     blob(Offset(c.x, c.y + bob), 62f, 36f, Color(0xFF9C6B43))
     blob(Offset(c.x - 20f, c.y - 6f + bob), 18f, 12f, Color(0xFF6D4C2F), 0f)
-    for (dx in listOf(-40f, -15f, 20f, 45f)) drawLine(Outline, Offset(c.x + dx, c.y + 26f), Offset(c.x + dx, c.y + 60f), 9f, StrokeCap.Round)
+    for (dx in listOf(-40f, -15f, 20f, 45f)) drawLine(Ink, Offset(c.x + dx, c.y + 26f), Offset(c.x + dx, c.y + 60f), 9f, StrokeCap.Round)
     val head = Offset(c.x + 66f, c.y - 22f + bob)
     blob(head, 26f, 22f, Color(0xFF9C6B43))
     drawLine(Color(0xFFEDE0C8), Offset(head.x - 14f, head.y - 18f), Offset(head.x - 24f, head.y - 34f), 6f, StrokeCap.Round)
     drawLine(Color(0xFFEDE0C8), Offset(head.x + 14f, head.y - 18f), Offset(head.x + 24f, head.y - 34f), 6f, StrokeCap.Round)
     blob(Offset(head.x + 6f, head.y + 10f), 14f, 9f, Color(0xFFF2B8A2), 2f)
-    drawCircle(Outline, 3.5f, Offset(head.x - 8f, head.y - 4f)); drawCircle(Outline, 3.5f, Offset(head.x + 10f, head.y - 4f))
-    if (happy) drawArc(Outline, 20f, 140f, false, Offset(head.x - 4f, head.y + 4f), Size(16f, 10f), style = Stroke(2.5f))
+    drawCircle(Ink, 3.5f, Offset(head.x - 8f, head.y - 4f)); drawCircle(Ink, 3.5f, Offset(head.x + 10f, head.y - 4f))
+    if (happy) drawArc(Ink, 20f, 140f, false, Offset(head.x - 4f, head.y + 4f), Size(16f, 10f), style = Stroke(2.5f))
     blob(Offset(c.x + 10f, c.y + 30f), 14f, 8f, Color(0xFFF2B8A2), 2f)
     if (sparkle) for (i in 0..2) drawStar(Offset(c.x + 4f + i * 14f, c.y + 46f), 6f, Color(0xFFFFF59D))
 }
@@ -258,9 +258,9 @@ internal fun DrawScope.drawStar(c: Offset, r: Float, color: Color) {
 internal fun DrawScope.drawHives(r: SceneRect, run: FarmRun?, t: Float) {
     listOf(0.18f, 0.5f, 0.82f).forEachIndexed { i, fx ->
         val x = r.x + r.w * fx - 34f; val y = r.y + 50f + (i % 2) * 20f
-        drawRect(Color(0xFFFFFFFF), Offset(x, y), Size(68f, 70f)); drawRect(Outline, Offset(x, y), Size(68f, 70f), style = Stroke(3f))
-        drawRect(Color(0xFFF2C14E), Offset(x - 6f, y - 12f), Size(80f, 14f)); drawRect(Outline, Offset(x - 6f, y - 12f), Size(80f, 14f), style = Stroke(3f))
-        drawRect(Outline, Offset(x + 26f, y + 58f), Size(16f, 6f))
+        drawRect(Color(0xFFFFFFFF), Offset(x, y), Size(68f, 70f)); drawRect(Ink, Offset(x, y), Size(68f, 70f), style = Stroke(3f))
+        drawRect(Color(0xFFF2C14E), Offset(x - 6f, y - 12f), Size(80f, 14f)); drawRect(Ink, Offset(x - 6f, y - 12f), Size(80f, 14f), style = Stroke(3f))
+        drawRect(Ink, Offset(x + 26f, y + 58f), Size(16f, 6f))
     }
     for (i in 0 until 7) {
         val a = t * 2 * PI.toFloat() + i * 0.9f
@@ -269,7 +269,7 @@ internal fun DrawScope.drawHives(r: SceneRect, run: FarmRun?, t: Float) {
     }
     if (run != null && run.step >= 1) drawEmoji(Offset(r.x + 10f, r.bottom - 40f), 36f, Color(0xFFEDE7F6))   // the beekeeper's suit
     if (run != null && (run.harvested > 0)) {
-        drawRect(Color(0xFFFFB300), Offset(r.right - 70f, r.bottom - 46f), Size(56f, 38f)); drawRect(Outline, Offset(r.right - 70f, r.bottom - 46f), Size(56f, 38f), style = Stroke(3f))
+        drawRect(Color(0xFFFFB300), Offset(r.right - 70f, r.bottom - 46f), Size(56f, 38f)); drawRect(Ink, Offset(r.right - 70f, r.bottom - 46f), Size(56f, 38f), style = Stroke(3f))
     }
 }
 
@@ -284,9 +284,9 @@ internal fun DrawScope.drawBee(c: Offset, s: Float, kind: String = "worker") {
     blob(Offset(c.x - s * 1.2f, c.y - s * ry), s * 1.1f, s * 0.7f, Color(0xFFE8F6FF), s * 0.2f)
     blob(Offset(c.x + s * 1.2f, c.y - s * ry), s * 1.1f, s * 0.7f, Color(0xFFE8F6FF), s * 0.2f)
     blob(c, s * rx, s * ry, Color(0xFFFFD23F), s * 0.25f)
-    for (k in listOf(-0.3f, 0.1f, 0.5f)) drawLine(Outline, Offset(c.x - s * rx * 0.9f, c.y + k * s * ry), Offset(c.x + s * rx * 0.9f, c.y + k * s * ry), s * 0.35f)
+    for (k in listOf(-0.3f, 0.1f, 0.5f)) drawLine(Ink, Offset(c.x - s * rx * 0.9f, c.y + k * s * ry), Offset(c.x + s * rx * 0.9f, c.y + k * s * ry), s * 0.35f)
     val head = Offset(c.x, c.y - s * ry - s * 0.5f)
-    drawCircle(Outline, s * 0.75f, head)
+    drawCircle(Ink, s * 0.75f, head)
     val eye = if (kind == "drone") s * 0.35f else s * 0.2f
     drawCircle(Color.White, eye, Offset(head.x - s * 0.35f, head.y)); drawCircle(Color.White, eye, Offset(head.x + s * 0.35f, head.y))
 }
@@ -296,17 +296,17 @@ internal fun DrawScope.drawBoard(r: SceneRect, orders: Int, ready: Boolean) {
     drawLine(Color(0xFF7A4F2D), Offset(r.x + 40f, r.y + 60f), Offset(r.x + 40f, r.bottom - 10f), 10f)
     drawLine(Color(0xFF7A4F2D), Offset(r.right - 40f, r.y + 60f), Offset(r.right - 40f, r.bottom - 10f), 10f)
     drawRoundRect(Color(0xFFB9824A), Offset(r.x + 14f, r.y + 20f), Size(r.w - 28f, 90f), CornerRadius(10f))
-    drawRoundRect(Outline, Offset(r.x + 14f, r.y + 20f), Size(r.w - 28f, 90f), CornerRadius(10f), style = Stroke(4f))
+    drawRoundRect(Ink, Offset(r.x + 14f, r.y + 20f), Size(r.w - 28f, 90f), CornerRadius(10f), style = Stroke(4f))
     repeat(orders.coerceAtMost(3)) { i ->
         drawRect(if (ready && i == 0) Color(0xFFFFF59D) else Color(0xFFFFF7E6), Offset(r.x + 30f + i * 46f, r.y + 34f), Size(36f, 54f))
-        drawRect(Outline, Offset(r.x + 30f + i * 46f, r.y + 34f), Size(36f, 54f), style = Stroke(2f))
+        drawRect(Ink, Offset(r.x + 30f + i * 46f, r.y + 34f), Size(36f, 54f), style = Stroke(2f))
     }
 }
 
 internal fun DrawScope.drawDock(r: SceneRect, ship: ImageBitmap?, t: Float) {
     drawRect(Color(0xFF9B6B3A), Offset(r.x, r.y + 40f), Size(150f, 46f))
     for (i in 0..4) drawLine(Color(0xFF6D4C2F), Offset(r.x + i * 36f, r.y + 40f), Offset(r.x + i * 36f, r.y + 110f), 8f)
-    drawRect(Outline, Offset(r.x, r.y + 40f), Size(150f, 46f), style = Stroke(3f))
+    drawRect(Ink, Offset(r.x, r.y + 40f), Size(150f, 46f), style = Stroke(3f))
     val bob = sin(t * 2 * PI.toFloat()) * 6f
     drawPng(ship, r.x + 120f, r.y + 60f + bob, 230f, 164f)
 }
@@ -361,7 +361,7 @@ internal fun DrawScope.drawHelper(id: String, c: Offset, s: Float, hop: Float = 
             blob(Offset(p.x - s * 0.85f, p.y), s * 0.3f, s * 0.6f, Color(0xFF6D4C2F), s * 0.06f)
             blob(Offset(p.x + s * 0.85f, p.y), s * 0.3f, s * 0.6f, Color(0xFF6D4C2F), s * 0.06f)
             blob(p, s * 0.85f, s * 0.8f, Color(0xFFC68B59), s * 0.08f)
-            drawCircle(Outline, s * 0.14f, Offset(p.x, p.y + s * 0.3f))
+            drawCircle(Ink, s * 0.14f, Offset(p.x, p.y + s * 0.3f))
             eyes(p, s)
         }
         else -> {   // kitty
@@ -371,16 +371,16 @@ internal fun DrawScope.drawHelper(id: String, c: Offset, s: Float, hop: Float = 
             }
             outlined(ears, Color(0xFFB0A8A0), s * 0.06f)
             blob(p, s * 0.85f, s * 0.75f, Color(0xFFB0A8A0), s * 0.08f)
-            for (side in listOf(-1f, 1f)) drawLine(Outline, Offset(p.x + side * s * 0.3f, p.y + s * 0.3f), Offset(p.x + side * s * 0.9f, p.y + s * 0.2f), s * 0.04f)
+            for (side in listOf(-1f, 1f)) drawLine(Ink, Offset(p.x + side * s * 0.3f, p.y + s * 0.3f), Offset(p.x + side * s * 0.9f, p.y + s * 0.2f), s * 0.04f)
             eyes(p, s)
         }
     }
 }
 
 private fun DrawScope.eyes(p: Offset, s: Float) {
-    drawCircle(Outline, s * 0.11f, Offset(p.x - s * 0.3f, p.y - s * 0.05f))
-    drawCircle(Outline, s * 0.11f, Offset(p.x + s * 0.3f, p.y - s * 0.05f))
-    drawArc(Outline, 20f, 140f, false, Offset(p.x - s * 0.2f, p.y + s * 0.1f), Size(s * 0.4f, s * 0.3f), style = Stroke(s * 0.06f))
+    drawCircle(Ink, s * 0.11f, Offset(p.x - s * 0.3f, p.y - s * 0.05f))
+    drawCircle(Ink, s * 0.11f, Offset(p.x + s * 0.3f, p.y - s * 0.05f))
+    drawArc(Ink, 20f, 140f, false, Offset(p.x - s * 0.2f, p.y + s * 0.1f), Size(s * 0.4f, s * 0.3f), style = Stroke(s * 0.06f))
 }
 
 /** The golden arrow over the next place to go (bounces unless calm). */

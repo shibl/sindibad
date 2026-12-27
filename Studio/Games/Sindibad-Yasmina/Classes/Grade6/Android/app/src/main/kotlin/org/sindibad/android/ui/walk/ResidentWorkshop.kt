@@ -1,6 +1,5 @@
 package org.sindibad.android.ui.walk
 
-import android.graphics.BitmapFactory
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -11,28 +10,24 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.*
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import org.sindibad.android.GameViewModel
-import org.sindibad.android.audio.JourneySound
 import org.sindibad.android.audio.LocalGameAudio
 import org.sindibad.android.content.ArabicTopics
 import org.sindibad.android.domain.*
 import org.sindibad.android.domain.walk.*
 import org.sindibad.android.ui.*
-
 
 internal val LettersJob.workplace: String get() = when (this) {
     LettersJob.Books -> "مكتبة سلمى"
@@ -78,7 +73,7 @@ internal fun locationImage(file: String): ImageBitmap? {
     val app = LocalContext.current.applicationContext
     return produceState<ImageBitmap?>(null, file) {
         value = withContext(Dispatchers.IO) {
-            app.assets.open("png/walk/$file.jpg").use { requireNotNull(BitmapFactory.decodeStream(it)).asImageBitmap() }
+            app.assets.picture("png/walk/$file.jpg").asImageBitmap()
         }
     }.value
 }
@@ -445,7 +440,6 @@ private fun SortDeliveries(job: LettersJob, table: Table, tray: List<Question>, 
         }
     }
 }
-
 
 /** The player leaves with the actual organised shelves, typeset pages or repaired letter, not a quiz transcript. */
 @Composable

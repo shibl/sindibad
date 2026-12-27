@@ -5,5 +5,5 @@ MP3 mirror and license: https://github.com/betterthanwell/wisdom-timer#-audio-at
 Downloaded from public/audio/ambient/ocean.mp3 in that repository.
 
 Sindibad edit: 4–45 second excerpt, filtered and leveled for quiet playback,
-with a one-second crossfade. The bundled file is 40 seconds of mono signed
-16-bit little-endian PCM at 22,050 Hz for the shared Android audio mixer.
+with a one-second crossfade. The bundled file is 40 seconds of mono
+Ogg Vorbis at 22,050 Hz, 12 dB louder than the edit, for the shared Android audio mixer.

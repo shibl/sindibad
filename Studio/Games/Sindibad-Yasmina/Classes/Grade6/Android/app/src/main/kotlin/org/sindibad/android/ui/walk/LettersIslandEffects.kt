@@ -12,12 +12,12 @@ import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
-import org.sindibad.android.ui.ArabicFont
-import org.sindibad.android.ui.Gold
-import org.sindibad.android.ui.Ink
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
+import org.sindibad.android.ui.ArabicFont
+import org.sindibad.android.ui.Gold
+import org.sindibad.android.ui.Ink
 
 /** Water arcs, falling droplets and ripples on the original fountain basin. */
 internal fun DrawScope.fountainWater(anchor: Offset, height: Float, time: Double, calm: Boolean) {

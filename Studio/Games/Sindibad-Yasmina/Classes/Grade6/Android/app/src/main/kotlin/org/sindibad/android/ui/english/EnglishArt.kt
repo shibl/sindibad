@@ -13,13 +13,13 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
-import org.sindibad.android.ui.science.INK
-import org.sindibad.android.ui.science.Pen
-import org.sindibad.android.ui.science.SciView
-import org.sindibad.android.ui.science.hex
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
+import org.sindibad.android.ui.Ink
+import org.sindibad.android.ui.hex
+import org.sindibad.android.ui.science.Pen
+import org.sindibad.android.ui.science.SciView
 
 // The English island's pictures (web: core/english/views.ts), drawn natively with the science island's Pen:
 //   art:<name>  small pictures for words with no good emoji (a seahorse, a zip wire, the stage, the planets…)
@@ -88,7 +88,7 @@ internal fun Pen.planet(id: String, cx: Float, cy: Float, r: Float, rays: Boolea
     circle(cx, cy, r, fill = hex(p.c2))
     circle(cx - r * .12f, cy - r * .12f, r * .82f, fill = hex(p.c))
     circle(cx - r * .38f, cy - r * .38f, r * .28f, fill = Color.White, alpha = .35f)
-    circle(cx, cy, r, stroke = INK, sw = 1.5)
+    circle(cx, cy, r, stroke = Ink, sw = 1.5)
     p.bands?.let { b ->
         line(cx - r * .95f, cy - r * .3f, cx + r * .95f, cy - r * .3f, hex(b), r * .13f, alpha = .7f)
         line(cx - r * .98f, cy + r * .15f, cx + r * .98f, cy + r * .15f, hex(b), r * .13f, alpha = .7f)
@@ -109,7 +109,7 @@ internal fun Pen.planet(id: String, cx: Float, cy: Float, r: Float, rays: Boolea
 // ---------- Small pictures, in 64 × 64 units ----------
 
 internal fun Pen.art(name: String) {
-    val ink = INK
+    val ink = Ink
     when (name) {
         "seahorse" -> {
             path("M36 10c8 0 12 6 10 12l-6 2c4 2 6 7 4 12-2 6-8 8-8 14 0 6 7 6 6 1-1-3-4-2-3 0", fill = hex("#f2a83a"))
@@ -189,7 +189,7 @@ fun looksOf(spec: String): Looks {
 
 internal fun Pen.person(spec: String) {
     val l = looksOf(spec)
-    val ink = INK
+    val ink = Ink
     val female = l.who in setOf("girl", "woman", "lady", "grandma")
     val child = l.who == "girl" || l.who == "boy"
     val hairCol = hex(HAIR.getValue(l.hair))
@@ -246,16 +246,16 @@ private val BODY = hex("#3f6db4"); private val FIN = hex("#2f5aa0")
 private val whale = SciView("whale") {
     gradient(0, 0, 320, 200, hex("#bfe9ff"), hex("#5fb6e8"), 14)
     path("M0 40 q20 -8 40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0", stroke = Color.White, sw = 3, alpha = .6f)
-    path("M262 92 C262 60 220 52 170 54 C120 56 80 66 64 84 C56 92 50 98 40 96 L46 116 C60 118 72 116 84 120 C120 134 200 140 240 126 C258 118 262 108 262 92Z", fill = BODY, stroke = INK, sw = 3)
+    path("M262 92 C262 60 220 52 170 54 C120 56 80 66 64 84 C56 92 50 98 40 96 L46 116 C60 118 72 116 84 120 C120 134 200 140 240 126 C258 118 262 108 262 92Z", fill = BODY, stroke = Ink, sw = 3)
     path("M250 112 C220 128 140 130 92 118 C130 140 210 142 246 122Z", fill = hex("#e8f2ff"), alpha = .9f)
     path("M232 108 h-30 M232 113 h-36 M228 118 h-38", stroke = hex("#9ab8e0"), sw = 2)
-    path("M46 98 C34 84 22 70 8 66 C14 80 22 90 30 100 C20 108 14 118 10 132 C26 126 38 116 48 112Z", fill = FIN, stroke = INK, sw = 3)
-    path("M120 58 C126 44 136 36 146 34 C142 44 142 52 146 56Z", fill = FIN, stroke = INK, sw = 3)
+    path("M46 98 C34 84 22 70 8 66 C14 80 22 90 30 100 C20 108 14 118 10 132 C26 126 38 116 48 112Z", fill = FIN, stroke = Ink, sw = 3)
+    path("M120 58 C126 44 136 36 146 34 C142 44 142 52 146 56Z", fill = FIN, stroke = Ink, sw = 3)
     ellipse(214, 56, 6, 2.5, fill = hex("#1f3a6a"))
     path("M214 52 C208 40 200 34 196 26 M214 52 C214 38 214 30 214 20 M214 52 C220 40 228 34 232 26", stroke = Color.White, sw = 3)
-    circle(236, 84, 5.5, fill = Color.White, stroke = INK, sw = 2); circle(237.5, 84.5, 3, fill = hex("#1f1612"))
-    path("M262 98 C250 104 236 106 222 104", stroke = INK, sw = 3)
-    path("M176 122 C170 138 160 150 148 156 C150 142 156 130 164 120Z", fill = FIN, stroke = INK, sw = 3)
+    circle(236, 84, 5.5, fill = Color.White, stroke = Ink, sw = 2); circle(237.5, 84.5, 3, fill = hex("#1f1612"))
+    path("M262 98 C250 104 236 106 222 104", stroke = Ink, sw = 3)
+    path("M176 122 C170 138 160 150 148 156 C150 142 156 130 164 120Z", fill = FIN, stroke = Ink, sw = 3)
 }
 
 private val plant = SciView("plant") {
@@ -270,10 +270,10 @@ private val plant = SciView("plant") {
     for (i in 0 until 5) {
         val a = i / 5f * 2 * PI.toFloat() - PI.toFloat() / 2
         val x = 160 + cos(a) * 10; val y = 30 + sin(a) * 10
-        turn(a * 180 / PI.toFloat(), x, y) { ellipse(x, y, 8, 6, fill = hex("#ec79a8"), stroke = INK, sw = 1.5) }
+        turn(a * 180 / PI.toFloat(), x, y) { ellipse(x, y, 8, 6, fill = hex("#ec79a8"), stroke = Ink, sw = 1.5) }
     }
-    circle(160, 30, 6, fill = hex("#ffd23f"), stroke = INK, sw = 1.5)
-    circle(128, 62, 11, fill = hex("#e8453c"), stroke = INK, sw = 2)
+    circle(160, 30, 6, fill = hex("#ffd23f"), stroke = Ink, sw = 1.5)
+    circle(128, 62, 11, fill = hex("#e8453c"), stroke = Ink, sw = 2)
     path("M128 51 l-3 -4 M128 51 l4 -3", stroke = hex("#2f7a3f"), sw = 2.5)
     path("M123 58 q2 -3 5 -3", stroke = Color.White, sw = 2, alpha = .7f)
     line(146, 66, 139, 62, hex("#3f9d3c"), 3)

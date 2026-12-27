@@ -10,6 +10,9 @@ import org.gradle.api.tasks.TaskAction
 import java.io.ByteArrayOutputStream
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import kotlin.math.ceil
+import kotlin.math.log2
+import kotlin.math.pow
 
 /** Only the shared 3D models the native sea and islands draw go into the APK, compacted, not the whole catalog. */
 abstract class CopySharedModels : DefaultTask() {
@@ -28,9 +31,10 @@ abstract class CopySharedModels : DefaultTask() {
 private typealias Json = MutableMap<String, Any?>
 
 /**
- * Lossless: the exported models repeat a vertex for every triangle that touches it and carry texture coordinates
- * without a texture. This keeps each distinct vertex once, behind an index, and drops the unused coordinates.
- * Every triangle keeps its exact positions, normals and colours.
+ * The exported models repeat a vertex for every triangle that touches it and carry texture coordinates without a
+ * texture. This keeps each distinct vertex once, behind an index, and drops the unused coordinates. Numbers are also
+ * rounded so that they compress: a position moves by at most 1/32768 of its mesh's size, a normal by about 1/4 degree.
+ * Triangles, their order and their colours stay the same.
  */
 object CompactGlb {
     private const val JSON_CHUNK = 0x4E4F534A
@@ -76,12 +80,29 @@ object CompactGlb {
             return ByteArray(size * count).also { for (i in 0 until count) System.arraycopy(bin, start + i * stride, it, i * size, size) }
         }
 
+        /** Rounds positions and normals in place, and the accessor's bounds with them. */
+        fun round(name: String, accessor: Json, data: ByteArray) {
+            if (accessor["componentType"].int() != 5126 || name != "POSITION" && name != "NORMAL") return
+            val floats = buffer(data).asFloatBuffer()
+            val all = FloatArray(floats.remaining()) { floats[it] }
+            val axes = (0..2).map { axis -> all.filterIndexed { i, _ -> i % 3 == axis } }
+            // A power of two, so every rounded number is exact in binary.
+            val step = if (name == "NORMAL") 1.0 / 128 else
+                2.0.pow(ceil(log2(axes.maxOf { it.max() - it.min() }.toDouble().coerceAtLeast(1e-6))) - 14)
+            for (i in all.indices) floats.put(i, (Math.rint(all[i] / step) * step).toFloat() + 0f)
+            if (name == "POSITION") for ((key, bound) in listOf("min" to { a: List<Float> -> a.min() }, "max" to { a -> a.max() }))
+                accessor[key] = axes.map { Math.rint(bound(it) / step) * step }
+        }
+
         for (primitive in primitives) {
             val material = primitive["material"].int()?.let { gltf.list("materials")[it] }
             val textured = material != null && "Texture" in JsonOutput.toJson(material)
             @Suppress("UNCHECKED_CAST")
             val attributes = (primitive["attributes"] as Map<String, Any?>).filterKeys { textured || !it.startsWith("TEXCOORD") }
-            val columns = attributes.map { (name, id) -> Triple(name, accessors[id.int()!!], values(accessors[id.int()!!])) }
+            val columns = attributes.map { (name, id) ->
+                val accessor = accessors[id.int()!!]
+                Triple(name, accessor, values(accessor).also { round(name, accessor, it) })
+            }
             val count = columns.first().second["count"].int()!!
             val order = primitive["indices"].int()?.let { id ->
                 val accessor = accessors[id]; val raw = buffer(values(accessor))

@@ -1,10 +1,10 @@
 package org.sindibad.android.ui.sea
 
-import org.sindibad.android.ui.sea.SeaLayout.V3
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.sin
+import org.sindibad.android.ui.sea.SeaLayout.V3
 
 /** A visibility graph around the shoreline, with room for the ship's hull. */
 internal class SeaPassage(private val shores: Collection<V3>) {

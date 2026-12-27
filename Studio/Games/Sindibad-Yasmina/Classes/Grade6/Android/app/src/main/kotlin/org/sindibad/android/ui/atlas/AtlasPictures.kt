@@ -1,6 +1,5 @@
 package org.sindibad.android.ui.atlas
 
-import android.graphics.Typeface
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -28,18 +27,17 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
-import androidx.core.content.res.ResourcesCompat
-import org.sindibad.android.R
 import org.sindibad.android.domain.atlas.MapLayout
 import org.sindibad.android.domain.atlas.MapSpot
 import org.sindibad.android.domain.atlas.SpotKind
 import org.sindibad.android.domain.atlas.TimelineEvent
 import org.sindibad.android.ui.Gold
+import org.sindibad.android.ui.Ink
 import org.sindibad.android.ui.Sand
+import org.sindibad.android.ui.rememberCanvasFont
 import org.sindibad.android.ui.science.Pen
 
 // The atlas island's pictures drawn natively (web: core/atlas/views.ts and its style.css colours): maps from the
@@ -62,14 +60,7 @@ private val RIVER = Color(0xFF3F9AD6); private val RIVER_ON = Color(0xFF1F6FD6)
 private val RED = Color(0xFFE8453C); private val PEAK = Color(0xFFA07A4F); private val PEAK_LINE = Color(0xFF6B4A2A)
 private val AREA = Color(0x59F0C878); private val AREA_LINE = Color(0xFFC9962A)
 private val SEA_SPOT = Color(0x2E3F8FD6); private val SEA_LINE = Color(0xFF3F8FD6); private val SEA_TEXT = Color(0xFF1F5F9A)
-private val INK = Color(0xFF3B2414)
 private val DASH = PathEffect.dashPathEffect(floatArrayOf(3f, 2f))
-
-@Composable
-private fun rememberFont(): Typeface {
-    val context = LocalContext.current
-    return remember { runCatching { ResourcesCompat.getFont(context, R.font.baloo_arabic_800) }.getOrNull() ?: Typeface.DEFAULT_BOLD }
-}
 
 /** The glow's soft pulse (still in calm mode). */
 @Composable
@@ -101,7 +92,7 @@ private class MapPaths(layout: MapLayout) {
 @Composable
 fun AtlasMapView(layout: MapLayout, looks: Map<String, SpotLook>, calm: Boolean, description: String, labelStep: Boolean = false,
     onTap: (String) -> Unit) {
-    val font = rememberFont()
+    val font = rememberCanvasFont()
     val paths = remember(layout) { MapPaths(layout) }
     val glow by pulse(calm)
     val density = LocalDensity.current
@@ -149,7 +140,7 @@ private fun DrawScope.drawMap(layout: MapLayout, paths: MapPaths, looks: Map<Str
     // Countries, dot countries and lakes that are places, then the marked dots, then the rest on top (web order).
     for (s in spots) if (s.kind == SpotKind.Country || s.kind == SpotKind.Dot || s.kind == SpotKind.Lake) drawSpot(s, paths, looks[s.id], glow, labelStep, pen)
     scale(k, k, Offset.Zero) {
-        for (d in layout.decor.dots) { drawCircle(ARAB, 4f, Offset(d[0], d[1])); drawCircle(INK, 4f, Offset(d[0], d[1]), style = Stroke(1.5f)) }
+        for (d in layout.decor.dots) { drawCircle(ARAB, 4f, Offset(d[0], d[1])); drawCircle(Ink, 4f, Offset(d[0], d[1]), style = Stroke(1.5f)) }
         for (c in layout.decor.cities) city(c[0], c[1], true)
         for (y in layout.decor.lines) drawLine(RED, Offset(0f, y), Offset(layout.w, y), 1.4f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(5f, 4f)))
         for (m in layout.decor.mountains) peaks(m)
@@ -162,8 +153,8 @@ private fun DrawScope.drawMap(layout: MapLayout, paths: MapPaths, looks: Map<Str
         val (size, color) = when (s.kind) { SpotKind.Country -> 11 to Pen.LABEL; SpotKind.Water -> 13 to SEA_TEXT; else -> 13 to Pen.LABEL }
         pen.text(name, s.labelX, s.labelY, size, color, halo = true)
     }
-    pen.text("ش", layout.w - 12, 18, 12, INK)
-    pen.poly(layout.w - 12, 22f, layout.w - 16, 31f, layout.w - 12, 28f, layout.w - 8, 31f, fill = INK)
+    pen.text("ش", layout.w - 12, 18, 12, Ink)
+    pen.poly(layout.w - 12, 22f, layout.w - 16, 31f, layout.w - 12, 28f, layout.w - 8, 31f, fill = Ink)
 }
 
 private fun DrawScope.drawSpot(s: MapSpot, paths: MapPaths, look: SpotLook?, glow: Float, labelStep: Boolean, pen: Pen) {
@@ -185,7 +176,7 @@ private fun DrawScope.drawSpot(s: MapSpot, paths: MapPaths, look: SpotLook?, glo
                 drawPath(p, fill); drawPath(p, line, style = Stroke(w, join = StrokeJoin.Round))
                 if (lit) { drawPath(p, Gold.copy(alpha = .35f * glow)); drawPath(p, Gold, alpha = glow, style = Stroke(2.4f, join = StrokeJoin.Round)) }
             }
-            SpotKind.Dot -> { drawCircle(ARAB, 4f, Offset(s.x, s.y)); drawCircle(INK, 4f, Offset(s.x, s.y), style = Stroke(1.5f)) }
+            SpotKind.Dot -> { drawCircle(ARAB, 4f, Offset(s.x, s.y)); drawCircle(Ink, 4f, Offset(s.x, s.y), style = Stroke(1.5f)) }
             SpotKind.Lake -> lake(s.x, s.y, s.ellipse!!)
             SpotKind.Line -> drawLine(RED, Offset(0f, s.y), Offset(320f, s.y), if (found) 2.2f else 1.4f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(5f, 4f)))
             SpotKind.Mountain -> peaks(s.paths.first())
@@ -229,7 +220,7 @@ private fun DrawScope.peaks(m: FloatArray) {
 /** The timeline (web timelineHTML): 320 × 190, the earliest on the right; a found event shows its name. */
 @Composable
 fun TimelineView(events: List<TimelineEvent>, looks: Map<String, SpotLook>, calm: Boolean, description: String, onTap: (String) -> Unit) {
-    val font = rememberFont()
+    val font = rememberCanvasFont()
     val glow by pulse(calm)
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val k = maxWidth / 320f
@@ -246,7 +237,7 @@ fun TimelineView(events: List<TimelineEvent>, looks: Map<String, SpotLook>, calm
                         pen.rect(h[0], h[1], h[2], h[3], fill = Gold.copy(alpha = .28f * glow), stroke = Color(0xFFE0A400), sw = 2, r = 10, alpha = 1f)
                     }
                     pen.line(e.x, 100, e.x, if (e.up) 70 else 130, Color(0xFFC9A96A), 2)
-                    pen.circle(e.x, 100, 7, fill = if (look?.found == true) MARK else Color.White, stroke = INK, sw = 2.5)
+                    pen.circle(e.x, 100, 7, fill = if (look?.found == true) MARK else Color.White, stroke = Ink, sw = 2.5)
                     pen.text(e.label, e.yearX, e.yearY, 11, PEAK_LINE)
                     look?.name?.let { pen.text(it, e.nameX, e.nameY, 12, Pen.LABEL, halo = true) }
                 }

@@ -1,6 +1,5 @@
 package org.sindibad.android.ui.opening
 
-import org.sindibad.android.ui.gameClickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -29,6 +28,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.random.Random
 import kotlinx.coroutines.delay
 import kotlinx.serialization.Serializable
 import org.sindibad.android.AppUiState
@@ -38,16 +38,16 @@ import org.sindibad.android.domain.GameLanguage
 import org.sindibad.android.domain.Hero
 import org.sindibad.android.domain.Profile
 import org.sindibad.android.domain.sailingIslands
-import org.sindibad.android.ui.GameHudBottomInsets
-import org.sindibad.android.ui.Gold
 import org.sindibad.android.ui.BottomOrigin
+import org.sindibad.android.ui.GameHudBottomInsets
 import org.sindibad.android.ui.GamePanelValue
+import org.sindibad.android.ui.Gold
 import org.sindibad.android.ui.Ink
 import org.sindibad.android.ui.Paper
 import org.sindibad.android.ui.SharedArt
+import org.sindibad.android.ui.gameClickable
 import org.sindibad.android.ui.sea.bestStars
 import org.sindibad.android.ui.sea.maxStars
-import kotlin.random.Random
 
 @Serializable internal data class WebCopy(val ar: String, val en: String) {
     fun local(language: GameLanguage) = language.copy(ar, en)

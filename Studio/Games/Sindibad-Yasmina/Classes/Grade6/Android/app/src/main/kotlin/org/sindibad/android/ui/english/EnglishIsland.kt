@@ -2,9 +2,6 @@
 
 package org.sindibad.android.ui.english
 
-import org.sindibad.android.ui.MotionOutlinedButton
-import org.sindibad.android.ui.MotionButton
-import org.sindibad.android.ui.PressSurface
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -15,7 +12,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,13 +37,15 @@ import org.sindibad.android.domain.english.HelloSign
 import org.sindibad.android.domain.english.WordBook
 import org.sindibad.android.domain.english.WordGroup
 import org.sindibad.android.domain.english.hasWord
-import org.sindibad.android.domain.islands
 import org.sindibad.android.domain.quest.*
 import org.sindibad.android.ui.*
+import org.sindibad.android.ui.MotionButton
+import org.sindibad.android.ui.MotionOutlinedButton
+import org.sindibad.android.ui.PressSurface
 import org.sindibad.android.ui.quest.AnswerButton
-import org.sindibad.android.ui.quest.HelperLine
-import org.sindibad.android.ui.science.StickerBook
-import org.sindibad.android.ui.science.hex
+import org.sindibad.android.ui.quest.FinishedWords
+import org.sindibad.android.ui.quest.IslandHome
+import org.sindibad.android.ui.quest.PlaceGroup
 
 // «جزيرة Hello» natively (web: core/english/english.ts): the parrot بولي, the town's twelve places grouped by the
 // book's four blocks of units, the HELLO sign (a star for each quest finished once, a letter for every five), the
@@ -59,35 +57,16 @@ internal fun EnglishIsland(profile: Profile, vm: GameViewModel) {
     val book = remember { QuestBooks.get(ENGLISH) }
     val done = HelloSign.bulbs(profile)
     val total = book.quests.size
-    val next = book.quests.firstOrNull { !profile.questDone(ENGLISH, it.id) }
-    val station: (String) -> Station? = { id -> book.stations.firstOrNull { it.id == id } }
-    val firstVisit = rememberSaveable { ENGLISH !in profile.helpersMet }
-    LaunchedEffect(Unit) { if (ENGLISH !in profile.helpersMet) vm.meetHelper(ENGLISH) }
-    var line by rememberSaveable(stateSaver = LineSaver) {
-        mutableStateOf(when {
-            firstVisit -> Line(book.helper.hello, Mood.Cheer)
-            next != null -> Line("${book.helper.back} الدرس التالي: **${next.title}** في ${station(next.station)?.name.orEmpty()}. اتبع السهم الذهبي! ✨", Mood.Happy)
-            else -> Line("${book.helper.back} أضأت لافتة HELLO كلها! 🌟", Mood.Happy)
-        })
-    }
-    val island = islands.first { it.id == ENGLISH }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item {
-            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
-                SharedArt("islands/${island.art}", null, Modifier.height(120.dp))
-                Text(island.subject, color = Color.White, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
-            }
-        }
-        item {
-            PressSurface(onClick = {
-                line = next?.let { Line("الدرس التالي: **${it.title}** في ${station(it.station)?.name.orEmpty()}. اضغط على اسم المكان فوقه السهم الذهبي! ✨", Mood.Think) }
-                    ?: Line("أضأت لافتة HELLO كلها! 🌟", Mood.Think)
-            }, color = Color.Transparent) { HelperLine(book.helper.name, line) { mood, m -> ParrotHelper(mood, m) } }
-        }
+    IslandHome(ENGLISH, book, profile, vm,
+        FinishedWords("أضأت لافتة HELLO كلها! 🌟", "أضأت لافتة HELLO كلها! 🌟",
+            "🌟 أنهيت دروس الجزيرة كلها! لافتة HELLO مضاءة، وكل الدروس تنتظر المراجعة 🔁"),
+        book.blocks.map { block -> PlaceGroup(block.name, block.color, book.stations.filter { blockOf(it) == block.n }, english = true) },
+        helper = { mood, m -> ParrotHelper(mood, m) }, album = "الإنكليزية", bookLine = Bidi::en,
+    ) { say ->
         item {
             HelloSignCard(done, total) {
-                line = if (done == total) Line("لافتة HELLO مضاءة كلها! 🌟 كل نجمة فيها درس أتقنته.", Mood.Cheer)
-                    else Line("في لافتة HELLO $done من $total نجوم مضيئة. كل درس تُنهيه يضيء نجمة، وكل خمسة دروس تضيء حرفاً! ⭐", if (done > 0) Mood.Cheer else Mood.Happy)
+                say(if (done == total) Line("لافتة HELLO مضاءة كلها! 🌟 كل نجمة فيها درس أتقنته.", Mood.Cheer)
+                    else Line("في لافتة HELLO $done من $total نجوم مضيئة. كل درس تُنهيه يضيء نجمة، وكل خمسة دروس تضيء حرفاً! ⭐", if (done > 0) Mood.Cheer else Mood.Happy))
             }
         }
         item {
@@ -96,29 +75,11 @@ internal fun EnglishIsland(profile: Profile, vm: GameViewModel) {
                 Text("📖 دفتر كلماتي", style = MaterialTheme.typography.titleMedium)
             }
         }
-        if (next == null) item {
-            Surface(color = Gold.copy(alpha = .25f), shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth()) {
-                Text("🌟 أنهيت دروس الجزيرة كلها! لافتة HELLO مضاءة، وكل الدروس تنتظر المراجعة 🔁", Modifier.padding(12.dp), style = MaterialTheme.typography.bodyLarge)
-            }
-        }
-        book.blocks.forEach { block ->
-            item(key = "block${block.n}") {
-                Surface(color = hex(block.color), shape = RoundedCornerShape(12.dp)) {
-                    Text(block.name, Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
-                        color = Color.White, fontWeight = FontWeight.Bold, style = enStyle(MaterialTheme.typography.titleMedium))
-                }
-            }
-            items(book.stations.filter { blockOf(it) == block.n }, key = { it.id }) { st -> StationCard(st, book, profile, next, vm) }
-        }
-        item { StickerBook(book.stickers, profile.stickers, "📒 ألبوم الملصقات: الإنكليزية") }
-        item { Text("مسودة محتوى، بانتظار مراجعة معلّمين سوريين", color = Paper.copy(alpha = .8f), style = MaterialTheme.typography.bodySmall) }
     }
 }
 
 /** The book's block of a place: units 1–5, 6–10, 11–15, 16–20 (web BLOCKS). */
 fun blockOf(st: Station) = ((st.unit ?: 1) - 1) / 5 + 1
-
-private val LineSaver = Saver<Line, List<String>>(save = { listOf(it.text, it.mood.name) }, restore = { Line(it[0], Mood.valueOf(it[1])) })
 
 /** The HELLO sign: a star bulb for each quest finished once; a letter for every five (web english.ts reward()). */
 @Composable
@@ -132,7 +93,7 @@ private fun HelloSignCard(n: Int, total: Int, say: () -> Unit) {
                 horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)) {
                 HelloSign.WORD.forEachIndexed { i, c ->
                     // At most 48 dp each, smaller on a 320 dp phone so all five letters fit (#15).
-                    Box(Modifier.weight(1f, fill = false).widthIn(max = 48.dp).aspectRatio(1f).background(if (i < lit) Gold else Color(0x223B2414), RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) {
+                    Box(Modifier.weight(1f, fill = false).widthIn(max = 48.dp).aspectRatio(1f).background(if (i < lit) Gold else Ink.copy(alpha = .13f), RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) {
                         Text(c.toString(), fontSize = 26.sp, fontWeight = FontWeight.Bold, color = if (i < lit) Ink else Ink.copy(alpha = .3f))
                     }
                 }
@@ -141,51 +102,13 @@ private fun HelloSignCard(n: Int, total: Int, say: () -> Unit) {
         FlowRow(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { contentDescription = "$n من $total نجوم مضيئة" },
             horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             repeat(total) { i ->
-                Box(Modifier.size(24.dp).background(if (i < n) Color(0xFFFFE27A) else Color(0x223B2414), CircleShape), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(24.dp).background(if (i < n) Color(0xFFFFE27A) else Ink.copy(alpha = .13f), CircleShape), contentAlignment = Alignment.Center) {
                     Text(if (i < n) "⭐" else "", fontSize = 12.sp)
                 }
             }
         }
         if (n == total) Text("✨ لافتة HELLO تضيء الشاطئ كله", color = Teal, fontWeight = FontWeight.Bold)
         MotionOutlinedButton(onClick = say, Modifier.heightIn(min = 48.dp)) { Text("⭐ اللافتة") }
-    }
-}
-
-@Composable
-private fun StationCard(st: Station, book: QuestBook, profile: Profile, next: Quest?, vm: GameViewModel) {
-    val isNext = next?.station == st.id
-    Surface(color = Paper, shape = RoundedCornerShape(20.dp), border = BorderStroke(if (isNext) 3.dp else 1.dp, if (isNext) Gold else Sand)) {
-        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(st.icon, fontSize = 28.sp)
-                Text(st.name, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-                if (isNext) Text("⬅ السهم الذهبي", color = Color(0xFFAE7308), fontWeight = FontWeight.Bold)
-            }
-            book.questsAt(st.id).forEach { q ->
-                val done = profile.questDone(ENGLISH, q.id)
-                val stars = profile.topics[q.topic]?.stars ?: 0
-                Surface(color = if (done) Color(0xFFF3EEDF) else Color.White, shape = RoundedCornerShape(16.dp),
-                    border = BorderStroke(if (q == next) 2.dp else 1.dp, if (q == next) Gold else Sand)) {
-                    Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(q.icon, fontSize = 24.sp)
-                            Column(Modifier.weight(1f)) {
-                                Text(q.title, style = MaterialTheme.typography.titleMedium)
-                                Text("من الكتاب: ${q.book.joinToString("، ") { "«${Bidi.en(it)}»" }}", style = MaterialTheme.typography.bodySmall)
-                            }
-                            book.sticker(q.sticker)?.let { s -> Text(if (profile.hasSticker(s.id)) s.icon else "📒", fontSize = 20.sp,
-                                modifier = Modifier.semantics { contentDescription = if (profile.hasSticker(s.id)) "ملصق ${s.name}" else "في هذا الدرس ملصق" }) }
-                        }
-                        if (done) Stars(stars)
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            MotionButton(onClick = { vm.startQuest(ENGLISH, q.id) }, Modifier.heightIn(min = 48.dp).weight(1f),
-                                colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Ink)) { Text(if (done) "↻ العب مجدداً" else "ابدأ ▶") }
-                            if (done) MotionOutlinedButton(onClick = { vm.startTopic(q.topic) }, Modifier.heightIn(min = 48.dp).weight(1f)) { Text("🔁 راجع") }
-                        }
-                    }
-                }
-            }
-        }
     }
 }
 
@@ -315,7 +238,7 @@ fun ParrotHelper(mood: Mood, modifier: Modifier = Modifier) {
         val s = size.minDimension
         val ox = (size.width - s) / 2; val oy = (size.height - s) / 2
         fun o(x: Float, y: Float) = Offset(ox + x * s, oy + y * s)
-        val ink = Color(0xFF3B2414); val green = Color(0xFF3FB55A); val red = Color(0xFFE8453C); val beak = Color(0xFFF2C14E)
+        val ink = Ink; val green = Color(0xFF3FB55A); val red = Color(0xFFE8453C); val beak = Color(0xFFF2C14E)
         // A red crest, the head, a white face patch.
         val crest = Path().apply { moveTo(o(.42f, .2f).x, o(.42f, .2f).y); quadraticTo(o(.36f, .02f).x, o(.36f, .02f).y, o(.56f, .1f).x, o(.56f, .1f).y); quadraticTo(o(.6f, .16f).x, o(.6f, .16f).y, o(.56f, .22f).x, o(.56f, .22f).y); close() }
         drawPath(crest, red)

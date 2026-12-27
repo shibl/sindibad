@@ -3,11 +3,6 @@ package org.sindibad.android.ui.isle
 import android.content.Context
 import android.view.TextureView
 import com.google.android.filament.gltfio.FilamentAsset
-import org.sindibad.android.content.Places
-import org.sindibad.android.domain.isle.IsleWorld
-import org.sindibad.android.domain.isle.P3
-import org.sindibad.android.domain.isle.Quality
-import org.sindibad.android.ui.sea.FilamentStage
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -15,6 +10,11 @@ import kotlin.math.exp
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.sin
+import org.sindibad.android.content.Places
+import org.sindibad.android.domain.isle.IsleWorld
+import org.sindibad.android.domain.isle.P3
+import org.sindibad.android.domain.isle.Quality
+import org.sindibad.android.ui.sea.FilamentStage
 
 /**
  * One walkable 3D island, drawn natively with Filament: its terraces (the shared terrain

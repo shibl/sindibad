@@ -1,8 +1,8 @@
 package org.sindibad.android.domain.quest
 
+import kotlin.random.Random
 import org.sindibad.android.domain.Mood
 import org.sindibad.android.domain.english.Bidi
-import kotlin.random.Random
 
 /**
  * The rules of the English island's games (web: core/english/games.ts), as pure functions of the step and its

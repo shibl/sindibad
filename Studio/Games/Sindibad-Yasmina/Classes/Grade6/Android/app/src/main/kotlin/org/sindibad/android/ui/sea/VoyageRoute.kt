@@ -1,14 +1,13 @@
 package org.sindibad.android.ui.sea
 
-import org.sindibad.android.ui.PressSurface
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -17,18 +16,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 import org.sindibad.android.audio.JourneySound
 import org.sindibad.android.audio.LocalGameAudio
 import org.sindibad.android.content.Topics
 import org.sindibad.android.domain.Island
-import org.sindibad.android.domain.sailingIslands
 import org.sindibad.android.domain.Profile
+import org.sindibad.android.domain.sailingIslands
 import org.sindibad.android.ui.*
+import org.sindibad.android.ui.PressSurface
 import org.sindibad.android.ui.opening.*
-import androidx.compose.ui.unit.sp
 
 internal fun Island.bestStars(profile: Profile): Int =
     if (id == "treasure") profile.topics["review-treasure"]?.stars ?: 0

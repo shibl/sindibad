@@ -2,12 +2,7 @@
 
 package org.sindibad.android.ui.art
 
-import org.sindibad.android.ui.MotionOutlinedButton
-import org.sindibad.android.ui.MotionTextButton
-import org.sindibad.android.ui.MotionButton
-import org.sindibad.android.ui.PressSurface
 import android.graphics.Bitmap
-import androidx.core.graphics.createBitmap
 import android.graphics.DashPathEffect
 import android.graphics.Paint
 import android.graphics.Path
@@ -40,6 +35,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.graphics.createBitmap
+import java.util.UUID
 import org.sindibad.android.GameViewModel
 import org.sindibad.android.Screen
 import org.sindibad.android.domain.Mood
@@ -50,8 +47,11 @@ import org.sindibad.android.domain.art.EaselMode
 import org.sindibad.android.domain.art.EaselStroke
 import org.sindibad.android.domain.quest.Line
 import org.sindibad.android.ui.*
+import org.sindibad.android.ui.MotionButton
+import org.sindibad.android.ui.MotionOutlinedButton
+import org.sindibad.android.ui.MotionTextButton
+import org.sindibad.android.ui.PressSurface
 import org.sindibad.android.ui.quest.HelperLine
-import java.util.UUID
 
 // «مرسمي» (web: core/studio/easel.ts): a square sheet, ten colours, three brushes, an eraser, and three modes:
 // free, mirror 🦋 (the line is copied across the middle) and mandala 🪷 (turned eight times round the centre).

@@ -2,7 +2,6 @@ package org.sindibad.android.ui.english
 
 import android.content.Context
 import android.os.Bundle
-import org.sindibad.android.audio.LocalEffectsVolume
 import android.speech.tts.TextToSpeech
 import android.speech.tts.Voice
 import androidx.compose.runtime.*
@@ -10,6 +9,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import org.sindibad.android.audio.LocalEffectsVolume
 import org.sindibad.android.domain.english.Bidi
 import org.sindibad.android.domain.english.VoicePick
 
