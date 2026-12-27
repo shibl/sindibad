@@ -6,7 +6,7 @@ plugins {
 
 android {
     namespace = "org.sindibad.android"
-    compileSdk = 37
+    compileSdk { version = release(37) { minorApiLevel = 1 } }
     buildToolsVersion = "37.0.0"
     defaultConfig {
         applicationId = "org.sindibad.android"
@@ -19,8 +19,12 @@ android {
         ndk { abiFilters += listOf("arm64-v8a") }
     }
     buildFeatures { compose = true }
-    // MediaPlayer reads these recordings directly from the APK through AssetManager.openFd.
-    androidResources { noCompress += "mp3" }
+    androidResources {
+        // MediaPlayer reads the soundtrack directly from the APK through AssetManager.openFd.
+        noCompress += "ogg"
+        // Drawn in Kotlin (ui/MathTools.kt). The shared catalog keeps the pictures for other clients.
+        ignoreAssetsPatterns += listOf("!.*", "!<dir>controls")
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -78,16 +82,6 @@ val sharedFonts = tasks.register<GenerateSharedFonts>("generateSharedArt") {
     output.set(layout.buildDirectory.dir("generated/sharedArt"))
 }
 
-/** Only the shared 3D models the native sea and islands draw go into the APK, not the whole catalog. */
-abstract class CopySharedModels : DefaultTask() {
-    @get:InputDirectory abstract val source: DirectoryProperty
-    @get:Input abstract val models: ListProperty<String>
-    @get:OutputDirectory abstract val output: DirectoryProperty
-    @TaskAction fun copy() {
-        val out = output.get().asFile.apply { deleteRecursively() }
-        models.get().forEach { id -> source.get().file("$id.glb").asFile.copyTo(out.resolve("models/$id.glb")) }
-    }
-}
 val sharedModels = tasks.register<CopySharedModels>("copySharedModels") {
     source.set(layout.projectDirectory.dir("../../Shared/Art/models"))
     // The sea map (ui/sea/SeaRenderer.kt): the port, the nine islands, gulls, clouds, the whale and the ship.

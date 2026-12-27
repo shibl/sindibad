@@ -3,11 +3,11 @@ package org.sindibad.android.audio
 import org.sindibad.android.AppUiState
 import org.sindibad.android.Screen
 
-/** The owner's original recordings, bundled at their original stereo quality. */
+/** The owner's recordings as 96 kbps stereo Opus. The full-quality MP3s are in Git history before 0.9.0-beta. */
 internal enum class Soundtrack(val asset: String, val gain: Float) {
-    Title("audio/track.mp3", .36f),
-    Islands("audio/alt-1.mp3", .27f),
-    Stages("audio/alt-2.mp3", .18f),
+    Title("audio/track.ogg", .43f),
+    Islands("audio/alt-1.ogg", .32f),
+    Stages("audio/alt-2.ogg", .214f),
 }
 
 /** Keep the map music continuous as the player sails and walks between islands. */

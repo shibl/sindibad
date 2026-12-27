@@ -49,9 +49,9 @@ class JourneySoundTest {
         assertEquals(Soundtrack.Stages, AppUiState(
             screen = Screen.Lesson, session = LessonSession("run", "player", "math-test", emptyList(), 1),
         ).soundtrack())
-        assertEquals("audio/track.mp3", Soundtrack.Title.asset)
-        assertEquals("audio/alt-1.mp3", Soundtrack.Islands.asset)
-        assertEquals("audio/alt-2.mp3", Soundtrack.Stages.asset)
+        assertEquals("audio/track.ogg", Soundtrack.Title.asset)
+        assertEquals("audio/alt-1.ogg", Soundtrack.Islands.asset)
+        assertEquals("audio/alt-2.ogg", Soundtrack.Stages.asset)
     }
 
     @Test fun `listening and instruments have clear audio`() {

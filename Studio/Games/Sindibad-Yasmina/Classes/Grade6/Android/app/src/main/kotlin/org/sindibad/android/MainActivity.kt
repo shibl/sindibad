@@ -24,25 +24,27 @@ class MainActivity : ComponentActivity() {
     }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Leave the game visible through both bars when Android reveals them on an edge swipe.
+        // The game draws behind both bars: the navigation bar always shows, the status bar on an edge swipe.
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
         )
         volumeControlStream = AudioManager.STREAM_MUSIC
-        hideSystemBars()
+        hideStatusBar()
         setContent { SindibadApp(model) }
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        if (hasFocus) hideSystemBars()
+        if (hasFocus) hideStatusBar()
     }
 
-    private fun hideSystemBars() {
+    /** Only the status bar hides. With the navigation bar hidden too, Android spends the first swipe up
+     * on revealing it, and leaving the game takes a second one. */
+    private fun hideStatusBar() {
         WindowCompat.getInsetsController(window, window.decorView).apply {
             systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-            hide(WindowInsetsCompat.Type.systemBars())
+            hide(WindowInsetsCompat.Type.statusBars())
         }
     }
 }
