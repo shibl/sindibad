@@ -1,5 +1,5 @@
 <resources>
-    <!-- Android 12+ only: the system splash screen. Older phones (min is Android 9)
+    <!-- Android 12+ only: the system splash screen. Older phones (min is Android 10)
          show the plain windowBackground from values/themes.xml instead. -->
     <style name="Theme.Sindibad" parent="android:style/Theme.Material.Light.NoActionBar">
         <item name="android:fontFamily">sans</item>

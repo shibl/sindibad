@@ -31,7 +31,7 @@ islands and offers an optional Islamic or Christian Studies track. See
 offline file setup and the first source-based activities.
 
 **Native Android:** [`Android/`](./Android/README.md) contains the Kotlin/Compose
-app for Android 9+, including Arabic, mathematics, review, guardians and
+app for Android 10+, including Arabic, mathematics, review, guardians and
 cosmetics. It runs fullscreen and plays offline background music, button cues
 and lesson sounds. Build instructions and verification are inside that folder.
 [`Shared/Art/`](./Shared/Art/README.md) contains reusable artwork for Kotlin

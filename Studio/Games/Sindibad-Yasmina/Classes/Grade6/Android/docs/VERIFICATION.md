@@ -143,7 +143,7 @@ The local JVM suite passed 49 tests. Debug lint completed with zero errors. Debu
 
 ## Owner acceptance for the island PRs
 
-Use an ARM64 Android 9+ phone. On a fresh offline profile, visit Treasure first, leave before the review ends, and move between the eight other islands out of curriculum order. Repeat on an upgraded profile and compare earlier scores and rewards. Check the flat map and 3D landing, touch movement, system back, RTL, larger type, reduced motion and audio preferences.
+Use an ARM64 Android 10+ phone. On a fresh offline profile, visit Treasure first, leave before the review ends, and move between the eight other islands out of curriculum order. Repeat on an upgraded profile and compare earlier scores and rewards. Check the flat map and 3D landing, touch movement, system back, RTL, larger type, reduced motion and audio preferences.
 
 Play a farm tool sequence, a musical scale, a science activity and a geography lesson. Rotate the globe and find a country. Save and reopen a painting and bookmark an English word. Switch profiles, rotate the device and restart offline. Verify profile isolation and progress persistence. Record the device, OS, PR commit and observations in [#15](https://github.com/shibl/sindibad/issues/15).
 
@@ -197,7 +197,7 @@ or generated `.js` files were edited.
 
 ## Owner's later phone checklist
 
-1. Install the debug APK on Android 9 or newer.
+1. Install the debug APK on Android 10 or newer.
 2. Pick each hero; create/switch two local profiles and check isolation.
 3. Enter voyage 6 and the Arabic island. Verify RTL, diacritics and art at
    normal and large system font sizes.

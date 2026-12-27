@@ -4,7 +4,7 @@ The native rebuild uses the website as its reference.
 
 ## Native Android
 
-Kotlin and Jetpack Compose, **Android 9 / API 28 minimum**, compile/target
+Kotlin and Jetpack Compose, **Android 10 / API 29 minimum**, compile/target
 API 37. No WebView, JavaScript runtime, HTML lesson rendering or transpiled
 web game. Progress is tracked in [#3](https://github.com/shibl/sindibad/issues/3)
 through real GitHub sub-issues assigned to `sam-a1a`.
@@ -135,8 +135,8 @@ hint opens the relevant examples. Incorrect placements return the object to
 play; a later repair keeps the original first-attempt score. Completed jobs
 use the existing topic, save and reward rules. Scored visits resume at the
 current item after recreation. The shore games are unscored and repeatable.
-The interiors use the offline atlas in `app/src/main/assets/png/walk/letters-rooms.png`.
-The classroom uses `classroom.png` with board and desk targets aligned to the art.
+The interiors use the offline atlas in `app/src/main/assets/png/walk/letters-rooms.jpg`.
+The classroom uses `classroom.jpg` with board and desk targets aligned to the art.
 The island renderer extends the sea beyond each edge when it loads the map and
 fades the four margins together without changing tile or interaction coordinates.
 

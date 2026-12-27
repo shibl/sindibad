@@ -78,7 +78,7 @@ internal fun locationImage(file: String): ImageBitmap? {
     val app = LocalContext.current.applicationContext
     return produceState<ImageBitmap?>(null, file) {
         value = withContext(Dispatchers.IO) {
-            app.assets.open("png/walk/$file.png").use { requireNotNull(BitmapFactory.decodeStream(it)).asImageBitmap() }
+            app.assets.open("png/walk/$file.jpg").use { requireNotNull(BitmapFactory.decodeStream(it)).asImageBitmap() }
         }
     }.value
 }

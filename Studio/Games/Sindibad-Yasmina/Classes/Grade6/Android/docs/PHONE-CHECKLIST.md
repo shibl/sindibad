@@ -15,7 +15,7 @@ PRs». Run those too; where a step below says *(V-n)* it points to step n there.
 
 ## 0. Set up
 
-- [ ] Phone: ARM64, Android 9 or newer (test on Android 9–12 too: no system splash screen there, plain blue start). If possible also a **2 GB / low-RAM** phone
+- [ ] Phone: ARM64, Android 10 or newer (test on Android 10–12 too: no system splash screen there, plain blue start). If possible also a **2 GB / low-RAM** phone
       (or one whose app memory class is 192 MB or less).
 - [ ] Install `app-debug.apk` (or a signed release) with `adb install -r` — see
       [PACKAGING.md](PACKAGING.md#install-with-adb-owner). Note the size shown in

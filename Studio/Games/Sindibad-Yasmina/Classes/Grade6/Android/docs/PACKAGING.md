@@ -86,7 +86,9 @@ a privacy label for a children's app) is an owner decision and is not set up.
 `app/build.gradle.kts` holds `versionName` (shown in «عن الرحلة») and `versionCode`
 (what Android compares on update). Every feature issue bumps the minor version and
 `versionCode` by one: 0.11.0 (11) for the 3D islands (#8), **0.12.0 (12)** for this
-release-readiness audit (#15). `versionCode` must only grow; Android refuses to
+release-readiness audit (#15). On 2026-12-27 the owner
+renamed the version to **0.9.0-beta (14)**, with Android 10 (API 29) as the minimum: the name went
+back from 0.12.1, the code still went up. `versionCode` must only grow; Android refuses to
 install a lower one over a higher one without uninstalling (which deletes the
 children's progress).
 
