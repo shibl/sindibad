@@ -1,0 +1,30 @@
+@font-face{font-family:Voyage;src:url(fonts/baloo-bhaijaan-2-arabic-500-normal.woff2);font-weight:500;font-display:swap}
+@font-face{font-family:Voyage;src:url(fonts/baloo-bhaijaan-2-arabic-800-normal.woff2);font-weight:800;font-display:swap}
+@font-face{font-family:Voyage;src:url(fonts/baloo-bhaijaan-2-latin-500-normal.woff2);font-weight:500;font-display:swap;unicode-range:U+0000-00FF}
+@font-face{font-family:Voyage;src:url(fonts/baloo-bhaijaan-2-latin-800-normal.woff2);font-weight:800;font-display:swap;unicode-range:U+0000-00FF}
+* { box-sizing: border-box; }
+body { margin: 0; background: #fff9e9; color: #14394b; font: 500 1.22rem/1.65 Voyage, system-ui, sans-serif; }
+a { color: #075d71; font-weight: 800; text-underline-offset: .22em; }
+a:focus-visible { outline: 3px solid #df721f; outline-offset: 3px; }
+nav, main { width: min(42rem, 90%); margin: auto; }
+header { background: #0b4058; }
+nav, .languages, footer, .brand { display: flex; gap: 1rem; flex-wrap: wrap; align-items: center; }
+nav { justify-content: space-between; padding: 1rem 0; }
+nav a { color: white; display: inline-flex; align-items: center; min-height: 46px; }
+.brand { text-decoration: none; gap: .6rem; }
+.brand img { border-radius: 12px; }
+.languages { font-size: 1rem; }
+[aria-current=true] { color: #ffda78; text-decoration: none; }
+main { padding: clamp(1.5rem, 5vw, 4rem) 0 2rem; }
+h1, h2, p { margin: 0; }
+h1, h2 { font-weight: 800; line-height: 1.22; }
+h1 { font-size: clamp(2.25rem, 6vw, 3.6rem); letter-spacing: -.02em; }
+h2 { font-size: 1.52rem; margin: 1.5rem 0 .35rem; color: #006458; }
+.date { margin-top: .5rem; color: #536470; font-size: 1rem; }
+.lead { margin: 1.3rem 0; padding: .9rem 1.15rem; background: #ffefbf; border-inline-start: 5px solid #ed9b27; border-radius: .5rem; }
+footer { border-top: 2px solid #ead9ae; margin-top: 2rem; padding: 1rem 0; justify-content: space-between; }
+footer a { padding: .4rem 0; }
+bdi { overflow-wrap: anywhere; }
+@media(max-width: 34rem) { nav { justify-content: center; gap: .25rem; padding: .7rem 0 .2rem; } .brand { font-size: 1.04rem; } }
+@media print { header, footer { display: none; } }
+[hidden] { display: none !important; }
