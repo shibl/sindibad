@@ -1,5 +1,6 @@
 package org.sindibad.android.ui.walk
 
+import org.sindibad.android.ui.gameScreenPadding
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -209,7 +210,7 @@ internal fun LettersWalk(profile: Profile, vm: GameViewModel, onSettings: () -> 
     val sideJob = LettersJob.entries.firstOrNull { it.resident == visiting && it.host.quest == null }
     if (sideJob != null) {
         BackHandler { visiting = null }
-        Box(Modifier.fillMaxSize().background(Sea).safeDrawingPadding()) {
+        Box(Modifier.fillMaxSize().background(Sea).gameScreenPadding()) {
             StageViewport(Screen.Lesson, Modifier.fillMaxSize()) {
                 ShoreVisit(sideJob, profile.hero, onSettings) { visiting = null }
             }
@@ -587,7 +588,7 @@ internal fun LettersWalk(profile: Profile, vm: GameViewModel, onSettings: () -> 
                 goldenTokenFlight(token.glyph, cam.point(token.origin), counterCenter, awardFlight, measurer, calm)
             }
         }
-        Column(Modifier.align(Alignment.TopCenter).windowInsetsPadding(GameHudTopInsets).padding(top = 54.dp, start = 12.dp, end = 12.dp).gameEntrance(),
+        Column(Modifier.align(Alignment.TopCenter).windowInsetsPadding(GameHudTopInsets).padding(top = 6.dp, start = 12.dp, end = 12.dp).gameEntrance(),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)) {

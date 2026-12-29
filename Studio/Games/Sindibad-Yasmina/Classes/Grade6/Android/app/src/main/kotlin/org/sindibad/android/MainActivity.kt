@@ -2,7 +2,10 @@ package org.sindibad.android
 
 import android.graphics.Color
 import android.media.AudioManager
+import android.os.Build
 import android.os.Bundle
+import android.view.View
+import android.view.ViewTreeObserver
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -31,7 +34,19 @@ class MainActivity : ComponentActivity() {
         )
         volumeControlStream = AudioManager.STREAM_MUSIC
         hideStatusBar()
-        setContent { SindibadApp(model) }
+        // The launch screen stays until the first scene is complete, then fades out while the scene fades in (SindibadApp).
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) splashScreen.setOnExitAnimationListener { splash ->
+            splash.animate().alpha(0f).setDuration(500).withEndAction { splash.remove() }
+        }
+        var ready = false
+        setContent { SindibadApp(model) { ready = true } }
+        val content = findViewById<View>(android.R.id.content)
+        content.viewTreeObserver.addOnPreDrawListener(object : ViewTreeObserver.OnPreDrawListener {
+            override fun onPreDraw(): Boolean {
+                if (ready) content.viewTreeObserver.removeOnPreDrawListener(this)
+                return ready
+            }
+        })
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {

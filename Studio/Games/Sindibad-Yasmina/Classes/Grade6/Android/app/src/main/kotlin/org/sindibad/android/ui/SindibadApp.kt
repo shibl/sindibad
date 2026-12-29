@@ -46,8 +46,17 @@ import org.sindibad.android.ui.walk.ResidentWorkshop
 import org.sindibad.android.ui.walk.workplace
 
 @Composable
-fun SindibadApp(vm: GameViewModel) {
+fun SindibadApp(vm: GameViewModel, onReady: () -> Unit = {}) {
     val state by vm.ui.collectAsStateWithLifecycle()
+    var opened by rememberSaveable { mutableStateOf(false) }
+    val fade by animateFloatAsState(if (opened) 1f else 0f, tween(900), label = "opening")
+    LaunchedEffect(state.loading) {
+        if (!state.loading) {
+            awaitPictures()
+            opened = true
+            onReady()
+        }
+    }
     val prefs = state.store.active?.preferences ?: Preferences()
     val audio = rememberGameAudio(state, prefs)
     val haptics = rememberGameHaptics(prefs.haptics)
@@ -81,7 +90,7 @@ fun SindibadApp(vm: GameViewModel) {
                     audio.celebrate()
                 }
             }
-            Box(Modifier.fillMaxSize()) {
+            Box(Modifier.fillMaxSize().graphicsLayer { alpha = fade }) {
                 GameContent(vm, scene, prefs)
                 StageCelebration(celebration, prefs.calm)
             }
@@ -122,7 +131,7 @@ private fun GameContent(vm: GameViewModel, state: AppUiState, prefs: Preferences
         }
     }
     SindibadTheme(prefs.largeText) {
-        OpeningUi(if (state.screen.openingWebLayout || state.screen == Screen.About) state.store.language else GameLanguage.Arabic) {
+        OpeningUi(if (state.screen.openingWebLayout || state.screen == Screen.About || state.screen == Screen.Settings) state.store.language else GameLanguage.Arabic) {
         BackHandler(state.screen != Screen.Home, onBack = requestBack)
         Feedback(state.session?.takeIf { state.screen == Screen.Lesson && vm.lettersJob(it) == null })
         LaunchedEffect(state.session?.id, state.session?.finished) {
@@ -130,8 +139,9 @@ private fun GameContent(vm: GameViewModel, state: AppUiState, prefs: Preferences
         }
         val edgeScene = state.screen in setOf(Screen.Sea, Screen.Story, Screen.LettersWalk, Screen.Isle)
         Box(Modifier.fillMaxSize()) {
-            if (state.screen.portBackdrop) PortScenery(prefs.calm, Modifier.fillMaxSize()) else OceanBackground()
-            Column(Modifier.fillMaxSize().then(if (edgeScene) Modifier else Modifier.safeDrawingPadding())) {
+            // The opening draws its own sky and sea.
+            if (state.screen.portBackdrop) PortScenery(prefs.calm, Modifier.fillMaxSize()) else if (state.screen != Screen.Story) OceanBackground()
+            Column(Modifier.fillMaxSize().then(if (edgeScene) Modifier else Modifier.gameScreenPadding())) {
                 if (!state.loading && !state.screen.openingWebLayout && !edgeScene) AppBar(state, vm, requestBack, openSettings)
                 GamePanelValue(state.error) { message ->
                     PaperCard(Modifier.padding(horizontal = 16.dp)) {
@@ -187,16 +197,11 @@ private fun GameContent(vm: GameViewModel, state: AppUiState, prefs: Preferences
                                 else Lesson(session, state, vm)
                             }
                             Screen.Journey -> Journey(state.store.active ?: return@Box, vm)
-                            Screen.Settings -> Settings(prefs, state.busy, vm::preferences)
+                            Screen.Settings -> Settings(prefs, state.store.language, state.busy, vm::chooseLanguage, vm::preferences)
                             Screen.About -> About()
                         }
                     }
                     }
-                }
-            }
-            if (!state.loading && state.screen.openingWebLayout && state.screen != Screen.Sea) {
-                Box(Modifier.fillMaxWidth().windowInsetsPadding(GameHudTopInsets).padding(top = 6.dp, end = 12.dp)) {
-                    OpeningLanguageControl(state.store.language, vm::chooseLanguage, Modifier.align(Alignment.TopEnd))
                 }
             }
             GameDialog(settingsOpen, { if (!state.busy) settingsOpen = false }) {
@@ -204,7 +209,7 @@ private fun GameContent(vm: GameViewModel, state: AppUiState, prefs: Preferences
                     Text(wc("الإعدادات", "Settings"), style = MaterialTheme.typography.headlineSmall)
                     Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
                         verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        SettingsControls(prefs, state.busy, vm::preferences)
+                        SettingsControls(prefs, state.store.language, state.busy, vm::chooseLanguage, vm::preferences)
                     }
                     GoldButton(wc("متابعة اللعب", "Resume game"), !state.busy) { settingsOpen = false }
                 }
@@ -269,7 +274,7 @@ private fun AppBar(state: AppUiState, vm: GameViewModel, back: () -> Unit, openS
         Screen.Lesson -> state.session?.let(vm::lettersJob)?.workplace ?: "نتعلّم مع هُدهُد"
         Screen.Quest -> islands.firstOrNull { it.id == state.quest?.island }?.name ?: "درس"
         Screen.Journey -> "رحلتي"
-        Screen.Settings -> "الإعدادات"
+        Screen.Settings -> wc("الإعدادات", "Settings")
         Screen.Profiles -> "مَن سيلعب؟"
         Screen.About -> wc("عن المشروع", "About the project")
         Screen.Globe -> "🌍 أطلس العالم"

@@ -82,15 +82,7 @@ internal fun SeaMap(profile: Profile, calm: Boolean, state: AppUiState, vm: Game
                 SeaHudText("⚙", Modifier.size(48.dp).semantics { contentDescription = settings },
                     icon = true, onClick = { vm.navigate(Screen.Settings) })
             }
-            FlowRow(Modifier.widthIn(max = 620.dp).fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.Center) {
-                SeaHudText(wc("🗺 كل الرحلات", "🗺 All voyages"), onClick = { vm.navigate(Screen.Voyages) })
-                if (!failed && !talkBack) SeaHudText(
-                    if (use3D) wc("مسار الرحلة", "Voyage route") else wc("خريطة البحر", "Sea map"),
-                    onClick = { vm.showGuidedSeaRoute(use3D) })
-                if (!use3D) SeaHudText(portName, onClick = openPort)
-                OpeningLanguageControl(state.store.language, vm::chooseLanguage, compact = true)
-            }
+            if (!use3D) Box(Modifier.widthIn(max = 620.dp).fillMaxWidth()) { SeaHudText(portName, onClick = openPort) }
         }
         passage?.let { island ->
             val name = openingChart.stops[island.id]?.name?.local(state.store.language) ?: island.name

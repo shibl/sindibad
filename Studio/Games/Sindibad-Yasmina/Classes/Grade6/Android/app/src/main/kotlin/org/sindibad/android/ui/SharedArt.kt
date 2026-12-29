@@ -17,7 +17,9 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.IntSize
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import org.sindibad.android.ui.art.ArtPaths
+import java.util.concurrent.atomic.AtomicInteger
 
 /** Pictures with the same content are stored once: id → the id that is stored (tools/pack-pictures.py). */
 private object StoredPictures {
@@ -82,12 +84,28 @@ internal object ArtCache {
     }
 }
 
+private val loading = AtomicInteger()
+private suspend fun <T> load(read: () -> T): T {
+    loading.incrementAndGet()
+    try { return withContext(Dispatchers.IO) { read() } } finally { loading.decrementAndGet() }
+}
+
+/** Returns once the pictures of a scene that has just opened are there, so they do not pop in one by one. */
+internal suspend fun awaitPictures() {
+    withTimeoutOrNull(1500) {
+        // A picture is asked for once its place has a size, a frame or two after the scene opens.
+        repeat(3) { withFrameNanos { } }
+        while (loading.get() > 0) withFrameNanos { }
+        withFrameNanos { }
+    }
+}
+
 /** A picture from the APK at its full size, for a Canvas scene; null while it loads. */
 @Composable
 fun rememberSharedBitmap(id: String): ImageBitmap? {
     val assets = LocalContext.current.applicationContext.assets
     return produceState<ImageBitmap?>(null, id) {
-        value = withContext(Dispatchers.IO) { ArtCache.get(assets, id).asImageBitmap() }
+        value = load { ArtCache.get(assets, id).asImageBitmap() }
     }.value
 }
 
@@ -102,7 +120,7 @@ fun SharedArt(id: String, description: String?, modifier: Modifier = Modifier, c
     var read by remember(id) { mutableIntStateOf(Int.MAX_VALUE) }
     val bitmap by produceState<ImageBitmap?>(null, id, shown, zoom) {
         val size = shown ?: return@produceState
-        withContext(Dispatchers.IO) {
+        load {
             // Only plain fitting is worked out; any other way of filling its place reads the whole picture.
             val sample = if (contentScale != ContentScale.Fit && contentScale != ContentScale.Crop) 1
                 else pictureSample(assets.pictureSize(id), size, zoom, contentScale == ContentScale.Crop)

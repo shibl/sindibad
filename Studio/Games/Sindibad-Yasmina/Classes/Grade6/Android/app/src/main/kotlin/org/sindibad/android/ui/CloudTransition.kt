@@ -22,15 +22,23 @@ internal fun CloudTransition(state: AppUiState, calm: Boolean, content: @Composa
     var presented by remember { mutableStateOf(state) }
     val latest by rememberUpdatedState(state)
     var covering by remember { mutableFloatStateOf(0f) }
-    var menu by remember { mutableFloatStateOf(0f) }
-    val visible = if (state.screen == presented.screen || state.loading) state else presented
+    var menu by remember { mutableFloatStateOf(1f) }
+    // The first scene after loading is simply there. The clouds are only for going from one scene to another.
+    var first by remember { mutableStateOf(true) }
+    val visible = if (state.screen == presented.screen || state.loading || first) state else presented
     SideEffect { if (state.screen == presented.screen || state.loading) presented = state }
 
     LaunchedEffect(state.screen, state.loading) {
         if (state.loading) {
             presented = latest
             covering = 0f
-            menu = 0f
+            menu = 1f
+            first = true
+            return@LaunchedEffect
+        }
+        if (first) {
+            presented = latest
+            first = false
             return@LaunchedEffect
         }
         if (latest.screen != presented.screen) {
@@ -62,7 +70,7 @@ internal fun CloudTransition(state: AppUiState, calm: Boolean, content: @Composa
         Box(Modifier.fillMaxSize().then(scene)) {
             key(visible.screen) { content(visible) }
         }
-        if (state.screen != presented.screen || covering > .001f) {
+        if (!first && state.screen != presented.screen || covering > .001f) {
             BackHandler { }
             Canvas(Modifier.fillMaxSize().zIndex(30f).pointerInput(Unit) {
                 awaitPointerEventScope {
