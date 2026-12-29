@@ -8,7 +8,12 @@ Kotlin and Jetpack Compose, no WebView. Portrait only, Android 10+. Arabic, righ
 | Need | File |
 | --- | --- |
 | Which screen shows, app bar, back | `ui/SindibadApp.kt` |
+| The first voyage to Arwad, after the opening | course, camera and rising islands: `SeaLayout.Arrival` in `ui/sea/SeaLayout.kt`; ship, child, Hudhud, dolphins: `ui/sea/SeaCast.kt`; drawn by `SeaRenderer.kt` |
+| The look of the ship, Arwad, dolphins | built in code: `tools/make-voyage.mjs` → `assets/models/sea/` (no Blender) |
+| The child and Hudhud aboard: waving, blinking | `ui/sea/Crew.kt`, parts cut by `tools/make-crew.mjs` |
+| The look of the water and the sky | `art/materials/*.mat`, then `tools/compile-materials.sh` → `assets/materials/` |
 | Bar, joystick and quest list of every walkable island | `ui/walk/IslandHud.kt` |
+| The child's name on a ship | pictures: `ui/opening/SailName.kt`; the 3D sail: `ui/sea/SailLettering.kt` |
 | Sea map around the 3D view, an island's lesson list | `ui/SeaScreen.kt` |
 | Navigation, saving, every action | `GameViewModel.kt` |
 | Arabic and maths lessons | `ui/LessonScreen.kt`, `ui/MathControls.kt`, rules in `domain/Game.kt` |

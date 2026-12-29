@@ -31,8 +31,8 @@ English localization, and exact visual and timing comparisons are still open.
 
 `node tools/import-opening.mjs` and `node tools/import-walk.mjs` refresh the data
 from the web source. Add `--art` to either command to re-export its original
-artwork with Inkscape. Run `python3 tools/make-passengers.py` after changing
-the walking hero artwork to refresh both deck models. Run
+artwork with Inkscape. `node tools/make-voyage.mjs` builds the ship, Arwad and the
+dolphins, and `tools/compile-materials.sh` compiles the water and the sky. Run
 `node tools/make-walk-rigs.mjs` to refresh the articulated walking layers. The app uses the
 bundled results offline. The original
 island ground is rasterized ahead of time. Native walking and resting

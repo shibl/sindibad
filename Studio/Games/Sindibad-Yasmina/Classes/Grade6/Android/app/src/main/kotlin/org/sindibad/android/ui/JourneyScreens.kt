@@ -10,6 +10,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import org.sindibad.android.ui.opening.SailName
 import org.sindibad.android.GameViewModel
 import org.sindibad.android.Screen
 import org.sindibad.android.content.Topics
@@ -24,6 +25,7 @@ fun StyledShip(profile: Profile?, modifier: Modifier = Modifier) {
     Box(modifier) {
         layers.forEachIndexed { index, id ->
             SharedArt("layers/ship/$id", if (index == 0) "سفينة ${profile.hero.arabic}" else null, Modifier.fillMaxSize())
+            if (index == 1) SailName(profile.name, rim = profile.variant("sail") != "original")
         }
     }
 }

@@ -110,13 +110,16 @@ internal fun WebTitle(state: AppUiState, vm: GameViewModel, calm: Boolean) {
             Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            SharedArt("ships/crew", null, Modifier
+            Box(Modifier
                 .width((geo.boatWidth * if (compact) .84f else 1f).dp)
                 .aspectRatio(378f / 270f)
                 .graphicsLayer {
                     rotationZ = (phase?.value ?: 0f) * 1.6f
                     translationY = size.height * .0125f * ((phase?.value ?: 0f) - 1)
-                })
+                }) {
+                SharedArt("ships/crew", null, Modifier.fillMaxSize())
+                if (returning != null) SailName(returning.name)
+            }
             if (returning != null) {
                 WelcomeCard(returning)
                 Spacer(Modifier.height(9.dp))

@@ -30,7 +30,8 @@ internal fun SailingBoat(profile: Profile, modifier: Modifier = Modifier) {
     BoxWithConstraints(modifier) {
         StyledShip(profile, Modifier.align(Alignment.BottomCenter).fillMaxWidth().fillMaxHeight(.73f))
         SharedArt("heroes/${profile.hero.asset}", profile.hero.arabic,
-            Modifier.align(Alignment.Center).offset(x = maxWidth * -.14f, y = maxHeight * -.07f)
+            // At the bow, so the name on the sail stays in view.
+            Modifier.align(Alignment.Center).absoluteOffset(x = maxWidth * -.27f, y = maxHeight * -.07f)
                 .size(maxWidth * .51f, maxHeight * .73f))
     }
 }

@@ -1,0 +1,107 @@
+// The sea of the map and of the voyage to Arwad: a few sine waves, no textures, so that a phone with 4 GB draws it easily.
+// Compile after a change: tools/compile-materials.sh
+material {
+    name : sea,
+    shadingModel : unlit,
+    culling : none,
+    parameters : [
+        { type : float, name : time },
+        { type : float3, name : sunWay },
+        { type : float3, name : sky },
+        { type : float3, name : haze },
+        // The ship: x, z, and its heading as cosine and sine; then how strong its wake is.
+        { type : float4, name : ship },
+        { type : float, name : wake },
+        // 1 draws every ripple, 0 leaves the smallest out for a slow phone.
+        { type : float, name : fine },
+        // Every island: x, z and the radius of its beach (0 while it is under the water).
+        { type : float3[10], name : isles }
+    ]
+}
+vertex {
+    void materialVertex(inout MaterialVertexInputs material) {
+        highp float2 p = mulMat4x4Float3(getUserWorldFromWorldMatrix(), material.worldPosition.xyz).xz;
+        float t = materialParams.time;
+        float away = 1000.0;
+        for (int i = 0; i < 10; i++) {
+            float3 isle = materialParams.isles[i];
+            away = min(away, distance(p, isle.xy) + (isle.z < .5 ? 1000.0 : -isle.z));
+        }
+        float h = .11 * sin(dot(p, float2(.34, .25)) + t * .9) + .06 * sin(dot(p, float2(-.36, .63)) + t * 1.25) + .035 * sin(dot(p, float2(1.1, -.3)) + t * 1.7);
+        material.worldPosition.y += (h - .02) * smoothstep(.2, 5.0, away);
+    }
+}
+fragment {
+    void material(inout MaterialInputs material) {
+        prepareMaterial(material);
+        highp float2 p = getUserWorldPosition().xz;
+        float t = materialParams.time;
+        float3 toEye = getWorldCameraPosition() - getWorldPosition();
+        float far = length(toEye);
+        float3 v = toEye / far;
+
+        float shore = 1000.0;
+        for (int i = 0; i < 10; i++) {
+            float3 isle = materialParams.isles[i];
+            shore = min(shore, distance(p, isle.xy) + (isle.z < .5 ? 1000.0 : -isle.z));
+        }
+
+        // The slope of the water: long swell, then ripples that fade with the distance.
+        // From high up, slow bends in the waves keep them from looking like a pattern.
+        float bend = 1.9 * sin(p.x * .061 + p.y * .083) + 1.6 * sin(p.y * .047 - p.x * .102 + 1.3);
+        float a = dot(p, float2(.34, .25)) + t * .9, b = dot(p, float2(-.36, .63)) + t * 1.25, c = dot(p, float2(1.1, -.3)) + t * 1.7;
+        float high = smoothstep(45.0, 110.0, far);
+        float2 slope = .11 * cos(a) * float2(.34, .25) + .06 * cos(b) * float2(-.36, .63) + .035 * cos(c) * float2(1.1, -.3);
+        float swell = .5 + 1.2 * (.11 * sin(a + bend * high) + .06 * sin(b - bend * high) + .035 * sin(c)) / .2 * (1.0 - .45 * high);
+        highp float2 q = p + .35 * float2(sin(p.y * .9 + t * .6), sin(p.x * .8 - t * .5));
+        float near = 1.0 / (1.0 + far * far * .0011);
+        float close = 1.0 / (1.0 + far * far * .006);
+        if (materialParams.fine > .5) {
+            slope += close * .15 * float2(cos(q.x * 8.7 + q.y * 3.1 + sin(q.y * 4.3 + t) * 1.4 + t * 2.7), cos(q.y * 9.9 - q.x * 4.2 + sin(q.x * 3.7 - t) * 1.5 - t * 2.4));
+        }
+        slope += near * .13 * float2(cos(q.x * 1.9 + q.y * .7 + t * 1.4), cos(q.y * 2.3 - q.x * .6 + t * 1.1));
+        slope += near * .13 * float2(cos(q.x * 4.3 - q.y * 2.1 - t * 1.9), cos(q.y * 5.1 + q.x * 1.7 - t * 1.6));
+        float3 n = normalize(float3(-slope.x, 1.0, -slope.y));
+
+        // Soft bright lines wander over the water, as in the pictures.
+        float net = sin(q.x * .95 + sin(q.y * .62 + t * .35) * 1.7 + bend) + sin(q.y * 1.15 + sin(q.x * .55 - t * .3) * 1.8 + t * .25);
+        float lines = 1.0 - smoothstep(.0, .24, abs(net));
+        float speck = .5 + .5 * sin(q.x * 3.7 + sin(q.y * 2.9 + t) * 1.3) * sin(q.y * 4.1 + sin(q.x * 3.1 - t) * 1.2);
+
+        // Deep blue, lighter on the crests, turquoise over the sand.
+        float3 deep = float3(.010, .155, .355), light = float3(.022, .335, .545), shallow = float3(.115, .700, .690);
+        float3 color = mix(deep, light, clamp(swell * .75 + slope.x * .9, 0.0, 1.0));
+        float beach = exp(-max(shore, 0.0) * .42);
+        color = mix(color, shallow, beach * .92);
+        color += lines * float3(.035, .105, .115) * (.35 + .65 * swell);
+
+        // The sky and the low sun in the water.
+        float facing = clamp(dot(n, v), 0.0, 1.0);
+        float mirror = .03 + .80 * pow(1.0 - facing, 4.0);
+        float3 r = reflect(-v, n);
+        color = mix(color, mix(materialParams.haze, materialParams.sky, sqrt(clamp(r.y, 0.0, 1.0))), mirror);
+        float glint = max(dot(r, materialParams.sunWay), 0.0);
+        color += float3(1.0, .82, .50) * (smoothstep(.30, .75, pow(glint, 420.0)) * .95 + pow(glint, 30.0) * .12);
+
+        // Foam: on every beach, one wave after the other.
+        float edge = shore + .20 * (speck - .5);
+        float roll = fract(t * .11 + .08 * net);
+        float foam = 1.0 - smoothstep(.10, .34, edge);
+        foam = max(foam, (1.0 - smoothstep(.0, .13, abs(edge - .45 - roll * 1.5))) * (1.0 - roll) * .75);
+
+        // Round the ship and behind it.
+        highp float2 s = p - materialParams.ship.xy;
+        float along = s.x * materialParams.ship.z - s.y * materialParams.ship.w;
+        float across = abs(s.x * materialParams.ship.w + s.y * materialParams.ship.z);
+        float hull = length(float2(along / 3.3, across / 1.12));
+        color *= mix(.62, 1.0, smoothstep(.75, 1.55, hull));
+        float behind = 2.7 - along;
+        float churn = smoothstep(.30, .72, speck) * (.55 + .45 * lines);
+        float bow = (1.0 - smoothstep(.0, .20 + behind * .06, abs(across - .25 - behind * .30 - .12 * speck))) * exp(-behind * .17);
+        float trail = (1.0 - smoothstep(.3, 1.0 + behind * .06, across)) * exp(-max(behind - 5.0, 0.0) * .12) * step(5.0, behind) * churn;
+        foam = max(foam, (step(0.0, behind) * max(bow * (.25 + .75 * churn), trail * .8)) * materialParams.wake);
+        foam = max(foam, (1.0 - smoothstep(.0, .16, abs(hull - 1.02 - .06 * speck))) * (.35 + .5 * materialParams.wake));
+
+        material.baseColor = float4(mix(color, float3(.93, .985, 1.0), clamp(foam, 0.0, 1.0)), 1.0);
+    }
+}

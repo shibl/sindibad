@@ -34,7 +34,7 @@ internal class IsleRenderer(
     /** The hero reached a place. */
     private val onArrive: (String) -> Unit,
     onError: (Throwable) -> Unit,
-) : FilamentStage(context, textureView, quality, hex(world.isle.look.sky), onError) {
+) : FilamentStage(context, textureView, quality, hex(world.isle.look.sky), onError = onError) {
 
     private val isle = world.isle
     private val helper: FilamentAsset?
