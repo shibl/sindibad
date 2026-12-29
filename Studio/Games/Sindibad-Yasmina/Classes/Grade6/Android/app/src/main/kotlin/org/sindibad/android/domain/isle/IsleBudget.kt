@@ -21,12 +21,17 @@ data class Quality(
     val gulls: Int,
     /** Idle animation: bobbing ship and helper, the whale, gulls, mist drifting. */
     val idle: Boolean,
+    /** The smallest ripples of the sea, which cost a weak graphics chip the most. */
+    val fine: Boolean,
 ) {
     companion object {
         /** A phone is a budget phone when Android says so or gives the app at most 192 MB. */
         fun lowRam(isLowRamDevice: Boolean, memoryClassMb: Int) = isLowRamDevice || memoryClassMb <= 192
 
-        fun of(lowRam: Boolean, calm: Boolean) = Quality(
+        /** A phone sold with 4 GB (Android counts a little less) starts on the lighter sea. */
+        fun modest(totalBytes: Long) = totalBytes < 4_600_000_000
+
+        fun of(lowRam: Boolean, calm: Boolean, modest: Boolean = lowRam) = Quality(
             lowRam = lowRam,
             scale = if (lowRam) 0.7 else 1.0,
             frameMs = if (lowRam) 33 else 16,
@@ -34,6 +39,7 @@ data class Quality(
             mist = !lowRam,
             gulls = if (lowRam || calm) 0 else 3,
             idle = !calm,
+            fine = !lowRam && !modest,
         )
 
         /** The props drawn: all of them, or only the `lite` ones on a budget phone (as the web's lite mode). */

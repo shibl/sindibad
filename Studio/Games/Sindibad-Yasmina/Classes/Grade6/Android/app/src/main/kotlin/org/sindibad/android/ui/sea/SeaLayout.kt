@@ -1,9 +1,11 @@
 package org.sindibad.android.ui.sea
 
+import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.hypot
+import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.math.tan
@@ -246,14 +248,74 @@ object SeaLayout {
         fun done(ms: Double) = ms >= millis
     }
 
-    /** World-space flight, anchored to the map rather than the camera pivot. */
-    fun gull(fr: Frame, time: Double, index: Int): Pair<V3, Double> {
-        val anchor = whaleAt(fr)
-        val angle = time * .25 + index * 2.1
-        val radius = 9.0 + index * 3.5
-        return (anchor + V3(cos(angle) * radius, 8.0 + sin(angle * 2) * .6, sin(angle) * radius * 1.6)) to
-            atan2(-cos(angle) * 1.6, -sin(angle))
+    /**
+     * A new captain's first voyage. The ship comes in from the open sea, first seen from before its bow; the camera swings
+     * round it, and from behind it Arwad grows ahead. At the berth the camera rises, the other islands come up out of the
+     * water one after the other, and it settles on the chart.
+     */
+    class Arrival(berth: V3) {
+        private val voyage = Voyage(berth + V3(58.0, 0.0, 4.0), berth, millis = SAIL + 900)
+        private var chart: Frame? = null
+        private var sea: Frame? = null
+
+        /** The ship's place and heading. */
+        fun ship(ms: Double) = voyage.at(ms + 900)
+        /** How strong its wake is, 0 to 1. */
+        fun wake(ms: Double) = ease((SAIL - ms) / 1600)
+        fun leg(ms: Double) = when {
+            ms < SAIL -> Leg.Sailing
+            ms < SAIL + REST -> Leg.Docked
+            ms < SAIL + REST + RISE + LOOK + SETTLE -> Leg.Rising
+            else -> Leg.Done
+        }
+        private fun up(ms: Double) = (ms - SAIL - REST) / RISE
+
+        /** How far an island is out of the water: nothing until Arwad is reached, a little too far on the way, then 1. */
+        fun risen(place: Int, ms: Double): Double {
+            val t = ((ms - SAIL - REST - 500 - place * 230) / 800).coerceIn(0.0, 1.0)
+            return if (t == 1.0) 1.0 else 1 + 2.3 * (t - 1).pow(3) + 1.3 * (t - 1).pow(2)
+        }
+
+        fun view(overview: Frame, ms: Double): Frame {
+            if (chart !== overview) { chart = overview; sea = whole(overview) }
+            // Up to where the whole sea is seen, and after a moment down to the chart, which opens on Arwad.
+            val all = sea!!
+            val down = ease((ms - SAIL - REST - RISE - LOOK) / SETTLE)
+            if (down > 0) return Frame(overview.width, overview.height, overview.islands, all.eye + (overview.eye - all.eye) * down,
+                all.target + (overview.target - all.target) * down, overview.spread, overview.reach)
+            val up = ease(up(ms))
+            val offset = all.eye - all.target
+            val far = sqrt(offset dot offset)
+            // From before the bow, along the side, to behind the ship.
+            val swing = ease((ms - 500) / (SAIL * .72))
+            val near = mix(14.0, 21.0, swing) + 3.0 * sin(PI * swing)
+            val distance = near * (far / near).pow(up)
+            val turn = mix(mix(-.95, 1.12, swing), 0.0, ease(up(ms) / .8))
+            val tilt = mix(mix(.10, .20, swing), PITCH, up)
+            val here = ship(ms).first + V3(mix(0.0, -2.2, swing.pow(5)), mix(2.7, 3.4, swing), 0.0)
+            val target = here + (all.target - here) * ((distance - near) / (far - near))
+            val eye = target + V3(sin(turn) * cos(tilt), sin(tilt), cos(turn) * cos(tilt)) * distance
+            return Frame(overview.width, overview.height, overview.islands, eye, target, overview.spread, overview.reach, mix(50.0, FOV, up))
+        }
+
+        /** Where the haze begins and where it hides everything, and how warm it is: 1 as in the opening, 0 as over the chart. */
+        fun haze(ms: Double): Triple<Double, Double, Double> {
+            val up = ease(up(ms))
+            return Triple(mix(34.0, 230.0, up), mix(300.0, 760.0, up), 1 - ease(up(ms) / .6))
+        }
+
+        private companion object {
+            const val SAIL = 9500.0
+            const val REST = 1500.0
+            const val RISE = 3800.0
+            const val LOOK = 900.0
+            const val SETTLE = 1700.0
+            fun mix(a: Double, b: Double, t: Double) = a + (b - a) * t
+            fun ease(t: Double) = t.coerceIn(0.0, 1.0).let { it * it * (3 - 2 * it) }
+        }
     }
+
+    enum class Leg { Sailing, Docked, Rising, Done }
 
     // ---------- The whale (sea.ts: it surfaces now and then, and blows) ----------
 

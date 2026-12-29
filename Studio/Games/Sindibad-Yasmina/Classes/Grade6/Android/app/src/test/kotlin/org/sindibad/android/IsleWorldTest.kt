@@ -274,6 +274,8 @@ class IsleWorldTest {
         assertTrue(Quality.lowRam(false, 128))
         assertTrue(Quality.lowRam(false, 192))
         assertFalse(Quality.lowRam(false, 256))
+        assertTrue(Quality.modest(3_900_000_000) && !Quality.modest(5_600_000_000))
+        assertFalse(Quality.of(lowRam = false, calm = false, modest = true).fine)
         val low = Quality.of(lowRam = true, calm = false)
         assertTrue(low.scale < 1 && low.frameMs > Quality.of(false, false).frameMs && !low.antialias && !low.mist && low.gulls == 0)
         val calm = Quality.of(lowRam = false, calm = true)
@@ -405,17 +407,6 @@ class IsleWorldTest {
             assertNotEquals(berth, voyage.at(voyage.millis / 2).first)
             assertEquals(berth, voyage.at(voyage.millis).first)
         }
-    }
-
-    @Test fun `gulls keep the same flight path when the sea camera pans or follows the ship`() {
-        val chart = SeaLayout.fit(1080.0, 1920.0, includeFarm = false)
-        val pivot = chart.islands.getValue("science")
-        val panned = SeaLayout.browse(chart, pivot, 2.0)
-        val following = SeaLayout.follow(chart, pivot, 1.0)
-        val flight = SeaLayout.gull(chart, 7.0, 0)
-        assertEquals(flight, SeaLayout.gull(panned, 7.0, 0))
-        assertEquals(flight, SeaLayout.gull(following, 7.0, 0))
-        assertNotEquals(flight, SeaLayout.gull(chart, 8.0, 0))
     }
 
     @Test fun `the whale surfaces now and then`() {

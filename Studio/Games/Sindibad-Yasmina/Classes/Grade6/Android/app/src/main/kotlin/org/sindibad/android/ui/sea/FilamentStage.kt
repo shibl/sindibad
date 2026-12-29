@@ -13,6 +13,7 @@ import com.google.android.filament.Filament
 import com.google.android.filament.IndexBuffer
 import com.google.android.filament.IndirectLight
 import com.google.android.filament.LightManager
+import com.google.android.filament.Material
 import com.google.android.filament.MaterialInstance
 import com.google.android.filament.RenderableManager
 import com.google.android.filament.Renderer
@@ -43,9 +44,10 @@ import org.sindibad.android.domain.isle.Quality
  * What the native 3D views share (the sea in [SeaRenderer], the islands in ui/isle/): one
  * Filament engine with its renderer, scene, view, camera, sun and sky light; the shared GLB
  * models (packaged as assets/models/, see app/build.gradle.kts) loaded with gltfio's
- * ubershader materials, so no compiled material of our own is shipped; flat vertex-coloured
- * meshes for water, ground and paths; and a frame loop that runs only while the screen is
- * resumed, at an even display-vsync cadence, drawing only when something changed.
+ * ubershader materials; flat vertex-coloured meshes for ground and paths, and [surface]s with a
+ * compiled material of our own (art/materials/, the sea and its sky); and a frame loop that runs
+ * only while the screen is resumed, at an even display-vsync cadence, drawing only when something
+ * changed. A phone that cannot keep up is noticed ([struggling]) and gets a lighter picture.
  *
  * Owns every Filament object it makes. The owner calls [resume]/[pause] with the lifecycle
  * and [destroy] exactly once when the screen goes; after that nothing of it is left.
@@ -56,9 +58,17 @@ internal abstract class FilamentStage(
     protected val quality: Quality,
     /** The sky: the clear colour and the fog's colour (0xRRGGBB). */
     sky: Int,
+    light: Light = Light(),
     /** Called on the main thread if drawing fails; the flat screen takes over. */
     private val onError: (Throwable) -> Unit,
 ) : UiHelper.RendererCallback, Choreographer.FrameCallback {
+
+    /** The sun (its colour, strength and direction) and the light of the sky, as spherical harmonics in 1 or 2 bands. */
+    class Light(
+        val sun: FloatArray = floatArrayOf(1.0f, 0.95f, 0.88f), val strength: Float = 95_000f,
+        val direction: FloatArray = floatArrayOf(0.55f, -0.75f, -0.4f),
+        val bands: Int = 1, val sky: FloatArray = floatArrayOf(0.85f, 0.95f, 1.05f),
+    )
 
     protected val engine: Engine
     private val renderer: Renderer
@@ -77,6 +87,12 @@ internal abstract class FilamentStage(
     private val sun: Int
     private val indirect: IndirectLight
     private val grading: ColorGrading
+
+    private val surfaces = mutableListOf<Surface3>()
+    private val own = mutableListOf<Material>()
+
+    /** A mesh drawn with a material of our own. */
+    protected class Surface3(val entity: Int, internal val vb: VertexBuffer, internal val ib: IndexBuffer, val material: MaterialInstance)
 
     private class Mesh(val entity: Int, val vb: VertexBuffer, val ib: IndexBuffer, val material: MaterialInstance)
 
@@ -114,7 +130,7 @@ internal abstract class FilamentStage(
         if (!quality.lowRam) {
             view.dynamicResolutionOptions = View.DynamicResolutionOptions().apply {
                 enabled = true
-                minScale = .72f
+                minScale = .5f
                 maxScale = 1f
                 homogeneousScaling = true
                 quality = View.QualityLevel.LOW
@@ -130,14 +146,14 @@ internal abstract class FilamentStage(
 
         sun = EntityManager.get().create()
         LightManager.Builder(LightManager.Type.SUN)
-            .color(1.0f, 0.95f, 0.88f)
-            .intensity(95_000f)
-            .direction(0.55f, -0.75f, -0.4f)
+            .color(light.sun[0], light.sun[1], light.sun[2])
+            .intensity(light.strength)
+            .direction(light.direction[0], light.direction[1], light.direction[2])
             .castShadows(false)
             .build(engine, sun)
         scene.addEntity(sun)
         indirect = IndirectLight.Builder()
-            .irradiance(1, floatArrayOf(0.85f, 0.95f, 1.05f))
+            .irradiance(light.bands, light.sky)
             .intensity(32_000f)
             .build(engine)
         scene.indirectLight = indirect
@@ -156,16 +172,18 @@ internal abstract class FilamentStage(
 
     // ---------- Models ----------
 
-    private fun bytes(id: String): ByteBuffer {
-        val bytes = context.assets.open("models/$id.glb").use { it.readBytes() }
-        return ByteBuffer.allocateDirect(bytes.size).order(ByteOrder.nativeOrder()).put(bytes).also { it.flip() }
-    }
+    private fun bytes(id: String) = buffer(context.assets.open("models/$id.glb").use { it.readBytes() })
+    private fun buffer(bytes: ByteArray): ByteBuffer =
+        ByteBuffer.allocateDirect(bytes.size).order(ByteOrder.nativeOrder()).put(bytes).also { it.flip() }
 
     /** One shared model ("lab/forest"), added to the scene. */
     protected fun load(id: String): FilamentAsset {
         val asset = requireNotNull(loader.createAsset(bytes(id))) { "Invalid model: $id" }
         return add(asset)
     }
+
+    /** A model made while the game runs, as the bytes of a .glb. */
+    protected fun load(glb: ByteArray): FilamentAsset = add(requireNotNull(loader.createAsset(buffer(glb))) { "Invalid model" })
 
     /** [n] copies of one model sharing its geometry (the farm's trees): their roots. */
     protected fun loadMany(id: String, n: Int): List<Int> {
@@ -205,6 +223,90 @@ internal abstract class FilamentStage(
         )
         tm.setTransform(tm.getInstance(root), m)
     }
+
+    /**
+     * The same with every turn a ship makes ([SeaCast.Pose]). For a part of a drawing that stands there: its joint is at
+     * [x], [y] in the drawing, whose units are [unit] of the pose's, and it turns by [turn]; [mirror] turns the drawing round.
+     */
+    protected fun place(root: Int, pose: SeaCast.Pose, x: Double = 0.0, y: Double = 0.0, turn: Double = 0.0, unit: Double = 1.0, mirror: Boolean = false) {
+        val tm = engine.transformManager
+        val cy = cos(pose.yaw); val sy = sin(pose.yaw)
+        val cp = cos(pose.pitch); val sp = sin(pose.pitch)
+        val cr = cos(pose.roll); val sr = sin(pose.roll)
+        val s = pose.scale * unit
+        val side = if (mirror) -s else s
+        val right = doubleArrayOf(cy * cp * side, sp * side, -sy * cp * side)
+        val up = doubleArrayOf((-cy * sp * cr + sy * sr) * s, cp * cr * s, (sy * sp * cr + cy * sr) * s)
+        val out = doubleArrayOf((cy * sp * sr + sy * cr) * s, -cp * sr * s, (-sy * sp * sr + cy * cr) * s)
+        val at = doubleArrayOf(pose.at.x, pose.at.y, pose.at.z)
+        val c = cos(turn); val n = sin(turn)
+        val m = FloatArray(16)
+        for (i in 0..2) {
+            m[i] = (right[i] * c + up[i] * n).toFloat()
+            m[4 + i] = (up[i] * c - right[i] * n).toFloat()
+            m[8 + i] = out[i].toFloat()
+            m[12 + i] = (at[i] + right[i] * x + up[i] * y).toFloat()
+        }
+        m[15] = 1f
+        tm.setTransform(tm.getInstance(root), m)
+    }
+
+    /** Which see-through things are drawn later, over the others: 0 to 7. */
+    protected fun layer(asset: FilamentAsset, layer: Int) {
+        val rm = engine.renderableManager
+        for (e in asset.renderableEntities) rm.setPriority(rm.getInstance(e), layer)
+    }
+
+    // ---------- Surfaces with a material of our own ----------
+
+    /** Triangles drawn with assets/materials/[name].filamat (art/materials/, tools/compile-materials.sh). */
+    protected fun surface(name: String, xyz: FloatArray, indices: IntArray, radius: Float, fog: Boolean): Surface3 {
+        val code = buffer(context.assets.open("materials/$name.filamat").use { it.readBytes() })
+        val material = Material.Builder().payload(code, code.remaining()).build(engine).also { own += it }
+        val pos = ByteBuffer.allocateDirect(xyz.size * 4).order(ByteOrder.nativeOrder()).also { it.asFloatBuffer().put(xyz) }
+        val idx = ByteBuffer.allocateDirect(indices.size * 4).order(ByteOrder.nativeOrder()).also { it.asIntBuffer().put(indices) }
+        val vb = VertexBuffer.Builder().bufferCount(1).vertexCount(xyz.size / 3)
+            .attribute(VertexBuffer.VertexAttribute.POSITION, 0, VertexBuffer.AttributeType.FLOAT3, 0, 12).build(engine)
+        vb.setBufferAt(engine, 0, pos)
+        val ib = IndexBuffer.Builder().indexCount(indices.size).bufferType(IndexBuffer.Builder.IndexType.UINT).build(engine)
+        ib.setBuffer(engine, idx)
+        val instance = material.createInstance()
+        val e = EntityManager.get().create()
+        // Drawn after the models, so that what they hide costs nothing.
+        RenderableManager.Builder(1).boundingBox(Box(0f, 0f, 0f, radius, radius, radius))
+            .geometry(0, RenderableManager.PrimitiveType.TRIANGLES, vb, ib).material(0, instance)
+            .culling(false).castShadows(false).receiveShadows(false).fog(fog).priority(if (fog) 5 else 6).build(engine, e)
+        engine.transformManager.let { if (!it.hasComponent(e)) it.create(e) }
+        scene.addEntity(e)
+        return Surface3(e, vb, ib, instance).also { surfaces += it }
+    }
+
+    /** A flat disc whose rings grow with the distance from its middle, so that it is fine near by and reaches the horizon. */
+    protected fun disc(inner: Double, outer: Double, rings: Int, segments: Int): Pair<FloatArray, IntArray> {
+        val xyz = FloatArray((1 + rings * segments) * 3)
+        val idx = ArrayList<Int>()
+        for (j in 0 until rings) for (i in 0 until segments) {
+            val r = inner * (outer / inner).pow(j.toDouble() / (rings - 1)); val a = 2 * Math.PI * i / segments
+            val v = 1 + j * segments + i; val w = 1 + j * segments + (i + 1) % segments
+            xyz[v * 3] = (r * cos(a)).toFloat(); xyz[v * 3 + 2] = (r * sin(a)).toFloat()
+            if (j == 0) idx += listOf(0, w, v) else idx += listOf(v - segments, w - segments, v, w - segments, w, v)
+        }
+        return xyz to idx.toIntArray()
+    }
+
+    /** The inside of a ball, for a sky. */
+    protected fun ball(radius: Double, rings: Int, segments: Int): Pair<FloatArray, IntArray> {
+        val xyz = ArrayList<Float>(); val idx = ArrayList<Int>()
+        for (j in 0..rings) for (i in 0..segments) {
+            val u = Math.PI * j / rings; val v = 2 * Math.PI * i / segments
+            xyz += listOf(radius * sin(u) * cos(v), radius * cos(u), radius * sin(u) * sin(v)).map(Double::toFloat)
+            val a = j * (segments + 1) + i
+            if (j < rings && i < segments) idx += listOf(a, a + 1, a + segments + 1, a + 1, a + segments + 2, a + segments + 1)
+        }
+        return xyz.toFloatArray() to idx.toIntArray()
+    }
+
+    protected fun show(surface: Surface3, on: Boolean) { if (on) scene.addEntity(surface.entity) else scene.remove(surface.entity) }
 
     // ---------- Flat vertex-coloured meshes ----------
 
@@ -326,6 +428,23 @@ internal abstract class FilamentStage(
 
     protected open fun presented() = Unit
 
+    // Of the last frames in a row, how many came late.
+    private var frames = 0
+    private var late = 0
+    private var light = false
+
+    /** This phone draws too slowly: called once. The picture loses what is missed least. */
+    protected open fun struggling() { view.antiAliasing = View.AntiAliasing.NONE }
+
+    private fun watch(dt: Double) {
+        if (light || dt <= 0.0) return
+        frames++
+        if (dt > (if (quality.lowRam) .045 else .027)) late++
+        if (frames < 75) return
+        if (late > 30) { light = true; struggling() }
+        frames = 0; late = 0
+    }
+
     override fun doFrame(frameTimeNanos: Long) {
         if (!running) return
         Choreographer.getInstance().postFrameCallback(this)
@@ -334,6 +453,7 @@ internal abstract class FilamentStage(
         lastNanos = frameTimeNanos
         try {
             if (!laidOut) return
+            watch(dt)
             step(dt)
             val sc = swapChain ?: return
             if (!dirty || !uiHelper.isReadyToRender) return
@@ -389,6 +509,17 @@ internal abstract class FilamentStage(
         release()
         for (m in meshes) free(m)
         meshes.clear()
+        for (s in surfaces) {
+            scene.remove(s.entity)
+            engine.destroyEntity(s.entity)
+            EntityManager.get().destroy(s.entity)
+            engine.destroyVertexBuffer(s.vb)
+            engine.destroyIndexBuffer(s.ib)
+            engine.destroyMaterialInstance(s.material)
+        }
+        surfaces.clear()
+        own.forEach(engine::destroyMaterial)
+        own.clear()
         for (a in assets) { scene.removeEntities(a.entities); loader.destroyAsset(a) }
         assets.clear()
         resources.destroy()

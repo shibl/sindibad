@@ -86,8 +86,9 @@ val sharedFonts = tasks.register<GenerateSharedFonts>("generateSharedArt") {
 
 val sharedModels = tasks.register<CopySharedModels>("copySharedModels") {
     source.set(layout.projectDirectory.dir("../../Shared/Art/models"))
-    // The sea map (ui/sea/SeaRenderer.kt): the port, the nine islands, gulls, clouds, the whale and the ship.
-    val sea = listOf("port", "letters", "farm", "music", "numbers", "palette", "science", "atlas", "english", "treasure", "gull", "cloud", "whale").map { "sea/$it" } + "farm/dhow"
+    // The sea map (ui/sea/SeaRenderer.kt): the nine islands, gulls, clouds and the whale. Arwad, the ship and the dolphins
+    // are this app's own (assets/models/sea/, tools/make-voyage.mjs).
+    val sea = listOf("letters", "farm", "music", "numbers", "palette", "science", "atlas", "english", "treasure", "gull", "cloud", "whale").map { "sea/$it" }
     // The six walkable islands (ui/isle/): every terrain, landmark, helper and prop their layout
     // (resources/islands/places.json, tools/import-places.mjs) names, and nothing else.
     val places = layout.projectDirectory.file("src/main/resources/islands/places.json")

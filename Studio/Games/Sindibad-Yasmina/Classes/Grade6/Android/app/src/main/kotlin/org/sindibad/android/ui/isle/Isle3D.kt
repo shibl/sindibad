@@ -103,7 +103,8 @@ fun rememberQuality(calm: Boolean): Quality {
     val context = LocalContext.current
     return remember(calm) {
         val am = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
-        Quality.of(Quality.lowRam(am.isLowRamDevice, am.memoryClass), calm)
+        val memory = ActivityManager.MemoryInfo().also(am::getMemoryInfo)
+        Quality.of(Quality.lowRam(am.isLowRamDevice, am.memoryClass), calm, Quality.modest(memory.totalMem))
     }
 }
 

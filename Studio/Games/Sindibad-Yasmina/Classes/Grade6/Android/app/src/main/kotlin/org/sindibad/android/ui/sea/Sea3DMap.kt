@@ -1,5 +1,7 @@
 package org.sindibad.android.ui.sea
 
+import org.sindibad.android.ui.sea.SeaLayout.Leg
+import androidx.compose.ui.graphics.graphicsLayer
 import android.view.TextureView
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateFloatAsState
@@ -42,6 +44,7 @@ import org.sindibad.android.ui.Ink
 import org.sindibad.android.ui.LocalGameHaptics
 import org.sindibad.android.ui.gameClickable
 import org.sindibad.android.ui.gameEntrance
+import org.sindibad.android.ui.rememberCanvasFont
 import org.sindibad.android.ui.opening.*
 
 /**
@@ -58,15 +61,30 @@ fun Sea3DMap(
     topHudPx: Int = 0, bottomInsetPx: Int = 0,
     onPort: () -> Unit,
     onSailFallback: (Island) -> Unit,
+    /** The first voyage of a new captain: in from the open sea to Arwad, and then the whole sea is seen. */
+    arriving: Boolean = false, onArrived: () -> Unit = {},
 ) {
     var frame by remember { mutableStateOf<SeaLayout.Frame?>(null) }
     var renderer by remember { mutableStateOf<SeaRenderer?>(null) }
+    var boat by remember { mutableStateOf(SeaLayout.V3(0.0, 0.0, 0.0)) }
+    val font = rememberCanvasFont()
     val audio = LocalGameAudio.current
     val haptics by rememberUpdatedState(LocalGameHaptics.current)
     val enter by rememberUpdatedState(onIsland)
     val sailFallback by rememberUpdatedState(onSailFallback)
     var selected by remember { mutableStateOf<Island?>(null) }
     var sailing by remember { mutableStateOf(false) }
+    var leg by remember { mutableStateOf(if (arriving) Leg.Sailing else Leg.Done) }
+    val arrived by rememberUpdatedState(onArrived)
+    val seen = frame != null
+    fun next(now: Leg) {
+        leg = now
+        when (now) {
+            Leg.Docked -> haptics.play(HapticCue.Success)
+            Leg.Done -> arrived()
+            Leg.Sailing, Leg.Rising -> Unit
+        }
+    }
     val failed by rememberUpdatedState(onFailed)
     val language = LocalWebLanguage.current
     val chart = openingChart
@@ -121,13 +139,14 @@ fun Sea3DMap(
             factory = { ctx ->
                 TextureView(ctx).also { view ->
                     try {
-                        val models = mapOf("home" to "port") + sailingIslands.associate { it.id to it.art }
+                        val models = mapOf("home" to "arwad") + sailingIslands.associate { it.id to it.art }
                         renderer = SeaRenderer(ctx, view, models, emptySet(), quality, shipAt, profile.hero.asset,
-                            onView = { fr -> frame = fr }, onError = {
+                            sailName = { SailLettering.glb(profile.name, font, SAIL_PAINT.toInt()) },
+                            onView = { fr, ship -> frame = fr; boat = ship }, onError = {
                                 if (sailing) selected?.let(sailFallback)
                                 failed()
                             },
-                            topHudPx = topHudPx, bottomInsetPx = bottomInsetPx)
+                            topHudPx = topHudPx, bottomInsetPx = bottomInsetPx, arriving = arriving, onLeg = ::next)
                     } catch (_: Throwable) {
                         // No OpenGL ES 3 or no room for it: the flat map instead.
                         failed()
@@ -138,7 +157,12 @@ fun Sea3DMap(
             // The view is gone for good: free every Filament object, once.
             onRelease = { renderer?.destroy() },
         )
-        frame?.let { fr ->
+        frame?.takeIf { leg == Leg.Done }?.let { fr ->
+            // From far away the sail is small, so the name is also under the ship, as the islands' names are.
+            val ship = fr.project(boat)
+            if (ship.ahead) CentredAt({ Offset(ship.x.toFloat(), ship.y.toFloat() + 18.dp.toPx()) }) {
+                OutlinedWebText(profile.name, 14.sp, Color(SAIL_PAINT), 4.dp, strokeColor = Color.White, maxLines = 1)
+            }
             Label(fr, "home", chart.port.local(language), null) { if (!sailing) onPort() }
             for (island in sailingIslands) {
                 val status = when {
@@ -153,6 +177,20 @@ fun Sea3DMap(
             val destination = name(it)
             OutlinedWebText(wc("نبحر إلى $destination", "Sailing to $destination"), 21.sp, Color.White, 5.dp)
         }
+        val port = chart.port.local(language)
+        val caption = when (leg) {
+            Leg.Sailing -> wc("نبحر إلى $port…", "Sailing to $port…")
+            Leg.Docked -> wc("وصلنا إلى $port!", "We have reached $port!")
+            Leg.Rising -> wc("هذا بحرك يا ${profile.name}!", "This is your sea, ${profile.name}!")
+            Leg.Done -> null
+        }
+        GamePanelValue(caption.takeIf { seen },
+            Modifier.align(Alignment.BottomCenter).windowInsetsPadding(GameHudBottomInsets).padding(horizontal = 16.dp, vertical = 64.dp), BottomOrigin) {
+            OutlinedWebText(it, 25.sp, Color.White, 6.dp)
+        }
+        // The sea fades in once it is drawn, instead of popping in.
+        val cover by animateFloatAsState(if (seen) 0f else 1f, tween(600), label = "sea")
+        if (cover > 0f) Box(Modifier.fillMaxSize().graphicsLayer { alpha = cover }.background(Color(0xFFA6DCEF)))
     }
 
     RunWhileResumed(renderer, { it.resume() }, { it.pause() })

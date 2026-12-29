@@ -5,6 +5,8 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.sindibad.android.domain.islands
 import org.sindibad.android.ui.sea.SeaLayout
+import org.sindibad.android.ui.sea.SeaLayout.Leg
+import org.sindibad.android.ui.sea.SeaPassage
 import java.io.File
 import kotlin.math.hypot
 
@@ -84,5 +86,39 @@ class SeaLayoutTest {
             .associate { it.groupValues[1] to (it.groupValues[2].toDouble() to it.groupValues[3].toDouble()) }
         assertEquals(SeaLayout.positions, found.filterKeys { it in SeaLayout.positions })
         assertEquals(SeaLayout.positions.keys, found.keys.filter { it in SeaLayout.positions }.toSet())
+    }
+
+    @Test fun `a new captain sees the open sea, then Arwad, and at last every island`() {
+        for ((w, h) in listOf(720.0 to 1280.0, 1080.0 to 2340.0, 1440.0 to 3120.0)) {
+            val chart = SeaLayout.fit(w, h, top = 300.0, bottom = 120.0)
+            val shores = SeaPassage(chart.islands.values)
+            val berth = shores.berth(chart, "home")
+            val arrival = SeaLayout.Arrival(berth)
+            val others = (chart.islands.keys - "home").sortedByDescending { chart.islands.getValue(it).z }
+            // The other islands are under water until Arwad is reached.
+            fun seen(ms: Double) = arrival.view(chart, ms).let { view ->
+                chart.islands.filter { (id, p) -> (id == "home" || arrival.risen(others.indexOf(id), ms) > .02) &&
+                    view.project(p).let { it.ahead && it.x in 0.0..w && it.y in 0.0..h } }.keys
+            }
+            assertEquals(emptySet<String>(), seen(0.0))
+            assertTrue(shores.isClear(arrival.ship(0.0).first, berth), "the way in is free")
+            var ms = 0.0
+            var eye = arrival.view(chart, 0.0).eye
+            var all = false
+            while (arrival.leg(ms) != Leg.Done) {
+                val leg = arrival.leg(ms)
+                if (leg == Leg.Sailing || leg == Leg.Docked) assertTrue((seen(ms) - "home").isEmpty(), "${seen(ms)} at $ms ms, ${w.toInt()}×${h.toInt()}")
+                if (leg == Leg.Docked) assertTrue("home" in seen(ms), "Arwad is ahead at the berth")
+                if (seen(ms) == chart.islands.keys) all = true
+                ms += 16
+                val next = arrival.view(chart, ms).eye
+                assertTrue((next - eye).let { it dot it } < 6.0, "the camera jumps at $ms ms")
+                eye = next
+            }
+            assertEquals(berth, arrival.ship(ms).first)
+            assertTrue(all, "the whole sea is seen")
+            val end = arrival.view(chart, ms)
+            assertTrue((end.eye - chart.eye).let { it dot it } < 1e-6, "it ends as the map")
+        }
     }
 }

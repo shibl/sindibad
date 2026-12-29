@@ -1,0 +1,49 @@
+// The sky over the voyage to Arwad: warm at the horizon, blue above, a low sun and round clouds as in the pictures.
+// Compile after a change: tools/compile-materials.sh
+material {
+    name : sky,
+    shadingModel : unlit,
+    culling : none,
+    depthWrite : false,
+    parameters : [
+        { type : float, name : time },
+        { type : float3, name : sunWay },
+        { type : float3, name : sky },
+        { type : float3, name : haze }
+    ]
+}
+fragment {
+    // One bank of clouds: three or four puffs on a flat bottom, in every cell round the horizon.
+    float4 clouds(float2 at, float width, float height, float drift, float seed) {
+        float x = at.x / width + drift;
+        float cell = floor(x);
+        float r1 = fract(sin(cell * 12.9 + seed) * 43.7), r2 = fract(sin(cell * 78.2 + seed) * 23.4);
+        if (r1 < .32) return float4(0.0);
+        float2 p = float2(fract(x) - .5, (at.y - height * (.75 + .6 * r2)) / width);
+        float size = .55 + .45 * r1;
+        float d = length(p - float2(-.02, .055) * size) - .135 * size;
+        d = min(d, length(p - float2(.15, .02) * size) - .095 * size);
+        d = min(d, length(p - float2(-.18, .015) * size) - .085 * size);
+        d = min(d, length(p - float2(.27, -.02) * size) - .055 * size);
+        d = max(d, -p.y - .045 * size);
+        float soft = max(fwidth(at.y) / width, .0015);
+        float inside = 1.0 - smoothstep(-soft, soft, d);
+        float lit = smoothstep(-.06, .14, p.y / size);
+        return float4(mix(float3(.72, .80, .92), float3(1.0, .985, .95), lit), inside);
+    }
+    void material(inout MaterialInputs material) {
+        prepareMaterial(material);
+        float3 d = normalize(getWorldPosition() - getWorldCameraPosition());
+        float up = max(d.y, 0.0);
+        float3 color = mix(materialParams.haze, materialParams.sky, smoothstep(0.0, .62, pow(up, .62)));
+        float sun = max(dot(d, materialParams.sunWay), 0.0);
+        color += float3(1.0, .72, .34) * (pow(sun, 36.0) * .34 + pow(sun, 7.0) * .10);
+        color = mix(color, float3(1.0, .84, .42), smoothstep(.99835, .99850, sun));
+        float2 at = float2(atan(d.z, d.x), up);
+        float4 back = clouds(at, .34, .115, materialParams.time * .004, 3.0);
+        color = mix(color, mix(back.rgb, materialParams.haze, .42), back.a * .85);
+        float4 front = clouds(at, .62, .26, materialParams.time * .007, 9.0);
+        color = mix(color, front.rgb, front.a * .95);
+        material.baseColor = float4(color, 1.0);
+    }
+}
