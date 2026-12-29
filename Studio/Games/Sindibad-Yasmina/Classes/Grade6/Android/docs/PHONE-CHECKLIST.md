@@ -51,7 +51,14 @@ PRs». Run those too; where a step below says *(V-n)* it points to step n there.
       on an island. The recording should sit quietly below music and effects.
       Turn Sound off and check that the ambience stops.
 
-- [ ] From the final story page, **Sail** opens the 3D sea without an extra
+- [ ] New child: break the seal, wipe the fog, change the hero once before
+      sailing, change the grade once, type a name with the keyboard open, drop a wrong letter and then
+      the right one, and check the star and five pearls at sea. Try both
+      languages, and a second child (hero, grade and name only). Then watch the ship
+      sail to Arwad and all the islands come up out of the sea, also on a phone with 4 GB: it must
+      stay smooth. The child on deck is the chosen one, never hidden by the sail. Look for the
+      name on the sail at sea, sailing left and right, and on the title screen.
+- [ ] From the map at the end of the opening, **Start playing** opens the 3D sea without an extra
       chart screen. On returning, **Continue voyage** opens the sea too.
 - [ ] The sea continues behind the HUD and through
       the screen edges. Temporarily reveal the status bar by

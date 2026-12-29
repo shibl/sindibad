@@ -19,8 +19,12 @@ the developers.
 
 ### Web experience port
 
-The native title, profile and hero selection, opening story, all-voyages chart,
-and guided sea route now use the web game's artwork and layout as their reference.
+The native title, profiles, all-voyages chart, and guided sea route use the web
+game's artwork and layout as their reference. A new child starts with a playable
+opening that the web game does not have yet: Hudhud's letter, the fog, the hero, the
+language, the grade (1 to 6), the name on the sail and the first star, then the ship sails to Arwad in 3D (`ui/opening/Onboarding.kt`).
+The chosen grade is saved and shown at sea; every grade still opens the Grade 6 lessons.
+After the opening the language is changed only in the settings.
 On Letters Island, **Play** opens the original walkable 2D map, with
 analog stick movement, villagers, golden letters, the word bridge, and saved rewards.
 The star over the next villager marks who can talk. Claim their letter to

@@ -64,6 +64,8 @@ internal val openingChart: VoyageChart by lazy {
     GameRepository.json.decodeFromString(source.bufferedReader().use { it.readText() })
 }
 
+internal fun gradeName(grade: Int, language: GameLanguage) = openingChart.voyages.first { it.grade == grade }.gradeName.local(language)
+
 @Composable
 internal fun WebVoyages(profile: Profile?, open: () -> Unit, back: () -> Unit) {
     val chart = openingChart
@@ -150,77 +152,6 @@ private fun VoyageStop(chapter: VoyageEntry, accent: Color, profile: Profile?, f
         if (chapter.open) Box(Modifier.webPlate(radius = 100.dp, drop = 4.dp).background(
             Brush.verticalGradient(listOf(Color(0xFFFFE58A), Gold, Color(0xFFEAA92A))))
             .padding(horizontal = 14.dp, vertical = 7.dp)) { WebText(wc("أبحر", "Set sail"), 16.sp, bold = true) }
-    }
-}
-
-@Composable
-internal fun WebStory(profile: Profile, done: () -> Unit) {
-    val hero = profile.hero
-    val name = hero.name(LocalWebLanguage.current)
-    var page by rememberSaveable(profile.id) { mutableIntStateOf(0) }
-    val gradient = when (page) {
-        0 -> listOf(Color(0xFF2A3F86), Color(0xFF0B1638))
-        1 -> listOf(Color(0xFF6B4A2A), Color(0xFF2A1A0E))
-        2 -> listOf(Color(0xFF9FB2C8), Color(0xFF5B7896))
-        else -> listOf(Color(0xFFFFCF8A), Color(0xFFFF9F6E), Color(0xFF45B8D4), Color(0xFF0F4F7A))
-    }
-    Column(Modifier.fillMaxSize().background(Color(0xFF0B1638))) {
-        Box(Modifier.fillMaxWidth().weight(1f).background(Brush.verticalGradient(gradient)), contentAlignment = Alignment.Center) {
-            when (page) {
-                0 -> {
-                    Box(Modifier.align(Alignment.TopCenter).offset(x = 64.dp, y = 76.dp).size(56.dp).clip(CircleShape).background(Color(0xFFFFF3CC)))
-                    SharedArt("ships/${hero.asset}", null, Modifier.align(Alignment.BottomStart).padding(start = 18.dp, bottom = 20.dp)
-                        .widthIn(max = 440.dp).fillMaxWidth(.70f).aspectRatio(1.4f))
-                    SharedArt("heroes/hudhud", null, Modifier.align(Alignment.CenterEnd).padding(end = 30.dp).size(104.dp))
-                    WebText("📜", 31.sp, Modifier.align(Alignment.CenterEnd).offset(x = (-19).dp, y = 36.dp))
-                }
-                1 -> Column(Modifier.padding(24.dp).widthIn(max = 500.dp).webPlate().background(
-                    Brush.verticalGradient(listOf(Color(0xFFFFF0C5), Color(0xFFE8C786)))).padding(20.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    WebText(wc("من الحكيم لقمان", "From Luqman the Wise"), 23.sp, bold = true)
-                    WebText(wc("إلى ${if (hero == Hero.Yasmina) "البحّارة الشجاعة" else "البحّار الشجاع"} $name:", "To the brave sailor $name:"), 18.sp)
-                    WebText(wc("هبط ضباب النسيان على جزر المعرفة، فنسي أهلها ما كانوا يعرفون: الحروف والأرقام والعلوم وحكايات بلادهم.",
-                        "The Fog of Forgetfulness settled over the islands of knowledge. Their people forgot their letters, numbers, science and the stories of their homeland."), 17.sp, line = 1.5f)
-                }
-                2 -> {
-                    SharedArt("islands/letters", null, Modifier.align(Alignment.BottomStart).padding(start = 12.dp, bottom = 38.dp).size(124.dp))
-                    SharedArt("islands/numbers", null, Modifier.align(Alignment.BottomEnd).padding(end = 12.dp, bottom = 52.dp).size(135.dp))
-                    SharedArt("opening/citadel", null, Modifier.align(Alignment.Center).size(124.dp))
-                    SharedArt("scenery/cloud", null, Modifier.align(Alignment.CenterStart).padding(start = 12.dp).fillMaxWidth(.67f).height(120.dp))
-                    SharedArt("scenery/cloud", null, Modifier.align(Alignment.CenterEnd).offset(y = 57.dp).fillMaxWidth(.67f).height(120.dp))
-                }
-                else -> {
-                    Box(Modifier.align(Alignment.TopCenter).offset(y = 62.dp).size(86.dp).clip(CircleShape).background(Color(0xFFFFE38F)))
-                    SharedArt("ships/${hero.asset}", null, Modifier.align(Alignment.BottomCenter).padding(bottom = 18.dp)
-                        .widthIn(max = 540.dp).fillMaxWidth(.84f).aspectRatio(1.4f))
-                }
-            }
-        }
-        Column(Modifier.fillMaxWidth().background(Paper).border(3.dp, Ink).windowInsetsPadding(GameHudBottomInsets)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally) {
-            val text = when (page) {
-                0 -> wc("في ليلة هادئة على شاطئ أرواد، حطّ طائرٌ غريب على سفينة $name… كان هُدهُد، يحمل في منقاره رسالة.",
-                    "One quiet night on the shore of Arwad, a strange bird landed on $name's ship… It was Hudhud, carrying a letter in his beak.")
-                1 -> wc("قرأ هدهد الرسالة بصوت عالٍ، ثم نفش ريش تاجه قلقاً.", "Hudhud read the letter aloud, then ruffled his crest with worry.")
-                2 -> wc("الضباب لا يتبدّد بالريح… بل بالمعرفة. كلما ساعدتَ أهل جزيرة على التذكّر وتعلّمتَ معهم، انقشع الضباب عن جزيرة جديدة.",
-                    "The fog is not lifted by wind… but by knowledge. Each time you help an island's people remember and learn with them, the fog lifts from another island.")
-                else -> wc("وفي آخر الرحلة، ينتظر كنز الحكمة في جزيرة بعيدة. هل أنت ${if (hero == Hero.Yasmina) "مستعدة" else "مستعد"} يا $name؟",
-                    "At the end of the voyage, the Treasure of Wisdom awaits on a distant island. Are you ready, $name?")
-            }
-            WebText(text, 17.sp, Modifier.widthIn(max = 620.dp), centered = true, line = 1.58f)
-            Spacer(Modifier.height(8.dp))
-            Row(Modifier.widthIn(max = 620.dp).fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically) {
-                WebButton(wc("تخطَّ", "Skip"), kind = WebButtonStyle.Ghost, fontSize = 16.sp, onClick = done)
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    repeat(4) { i -> Box(Modifier.size(if (i == page) 20.dp else 9.dp, 9.dp).clip(CircleShape)
-                        .background(if (i == page) Gold else Color(0xFFE6D3AE)).border(1.dp, Ink, CircleShape)) }
-                }
-                WebButton(if (page == 3) wc("هيّا نُبحر! ⛵", "Let's set sail! ⛵") else wc("التالي ←", "Next →"),
-                    fontSize = 16.sp) { if (page == 3) done() else page++ }
-            }
-        }
     }
 }
 

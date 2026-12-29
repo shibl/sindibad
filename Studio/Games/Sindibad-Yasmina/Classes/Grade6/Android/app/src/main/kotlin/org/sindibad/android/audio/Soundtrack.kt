@@ -12,7 +12,7 @@ internal enum class Soundtrack(val asset: String, val gain: Float) {
 
 /** Keep the map music continuous as the player sails and walks between islands. */
 internal fun AppUiState.soundtrack(): Soundtrack? = when (screen) {
-    Screen.Home, Screen.Profiles, Screen.HeroSelect, Screen.Story, Screen.Parents, Screen.About -> Soundtrack.Title
+    Screen.Home, Screen.Profiles, Screen.Story, Screen.Parents, Screen.About -> Soundtrack.Title
     Screen.Sea, Screen.Voyages, Screen.Isle, Screen.LettersWalk, Screen.Settings,
     Screen.Shop, Screen.Journey -> Soundtrack.Islands
     Screen.Arabic, Screen.Math, Screen.Farm, Screen.Science, Screen.Atlas, Screen.Globe,

@@ -27,7 +27,7 @@ import org.sindibad.android.domain.walk.beginWorkshop
 import org.sindibad.android.domain.walk.lettersIsland
 import org.sindibad.android.domain.walk.workshopDrop
 
-enum class Screen { English, Easel, ArtGallery, WordBook, Art, Atlas, Science, Home, Voyages, Sea, Music, Farm, Arabic, Math, Treasure, Review, Shop, Certificate, Lesson, Quest, Journey, Settings, Profiles, About, Globe, Isle, HeroSelect, Story, Parents, LettersWalk }
+enum class Screen { English, Easel, ArtGallery, WordBook, Art, Atlas, Science, Home, Voyages, Sea, Music, Farm, Arabic, Math, Treasure, Review, Shop, Certificate, Lesson, Quest, Journey, Settings, Profiles, About, Globe, Isle, Story, Parents, LettersWalk }
 
 data class AppUiState(
     val loading: Boolean = true, val store: GameStore = GameStore(),
@@ -43,11 +43,17 @@ data class AppUiState(
     val guidedSeaRoute: Boolean = false,
     /** A farm place the 3D farm asked the farm screen to open (consumed once). */
     val farmFocus: String? = null,
-    val draftName: String = "",
+    /** The opening is making a profile for one more child on this phone. */
+    val newChild: Boolean = false,
+    /** A new captain is still on the first voyage, to the port of Arwad. */
+    val arriving: Boolean = false,
 )
 
 class GameViewModel(private val repository: GameRepository, private val saved: SavedStateHandle) : ViewModel() {
-    companion object { const val MAX_HISTORY = 40 }
+    companion object {
+        const val MAX_HISTORY = 40
+        const val MAX_NAME = 20
+    }
     private val json = GameRepository.json
     private val restoredSession = saved.get<String>("session")?.let {
         runCatching { json.decodeFromString<LessonSession>(it) }.getOrNull()
@@ -67,7 +73,7 @@ class GameViewModel(private val repository: GameRepository, private val saved: S
         isle = saved.get<String>("isle"),
         shipAt = saved.get<String>("shipAt")?.takeIf { id -> sailingIslands.any { it.id == id } } ?: "home",
         guidedSeaRoute = saved.get<Boolean>("guidedSeaRoute") ?: false,
-        draftName = saved.get<String>("draftName").orEmpty(),
+        newChild = saved.get<Boolean>("newChild") ?: false,
     ))
     val ui = mutable.asStateFlow()
     private var loadJob: Job? = null
@@ -79,10 +85,11 @@ class GameViewModel(private val repository: GameRepository, private val saved: S
             mutable.update { it.copy(loading = true, error = null) }
             try {
                 repository.states.collect { store ->
+                    // Nobody has played on this phone yet, and the game was just opened: straight into the opening. Back leads to the title.
+                    if (store.profiles.isEmpty() && saved.get<String>("screen") == null) openStory(newChild = false)
                     mutable.update { it.copy(store = store, loading = false) }
                     val screen = mutable.value.screen
-                    if (store.active == null && screen !in setOf(Screen.Home, Screen.Profiles, Screen.HeroSelect, Screen.Parents, Screen.About)) goHome()
-                    if (screen == Screen.HeroSelect && mutable.value.draftName.isBlank()) setScreen(Screen.Profiles)
+                    if (store.active == null && screen !in setOf(Screen.Home, Screen.Profiles, Screen.Story, Screen.Parents, Screen.About)) goHome()
                     if (mutable.value.session?.profileId != store.activeId) setSession(null)
                     if (mutable.value.screen == Screen.Lesson && mutable.value.session == null) goHome()
                     if (mutable.value.quest?.profileId.let { it != null && it != store.activeId }) setQuest(null)
@@ -284,8 +291,9 @@ class GameViewModel(private val repository: GameRepository, private val saved: S
         val store = mutable.value.store
         val profile = store.active
         when {
+            store.profiles.isEmpty() -> openStory(newChild = false)
             store.profiles.size != 1 || profile == null -> navigate(Screen.Profiles)
-            !profile.introSeen -> navigate(Screen.Story)
+            !profile.readyToSail -> openStory(newChild = false)
             else -> sail()
         }
     }
@@ -306,36 +314,64 @@ class GameViewModel(private val repository: GameRepository, private val saved: S
         repository.update { it.copy(language = language) }
     }
 
-    fun submitName(name: String) {
-        val draft = name.trim().take(20)
-        if (draft.isEmpty()) return
-        saved["draftName"] = draft
-        mutable.update { it.copy(draftName = draft) }
-        navigate(Screen.HeroSelect)
-    }
-
-    fun createProfile(hero: Hero) = transact {
-        val name = mutable.value.draftName
-        if (name.isBlank()) return@transact
-        val profile = Profile(UUID.randomUUID().toString(), name, hero, introSeen = false)
-        repository.update { it.copy(activeId = profile.id, profiles = it.profiles + profile) }
-        // Publish the saved profile immediately; navigation should never render a story without its hero.
-        mutable.update { it.copy(store = it.store.copy(activeId = profile.id,
-            profiles = it.store.profiles.filterNot { previous -> previous.id == profile.id } + profile), draftName = "") }
-        saved.remove<String>("draftName")
-        setSession(null)
-        setQuest(null)
-        moor("home")
-        goHome()
+    /** The playable opening (ui/opening/Onboarding.kt). Where it starts: [firstStoryStep]. */
+    private fun openStory(newChild: Boolean) {
+        saved["newChild"] = newChild
+        mutable.update { it.copy(newChild = newChild) }
         navigate(Screen.Story)
     }
 
-    fun finishIntro() = transact {
+    /** One more child on this phone: picks a hero, a grade and a name, then sails. */
+    fun newChild() = openStory(newChild = true)
+
+    /** The first child still has the first star to win; the next children have only the sea ahead of them. */
+    fun createProfile(name: String, hero: Hero, grade: Int) = transact {
+        val nickname = name.trim().take(MAX_NAME)
+        if (nickname.isBlank() || grade !in GRADES) return@transact
+        val first = mutable.value.store.profiles.isEmpty()
+        val profile = Profile(UUID.randomUUID().toString(), nickname, hero, introSeen = !first, grade = grade)
+        repository.update { it.copy(activeId = profile.id, profiles = it.profiles + profile) }
+        // Publish the saved profile immediately; navigation should never render a story without its hero.
+        saved["newChild"] = false
+        mutable.update { it.copy(store = it.store.copy(activeId = profile.id,
+            profiles = it.store.profiles.filterNot { previous -> previous.id == profile.id } + profile), newChild = false) }
+        setSession(null)
+        setQuest(null)
+        moor("home")
+        if (!first) {
+            goHome()
+            setOut(first = true)
+        }
+    }
+
+    /** Chosen or changed at sea, or asked once of a player from before grades existed: then the voyage goes on. */
+    fun chooseGrade(grade: Int) = transact {
         val profile = mutable.value.store.active ?: return@transact
-        if (!profile.introSeen) repository.update { it.updateProfile(profile.id) { child -> child.copy(introSeen = true) } }
+        if (grade !in GRADES) return@transact
+        repository.update { it.updateProfile(profile.id) { child -> child.copy(grade = grade) } }
+        if (profile.introSeen && mutable.value.screen == Screen.Story) {
+            goHome()
+            sail()
+        }
+    }
+
+    /** The end of the opening. A star won there brings its five pearls, like every new star. */
+    fun finishIntro(star: Boolean) = transact {
+        val profile = mutable.value.store.active ?: return@transact
+        if (!profile.introSeen) repository.update { it.updateProfile(profile.id) { child ->
+            if (child.introSeen) child
+            else child.copy(introSeen = true, firstStar = star, pearls = child.pearls + if (star) 5 else 0)
+        } }
         goHome()
+        setOut(first = !profile.introSeen)
+    }
+
+    private fun setOut(first: Boolean) {
+        mutable.update { it.copy(arriving = first) }
         sail()
     }
+    /** The ship has reached Arwad and the whole sea is seen. */
+    fun arrived() { mutable.update { it.copy(arriving = false) } }
 
     fun switchProfile(id: String) = transact {
         val profile = mutable.value.store.profiles.firstOrNull { it.id == id } ?: return@transact
@@ -345,7 +381,8 @@ class GameViewModel(private val repository: GameRepository, private val saved: S
         setQuest(null)
         moor("home")
         goHome()
-        if (profile.introSeen) sail() else navigate(Screen.Story)
+        arrived()
+        if (profile.readyToSail) sail() else openStory(newChild = false)
     }
     /**
      * Farm actions are saved one after another, never dropped while a save is running: a child tapping tools

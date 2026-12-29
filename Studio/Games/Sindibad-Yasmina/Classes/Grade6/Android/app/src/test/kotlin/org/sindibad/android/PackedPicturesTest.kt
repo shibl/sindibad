@@ -27,7 +27,7 @@ class PackedPicturesTest {
     @Test fun `every packed picture was made from the current source`() {
         val shas = Json.decodeFromString<Map<String, String>>(File("src/test/resources/pictures.json").readText())
         for ((id, sha) in shas) {
-            val file = sources.flatMap { listOf(File(it, "$id.png"), File(it, "$id.jpg")) }.single { it.isFile }
+            val file = sources.flatMap { listOf(File(it, "$id.png"), File(it, "$id.jpg")) }.last { it.isFile } // the app's own picture replaces the shared one
             assertEquals(sha, MessageDigest.getInstance("SHA-256").digest(file.readBytes()).joinToString("") { "%02x".format(it) }, id)
             assertTrue(File(packed, "${same[id] ?: id}.webp").isFile, id)
         }

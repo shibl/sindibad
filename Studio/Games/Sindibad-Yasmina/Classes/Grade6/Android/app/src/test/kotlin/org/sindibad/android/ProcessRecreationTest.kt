@@ -34,7 +34,7 @@ class ProcessRecreationTest {
         Dispatchers.setMain(Dispatchers.Unconfined)
         scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
         repository = GameRepository(PreferenceDataStoreFactory.create(scope = scope, produceFile = { File(dir, "game.preferences_pb") }))
-        runBlocking { repository.update { GameStore(activeId = "one", profiles = listOf(Profile("one", "مغامر", Hero.Sindbad))) } }
+        runBlocking { repository.update { GameStore(activeId = "one", profiles = listOf(Profile("one", "مغامر", Hero.Sindbad, grade = 6))) } }
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -50,29 +50,83 @@ class ProcessRecreationTest {
     /** What Android keeps across process death: a copy of the handle's values. */
     private fun SavedStateHandle.copy() = SavedStateHandle(keys().associateWith { get<Any?>(it) })
 
-    @Test fun `new child chooses a hero sees the prologue and sails straight to sea`() = runBlocking {
+    @Test fun `the first child plays the opening and sails to sea with a star`() = runBlocking {
         repository.update { GameStore() }
         val saved = SavedStateHandle()
         val vm = model(saved)
+        assertEquals(Screen.Story, vm.ui.value.screen, "a new game opens with the letter, not the title")
+        vm.back()
+        assertEquals(Screen.Home, vm.ui.value.screen)
+        vm.chooseLanguage(GameLanguage.English)
+        withTimeout(10_000) { vm.ui.first { it.store.language == GameLanguage.English && !it.busy } }
+        assertEquals(Screen.Home, vm.ui.value.screen, "the title stays once the child went back to it")
         vm.startVoyage()
-        assertEquals(Screen.Profiles, vm.ui.value.screen)
-        vm.submitName("  نور  ")
-        assertEquals(Screen.HeroSelect, vm.ui.value.screen)
+        assertEquals(Screen.Story, vm.ui.value.screen)
+        assertEquals(StoryStep.Letter, firstStoryStep(vm.ui.value.store, vm.ui.value.newChild))
+        vm.createProfile("   ", Hero.Yasmina, 3)
+        vm.createProfile("نور", Hero.Yasmina, 7)
+        assertTrue(vm.ui.value.store.profiles.isEmpty(), "a name and a grade from 1 to 6 are needed")
+        vm.createProfile("  نور  ", Hero.Yasmina, 3)
+        withTimeout(10_000) { vm.ui.first { it.store.active != null && !it.busy } }
+        assertEquals("نور", vm.ui.value.store.active?.name)
+        assertEquals(3, vm.ui.value.store.active?.grade)
+        assertEquals(Screen.Story, vm.ui.value.screen)
 
+        // The system closes the game before the star is won: the same child comes back to the star, not to the letter.
         val restored = model(saved.copy())
-        assertEquals(Screen.HeroSelect, restored.ui.value.screen)
-        assertEquals("نور", restored.ui.value.draftName)
-        restored.createProfile(Hero.Yasmina)
-        withTimeout(10_000) { restored.ui.first { it.screen == Screen.Story && !it.busy } }
+        assertEquals(Screen.Story, restored.ui.value.screen)
         assertEquals(Hero.Yasmina, restored.ui.value.store.active?.hero)
         assertFalse(restored.ui.value.store.active!!.introSeen)
-        restored.finishIntro()
+        assertEquals(StoryStep.Star, firstStoryStep(restored.ui.value.store, restored.ui.value.newChild))
+        restored.finishIntro(star = true)
         withTimeout(10_000) { restored.ui.first { it.screen == Screen.Sea && it.store.active?.introSeen == true && !it.busy } }
+        assertEquals(1, restored.ui.value.store.active!!.totalStars)
+        assertEquals(5, restored.ui.value.store.active!!.pearls)
+        assertTrue(restored.ui.value.arriving, "the first voyage goes to Arwad")
+        restored.arrived()
+        assertFalse(restored.ui.value.arriving)
+        restored.finishIntro(star = true)
+        withTimeout(10_000) { restored.ui.first { !it.busy } }
+        assertEquals(5, repository.states.first().active!!.pearls, "the star is paid once")
         restored.back()
         assertEquals(Screen.Home, restored.ui.value.screen)
         restored.startVoyage()
         assertEquals(Screen.Sea, restored.ui.value.screen)
         assertFalse(restored.ui.value.guidedSeaRoute)
+        assertFalse(restored.ui.value.arriving, "the first voyage is made once")
+    }
+
+    @Test fun `another child on the phone picks a hero and a name and sails`() = runBlocking {
+        val vm = model(SavedStateHandle())
+        vm.newChild()
+        assertEquals(Screen.Story, vm.ui.value.screen)
+        assertEquals(StoryStep.Hero, firstStoryStep(vm.ui.value.store, vm.ui.value.newChild))
+        assertEquals(listOf(StoryStep.Hero, StoryStep.Grade, StoryStep.Name), storySteps(vm.ui.value.store, vm.ui.value.newChild))
+        vm.createProfile("سلمى", Hero.Yasmina, 1)
+        withTimeout(10_000) { vm.ui.first { it.screen == Screen.Sea && it.store.active?.name == "سلمى" && !it.busy } }
+        assertEquals(2, vm.ui.value.store.profiles.size)
+        assertFalse(vm.ui.value.newChild)
+        assertEquals(0, vm.ui.value.store.active!!.totalStars)
+        vm.back()
+        assertEquals(Screen.Home, vm.ui.value.screen)
+    }
+
+    @Test fun `a player from before grades is asked once and keeps everything`() = runBlocking {
+        val old = Profile("old", "قديم", Hero.Sindbad, pearls = 40)
+        repository.update { GameStore(activeId = "old", profiles = listOf(old)) }
+        val vm = model(SavedStateHandle())
+        assertEquals(Screen.Home, vm.ui.value.screen)
+        vm.startVoyage()
+        assertEquals(Screen.Story, vm.ui.value.screen)
+        assertEquals(listOf(StoryStep.Grade), storySteps(vm.ui.value.store, vm.ui.value.newChild))
+        assertEquals(StoryStep.Grade, firstStoryStep(vm.ui.value.store, vm.ui.value.newChild))
+        vm.chooseGrade(4)
+        withTimeout(10_000) { vm.ui.first { it.screen == Screen.Sea && it.store.active?.grade == 4 && !it.busy } }
+        assertEquals(old.copy(grade = 4), vm.ui.value.store.active)
+        assertFalse(vm.ui.value.arriving)
+        vm.back()
+        vm.startVoyage()
+        assertEquals(Screen.Sea, vm.ui.value.screen)
     }
 
     @Test fun `the voyage chart returns to the sea without putting the chart in Back history`() {

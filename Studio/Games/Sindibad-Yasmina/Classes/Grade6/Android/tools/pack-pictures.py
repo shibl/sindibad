@@ -4,7 +4,8 @@
 # ///
 """Packs the app's pictures as WebP: `uv run Android/tools/pack-pictures.py`, after changing any source picture.
 
-Sources: Shared/Art/runtime/png (the shared catalog) and Android/art/png (Android only). PNGs are packed without losing
+Sources: Shared/Art/runtime/png (the shared catalog) and Android/art/png (Android only; a picture there
+replaces the shared one of the same name). PNGs are packed without losing
 anything and every visible pixel is compared; the three JPG rooms are packed at quality 90. Identical pictures are
 stored once: same.txt says which picture stands in for which. PackedPicturesTest fails when this has not been run."""
 import hashlib, io, json, shutil

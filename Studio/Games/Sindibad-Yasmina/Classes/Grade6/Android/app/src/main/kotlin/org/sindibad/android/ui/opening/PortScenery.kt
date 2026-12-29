@@ -14,10 +14,12 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -43,6 +45,8 @@ internal data class PortGeometry(val w: Float, val h: Float) {
     val horizon = h * .48f
     val skyline = minOf(w * .19f, h * .20f)
     val shore = h * .17f
+    /** The dry sand in the picture of the shore, below its waves. */
+    val sand = shore * .73f
     val boatWidth = minOf(.86f * w, .46f * h, 540f)
 }
 
@@ -63,11 +67,18 @@ private fun phase(duration: Int, elapsed: Int, animate: Boolean): State<Float> {
 
 /** Original SVG exports, cached gradients and native composited motion. No HTML or browser runtime. */
 @Composable
-internal fun PortScenery(calm: Boolean, modifier: Modifier = Modifier, time: PortTime = remember { PortTime.forHour(LocalTime.now().hour) }) {
+internal fun PortScenery(calm: Boolean, modifier: Modifier = Modifier, time: PortTime = remember { PortTime.forHour(LocalTime.now().hour) },
+    /** 0: the beach is in view. 1: it has slid out below, and the scene is out at sea. */
+    beachGone: () -> Float = { 0f },
+    /** How much nearer than usual the beach is: at 2 its sand reaches twice as high. */
+    beachNear: () -> Float = { 1f }) {
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     BoxWithConstraints(modifier.clipToBounds()) {
         val geo = PortGeometry(maxWidth.value, maxHeight.value)
         val skyH = geo.horizon.dp
+        val slide = with(LocalDensity.current) { (geo.shore + geo.vmin * .31f).dp.toPx() }
+        val rise = with(LocalDensity.current) { geo.sand.dp.toPx() }
+        val palms = { beachGone() * slide - (beachNear() - 1f) * rise }
         Canvas(Modifier.fillMaxSize().drawWithCache {
             val horizon = size.height * .48f
             val sky = Brush.verticalGradient(0f to time.sky[0], .45f to time.sky[1], .82f to time.sky[2], 1f to time.sky[3], endY = horizon)
@@ -128,12 +139,17 @@ internal fun PortScenery(calm: Boolean, modifier: Modifier = Modifier, time: Por
             SharedArt("scenery/gull", null, Modifier.offset(y = skyH * (.34f + .04f * index)).size(22.dp, 12.dp)
                 .graphicsLayer { translationX = ((-40f + (geo.w * 1.1f + 40f) * travel.value)).dp.toPx() })
         }
-        SharedArt("scenery/shore", null, Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(geo.shore.dp),
+        SharedArt("scenery/shore", null, Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(geo.shore.dp).graphicsLayer {
+            translationY = beachGone() * slide * beachNear()
+            transformOrigin = TransformOrigin(.5f, 1f)
+            scaleX = beachNear()
+            scaleY = scaleX
+        },
             ContentScale.FillBounds)
         SharedArt("scenery/palm", null, Modifier.align(Alignment.BottomStart).offset(x = (-geo.vmin * .05f).dp, y = (-geo.h * .05f).dp)
-            .width(minOf(170f, geo.vmin * .24f).dp).height((geo.vmin * .31f).dp))
+            .width(minOf(170f, geo.vmin * .24f).dp).height((geo.vmin * .31f).dp).graphicsLayer { translationY = palms() })
         SharedArt("scenery/palm", null, Modifier.align(Alignment.BottomEnd).offset(x = (geo.vmin * .03f).dp, y = (-geo.h * .03f).dp)
-            .width((geo.vmin * .19f).dp).height((geo.vmin * .25f).dp))
+            .width((geo.vmin * .19f).dp).height((geo.vmin * .25f).dp).graphicsLayer { translationY = palms() })
         Canvas(Modifier.fillMaxSize().drawWithCache {
             val vignette = Brush.radialGradient(0f to Color.Transparent, .53f to Color.Transparent,
                 1f to if (time == PortTime.Night) Color(0x8000051E) else Color(0x47280F00),
