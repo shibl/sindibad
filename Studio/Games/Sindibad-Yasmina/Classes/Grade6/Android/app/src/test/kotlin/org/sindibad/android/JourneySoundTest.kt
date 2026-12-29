@@ -54,8 +54,22 @@ class JourneySoundTest {
         assertEquals("audio/alt-2.ogg", Soundtrack.Stages.asset)
     }
 
+    @Test fun `island recordings play only during walks`() {
+        val tracks = mapOf(
+            "music" to "Classical_Hints.ogg",
+            "science" to "Geometry_of_Water.ogg",
+            "art" to "The_Oasis_Riddle.ogg",
+            "math" to "Counting_Tiles_in_the_Sun.ogg",
+        )
+        for ((region, file) in tracks) {
+            val walk = AppUiState(screen = Screen.Isle, isle = region)
+            assertEquals("audio/$file", walk.soundtrack()?.asset)
+            assertEquals(Soundtrack.Islands, walk.copy(screen = Screen.Sea).soundtrack())
+        }
+    }
+
     @Test fun `listening and instruments have clear audio`() {
-        for (region in listOf("music", "english", "science", "social", "art")) {
+        for (region in listOf("music", "english", "math", "science", "social", "art")) {
             val expected = if (region == "music" || region == "english") null else Soundtrack.Stages
             val quest = QuestRun("run", "player", region, "lesson", 1, state = StepState(1))
             assertEquals(expected, AppUiState(screen = Screen.Quest, quest = quest).soundtrack())
