@@ -21,6 +21,9 @@ data class Preferences(
 @Serializable
 data class TopicRecord(val stars: Int = 0, val best: Float = 0f, val plays: Int = 0, val missed: List<String> = emptyList())
 
+/** The school years this game is for. */
+val GRADES = 1..6
+
 @Serializable
 data class Profile(
     val id: String,
@@ -53,10 +56,16 @@ data class Profile(
     val artworks: List<org.sindibad.android.domain.art.Artwork> = emptyList(),
     /** Existing profiles have already sailed. Only a new player gets the opening story once. */
     val introSeen: Boolean = true,
+    /** The star won in the playable opening, on top of the lessons' stars. */
+    val firstStar: Boolean = false,
+    /** The school year the child chose, one of [GRADES]. Older saves have none, and the game asks once. */
+    val grade: Int? = null,
     val curriculum: CurriculumProgress = CurriculumProgress(),
     val lettersWalk: org.sindibad.android.domain.walk.WalkProgress = org.sindibad.android.domain.walk.WalkProgress(),
 ) {
-    val totalStars get() = topics.values.sumOf { it.stars }
+    val totalStars get() = topics.values.sumOf { it.stars } + if (firstStar) 1 else 0
+    /** Nothing left to ask before the sea. */
+    val readyToSail get() = introSeen && grade != null
     fun starsIn(region: String) = topics.filterKeys { it.startsWith("$region-") || (region == "treasure" && it == "review-treasure") }.values.sumOf { it.stars }
 }
 

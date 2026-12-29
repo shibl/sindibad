@@ -2,6 +2,10 @@
 
 package org.sindibad.android.ui
 
+import kotlinx.coroutines.delay
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
@@ -22,6 +26,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.sindibad.android.*
+import org.sindibad.android.audio.LocalGameAudio
+import org.sindibad.android.audio.OpeningSound
 import org.sindibad.android.content.Topics
 import org.sindibad.android.domain.*
 import org.sindibad.android.ui.opening.*
@@ -38,6 +44,7 @@ internal fun SeaMap(profile: Profile, calm: Boolean, state: AppUiState, vm: Game
     var showPort by rememberSaveable(profile.id) {
         mutableStateOf("home" !in profile.helpersMet && state.shipAt in setOf("home", "farm"))
     }
+    var showGrades by rememberSaveable { mutableStateOf(false) }
     val portName = openingChart.port.local(state.store.language)
     val openPort = { showPort = true }
     val density = LocalDensity.current
@@ -45,6 +52,12 @@ internal fun SeaMap(profile: Profile, calm: Boolean, state: AppUiState, vm: Game
     val talkBack = org.sindibad.android.ui.isle.rememberTouchExploration()
     val use3D = !state.guidedSeaRoute && !failed && !talkBack
     val bottomClearance = GameHudBottomInsets.getBottom(density)
+    // A new captain first sails in to Arwad; the buttons and the welcome wait until the whole sea is seen.
+    val arriving = state.arriving && use3D && !calm
+    LaunchedEffect(state.arriving, arriving) { if (state.arriving && !arriving) vm.arrived() }
+    var welcome by remember { mutableStateOf(!arriving) }
+    LaunchedEffect(arriving) { if (!arriving && !welcome) { delay(1600); welcome = true } }
+    val hud by animateFloatAsState(if (arriving) 0f else 1f, tween(700), label = "sea buttons")
     var passage by remember(profile.id) { mutableStateOf<Island?>(null) }
     val sailFlat: (Island) -> Unit = { passage = it }
     val open: (Island) -> Unit = { island ->
@@ -57,12 +70,13 @@ internal fun SeaMap(profile: Profile, calm: Boolean, state: AppUiState, vm: Game
         if (hudHeight > 0) {
             if (use3D) Sea3DMap(profile, calm, quality, state.shipAt, open, onFailed = { failed = true },
                 topHudPx = hudHeight, bottomInsetPx = bottomClearance,
-                onPort = openPort, onSailFallback = sailFlat)
+                onPort = openPort, onSailFallback = sailFlat, arriving = arriving, onArrived = vm::arrived)
             else VoyageRoute(profile, calm, sailFlat, Modifier.padding(top = with(density) { hudHeight.toDp() })
                 .windowInsetsPadding(GameHudBottomInsets))
         }
         Column(Modifier.align(Alignment.TopCenter).fillMaxWidth()
             .onSizeChanged { hudHeight = it.height }
+            .graphicsLayer { alpha = hud }
             .background(Brush.verticalGradient(0f to Color.Black.copy(alpha = .42f),
                 .56f to Color.Black.copy(alpha = .24f), 1f to Color.Transparent))
             .windowInsetsPadding(GameHudTopInsets)
@@ -75,7 +89,11 @@ internal fun SeaMap(profile: Profile, calm: Boolean, state: AppUiState, vm: Game
                     .gameClickable(role = Role.Button) { vm.navigate(Screen.Journey) }, contentAlignment = Alignment.Center) {
                     HeroFace(profile.hero, Modifier.size(44.dp))
                 }
-                OutlinedWebText(wc("الصف السادس", "Grade 6"), 19.sp, Color.White, 4.dp, Modifier.weight(1f))
+                val change = wc("غيّر الصف", "Change grade")
+                Box(Modifier.weight(1f).heightIn(min = 48.dp).semantics { contentDescription = change }
+                    .gameClickable(role = Role.Button) { showGrades = true }, contentAlignment = Alignment.CenterStart) {
+                    OutlinedWebText("${gradeName(profile.grade ?: GRADES.last, state.store.language)} ▾", 19.sp, Color.White, 4.dp)
+                }
                 SeaHudText("★ ${travelStars(profile)}/${remember { maximumTravelStars() }}")
                 SeaHudText("🦪 ${profile.pearls}", onClick = { vm.navigate(Screen.Shop) })
                 val settings = wc("الإعدادات", "Settings")
@@ -84,14 +102,43 @@ internal fun SeaMap(profile: Profile, calm: Boolean, state: AppUiState, vm: Game
             }
             if (!use3D) Box(Modifier.widthIn(max = 620.dp).fillMaxWidth()) { SeaHudText(portName, onClick = openPort) }
         }
+        if (arriving) Box(Modifier.fillMaxSize().pointerInput(Unit) {
+            awaitPointerEventScope { while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() } }
+        })
         passage?.let { island ->
             val name = openingChart.stops[island.id]?.name?.local(state.store.language) ?: island.name
             SailingInterlude(profile, island, name) { open(island) }
         }
     }
-    ArwadIntroduction(showPort && passage == null, portName, use3D) {
+    GradePicker(showGrades, profile.grade, close = { showGrades = false }) {
+        showGrades = false
+        if (it != profile.grade) vm.chooseGrade(it)
+    }
+    ArwadIntroduction(showPort && welcome && passage == null, portName, use3D) {
         showPort = false
         if ("home" !in profile.helpersMet) vm.meetHelper("home")
+    }
+}
+
+@Composable
+private fun GradePicker(shown: Boolean, current: Int?, close: () -> Unit, choose: (Int) -> Unit) {
+    val audio = LocalGameAudio.current
+    val language = LocalWebLanguage.current
+    GameDialog(shown, onDismissRequest = close) {
+        PaperCard(Modifier.fillMaxWidth()) {
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                WebText(wc("في أيّ صفّ أنت؟", "What grade are you in?"), 23.sp, bold = true)
+                for (row in GRADES.chunked(3)) Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    for (grade in row) {
+                        val name = gradeName(grade, language)
+                        Box(Modifier.size(72.dp).semantics { contentDescription = name; selected = grade == current }
+                            .gameClickable(role = Role.RadioButton) { audio.play(OpeningSound.grade(grade)); choose(grade) }
+                            .webPlate(radius = 20.dp, drop = 5.dp).background(if (grade == current) Gold else Color.White),
+                            contentAlignment = Alignment.Center) { WebText(grade.toString(), 32.sp, bold = true) }
+                    }
+                }
+            }
+        }
     }
 }
 

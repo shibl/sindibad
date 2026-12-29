@@ -158,8 +158,7 @@ private fun GameContent(vm: GameViewModel, state: AppUiState, prefs: Preferences
                         } else when (state.screen) {
                             Screen.Home -> WebTitle(state, vm, prefs.calm)
                             Screen.Profiles -> WebProfiles(state, vm)
-                            Screen.HeroSelect -> WebHeroSelect(state, vm, prefs.calm)
-                            Screen.Story -> state.store.active?.let { WebStory(it, vm::finishIntro) }
+                            Screen.Story -> Onboarding(state, vm, prefs.calm)
                             Screen.Voyages -> WebVoyages(state.store.active, vm::sail, requestBack)
                             Screen.Parents -> WebParents(state, vm)
                             Screen.Sea -> SeaMap(state.store.active ?: return@Box, prefs.calm, state, vm)
@@ -250,7 +249,6 @@ private fun OceanBackground() {
 private fun AppBar(state: AppUiState, vm: GameViewModel, back: () -> Unit, openSettings: () -> Unit) {
     val title = when (state.screen) {
         Screen.Home -> "رحلات سندباد وياسمينة"
-        Screen.HeroSelect -> "اختر بطلك"
         Screen.Story -> "رحلات سندباد وياسمينة"
         Screen.Parents -> "لوحة الأهل"
         Screen.Voyages -> "خريطة الرحلات"

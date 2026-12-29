@@ -37,7 +37,7 @@ class JourneySoundTest {
     }
 
     @Test fun `each recording plays in its intended scenes`() {
-        for (screen in listOf(Screen.Home, Screen.Profiles, Screen.HeroSelect, Screen.Story)) {
+        for (screen in listOf(Screen.Home, Screen.Profiles, Screen.Story)) {
             assertEquals(Soundtrack.Title, AppUiState(screen = screen).soundtrack())
         }
         for (screen in listOf(Screen.Sea, Screen.Voyages, Screen.Isle, Screen.LettersWalk)) {

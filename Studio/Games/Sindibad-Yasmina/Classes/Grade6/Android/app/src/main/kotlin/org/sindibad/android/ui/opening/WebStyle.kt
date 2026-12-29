@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.sp
 import org.sindibad.android.R
 import org.sindibad.android.audio.JourneySound
 import org.sindibad.android.audio.LocalGameAudio
+import org.sindibad.android.audio.Score
 import org.sindibad.android.domain.GameLanguage
 import org.sindibad.android.ui.ArabicFont
 import org.sindibad.android.ui.Gold
@@ -94,7 +95,8 @@ internal enum class WebButtonStyle { Gold, Ghost, Round, Link }
 internal fun WebButton(
     label: String, modifier: Modifier = Modifier, kind: WebButtonStyle = WebButtonStyle.Gold,
     enabled: Boolean = true, fontSize: TextUnit = if (kind == WebButtonStyle.Gold) 22.sp else 18.sp,
-    onClick: () -> Unit,
+    /** Its own sound instead of the usual tap. */
+    sound: Score? = null, onClick: () -> Unit,
 ) {
     val taps = remember { MutableInteractionSource() }
     val pressed by taps.collectIsPressedAsState()
@@ -118,7 +120,7 @@ internal fun WebButton(
             .then(if (round) Modifier.size(52.dp) else Modifier.heightIn(min = if (isLink) 36.dp else 52.dp))
             .gameClickable(taps, indication = null, enabled = enabled, role = Role.Button) {
                 haptics.play()
-                audio.playSamples(JourneySound.tap)
+                if (sound != null) audio.play(sound) else audio.playSamples(JourneySound.tap)
                 onClick()
             }.then(plate).background(bg).padding(horizontal = if (round) 0.dp else if (isLink) 10.dp else 16.dp, vertical = 4.dp),
         contentAlignment = Alignment.Center

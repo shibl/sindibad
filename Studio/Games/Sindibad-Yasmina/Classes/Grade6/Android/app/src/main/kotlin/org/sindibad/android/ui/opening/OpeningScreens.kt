@@ -61,7 +61,7 @@ import org.sindibad.android.ui.sea.maxStars
 import org.sindibad.android.ui.speechEntrance
 
 internal val Screen.openingWebLayout: Boolean
-    get() = this in setOf(Screen.Home, Screen.Profiles, Screen.HeroSelect, Screen.Story, Screen.Voyages, Screen.Parents, Screen.Sea, Screen.LettersWalk)
+    get() = this in setOf(Screen.Home, Screen.Profiles, Screen.Story, Screen.Voyages, Screen.Parents, Screen.Sea, Screen.LettersWalk)
 
 internal val Screen.portBackdrop: Boolean
     get() = openingWebLayout && this != Screen.Story && this != Screen.Sea && this != Screen.LettersWalk
@@ -76,8 +76,11 @@ internal fun OpeningUi(language: GameLanguage, content: @Composable () -> Unit) 
 }
 
 internal fun Hero.name(language: GameLanguage): String = language.copy(arabic, if (this == Hero.Sindbad) "Sindbad" else "Yasmina")
-internal fun travelStars(p: Profile?): Int = if (p == null) 0 else sailingIslands.sumOf { it.bestStars(p) }
-internal fun maximumTravelStars(): Int = sailingIslands.sumOf { it.maxStars() }
+private val allTravelStars by lazy { sailingIslands.sumOf { it.maxStars() } }
+internal fun maximumTravelStars(): Int = allTravelStars
+/** The star of the opening counts too, but never past the total. */
+internal fun travelStars(p: Profile?): Int = if (p == null) 0 else
+    (sailingIslands.sumOf { it.bestStars(p) } + if (p.firstStar) 1 else 0).coerceAtMost(allTravelStars)
 
 @Composable
 internal fun WebTitle(state: AppUiState, vm: GameViewModel, calm: Boolean) {
@@ -100,7 +103,7 @@ internal fun WebTitle(state: AppUiState, vm: GameViewModel, calm: Boolean) {
             Spacer(Modifier.height(4.dp))
             OutlinedWebText(wc("سندباد وياسمينة", "Sindbad & Yasmina"), titleSize, Color(0xFFFFD23F), 8.dp)
             Spacer(Modifier.height(10.dp))
-            val tagline = if (returning == null) wc("مغامرة في بحر المعرفة • الصف السادس", "An adventure on the sea of knowledge • Grade 6")
+            val tagline = if (returning == null) wc("مغامرة في بحر المعرفة", "An adventure on the sea of knowledge")
                 else wc("مرحباً بعودتك يا ${returning.hero.arabic}! ⛵", "Welcome back, ${returning.hero.name(language)}! ⛵")
             WebText(tagline, (viewportW * .036f).coerceIn(13f, 17f).sp,
                 Modifier.clip(CircleShape).background(Ink.copy(alpha = .55f)).padding(horizontal = 14.dp, vertical = 5.dp),
@@ -162,51 +165,33 @@ internal fun HeroFace(hero: Hero, modifier: Modifier = Modifier) {
 
 @Composable
 internal fun WebProfiles(state: AppUiState, vm: GameViewModel) {
-    val first = state.store.profiles.isEmpty()
-    var new by rememberSaveable { mutableStateOf(false) }
-    var name by rememberSaveable { mutableStateOf(state.draftName) }
-    val canSubmit = name.isNotBlank() && !state.busy
-    val submit: () -> Unit = { if (canSubmit) vm.submitName(name) }
     Box(Modifier.fillMaxSize().padding(top = 16.dp, start = 16.dp, end = 16.dp, bottom = 16.dp),
         contentAlignment = Alignment.Center) {
         Column(Modifier.widthIn(max = 560.dp).fillMaxWidth().verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (first) {
-                SharedArt("heroes/hudhud", null, Modifier.size(132.dp, 115.dp))
-                SpeechPanel(wc("أهلاً بك في الميناء! أنا هُدهُد. اختر اسماً مستعاراً لرحلتك.",
-                    "Welcome to the harbour! I'm Hudhud. Choose a nickname for your voyage."))
-                WebInput(name, { name = it.take(20) }, wc("اسمك المستعار", "Your nickname"), submit = submit)
-                WebButton(wc("هذا اسمي ←", "This is my name →"), enabled = canSubmit, onClick = submit)
-            } else {
-                Column(Modifier.fillMaxWidth().webPlate(radius = 26.dp, drop = 8.dp)
-                    .background(Brush.verticalGradient(listOf(Color(0xFFFFFAF0), Color(0xFFF3DFB0))))
-                    .padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    WebText(wc("مَن سيبحر اليوم؟", "Who's sailing today?"), 26.sp, Modifier.fillMaxWidth(), bold = true, centered = true)
-                    (state.store.profiles.map { it as Profile? } + null).chunked(2).forEach { row ->
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            row.forEach { profile ->
-                                Column(
-                                    Modifier.weight(1f).webPlate(radius = 20.dp, drop = 5.dp).background(Color.White)
-                                        .gameClickable(enabled = !state.busy, role = Role.Button) {
-                                            if (profile == null) new = true else vm.switchProfile(profile.id)
-                                        }.padding(horizontal = 6.dp, vertical = 10.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                ) {
-                                    if (profile != null) HeroFace(profile.hero, Modifier.size(76.dp))
-                                    else Box(Modifier.size(76.dp).border(2.dp, InkSoft, CircleShape), contentAlignment = Alignment.Center) {
-                                        WebText("＋", 40.sp, color = InkSoft)
-                                    }
-                                    WebText(profile?.name ?: wc("طفل جديد", "New child"), 19.sp, bold = true, centered = true)
-                                    WebText(profile?.let { "★ ${it.totalStars}" } ?: wc("ملف جديد", "New profile"), 15.sp, color = GoldDeep, bold = true)
+            Column(Modifier.fillMaxWidth().webPlate(radius = 26.dp, drop = 8.dp)
+                .background(Brush.verticalGradient(listOf(Color(0xFFFFFAF0), Color(0xFFF3DFB0))))
+                .padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                WebText(wc("مَن سيبحر اليوم؟", "Who's sailing today?"), 26.sp, Modifier.fillMaxWidth(), bold = true, centered = true)
+                (state.store.profiles.map { it as Profile? } + null).chunked(2).forEach { row ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        row.forEach { profile ->
+                            Column(
+                                Modifier.weight(1f).webPlate(radius = 20.dp, drop = 5.dp).background(Color.White)
+                                    .gameClickable(enabled = !state.busy, role = Role.Button) {
+                                        if (profile == null) vm.newChild() else vm.switchProfile(profile.id)
+                                    }.padding(horizontal = 6.dp, vertical = 10.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                            ) {
+                                if (profile != null) HeroFace(profile.hero, Modifier.size(76.dp))
+                                else Box(Modifier.size(76.dp).border(2.dp, InkSoft, CircleShape), contentAlignment = Alignment.Center) {
+                                    WebText("＋", 40.sp, color = InkSoft)
                                 }
+                                WebText(profile?.name ?: wc("طفل جديد", "New child"), 19.sp, bold = true, centered = true)
+                                WebText(profile?.let { "★ ${it.totalStars}" } ?: wc("ملف جديد", "New profile"), 15.sp, color = GoldDeep, bold = true)
                             }
-                            if (row.size == 1) Spacer(Modifier.weight(1f))
                         }
-                    }
-                    if (new) {
-                        WebText(wc("اختر اسماً مستعاراً", "Choose a nickname"), 18.sp, bold = true)
-                        WebInput(name, { name = it.take(20) }, wc("اسمك المستعار", "Your nickname"), submit = submit)
-                        WebButton(wc("التالي ←", "Next →"), Modifier.fillMaxWidth(), enabled = canSubmit, onClick = submit)
+                        if (row.size == 1) Spacer(Modifier.weight(1f))
                     }
                 }
             }
@@ -248,67 +233,6 @@ internal fun SpeechPanel(text: String, modifier: Modifier = Modifier) {
             val font = if (LocalWebLanguage.current == GameLanguage.English) LatinFont else ArabicFont
             TypedSpeech(AnnotatedString(message), TextStyle(color = Ink, fontFamily = font, fontSize = 17.sp, lineHeight = 24.sp))
         }
-    }
-}
-
-@Composable
-internal fun WebHeroSelect(state: AppUiState, vm: GameViewModel, calm: Boolean) {
-    var chosen by rememberSaveable(state.draftName) { mutableStateOf<Hero?>(null) }
-    BoxWithConstraints(Modifier.fillMaxSize().padding(top = 16.dp, start = 16.dp, end = 16.dp, bottom = 16.dp)) {
-        val compact = maxHeight < 550.dp
-        Column(Modifier.widthIn(max = 560.dp).fillMaxSize().align(Alignment.TopCenter).verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.SpaceBetween, horizontalAlignment = Alignment.CenterHorizontally) {
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Bottom) {
-                SharedArt("heroes/hudhud", null, Modifier.size(if (compact) 70.dp else 94.dp, 96.dp).dialogueBreath())
-                val line = when (chosen) {
-                    Hero.Sindbad -> wc("سندباد البحّار الشجاع! لا يخاف الموج ولا الأسئلة الصعبة.", "Sindbad the brave sailor! He fears neither waves nor tricky questions.")
-                    Hero.Yasmina -> wc("ياسمينة المستكشفة الذكية! عينها على كل سرّ في الخريطة.", "Yasmina the clever explorer! She spots every secret on the map.")
-                    null -> wc("أهلاً! أنا هُدهُد، دليلك في الرحلة. مَن سيبحر معي اليوم؟",
-                        "Hello! I'm Hudhud, your guide on this voyage. Who will sail with me today?")
-                }
-                SpeechPanel(line, Modifier.weight(1f).padding(bottom = 15.dp))
-            }
-            Row(Modifier.fillMaxWidth().selectableGroup().padding(vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                Hero.entries.forEach { hero ->
-                    HeroSelectionCard(hero, active = chosen == hero, otherPicked = chosen != null && chosen != hero,
-                        compact = compact, calm = calm, modifier = Modifier.weight(1f)) { chosen = hero }
-                }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                WebButton(wc("رجوع", "Back"), kind = WebButtonStyle.Ghost, onClick = vm::goHome)
-                WebButton(wc("هيّا نُبحر!", "Let's set sail!"), enabled = chosen != null && !state.busy,
-                    fontSize = if (compact) 17.sp else 22.sp) { chosen?.let(vm::createProfile) }
-            }
-        }
-    }
-}
-
-@Composable
-private fun HeroSelectionCard(hero: Hero, active: Boolean, otherPicked: Boolean, compact: Boolean, calm: Boolean,
-    modifier: Modifier, select: () -> Unit) {
-    val lang = LocalWebLanguage.current
-    val scale by animateFloatAsState(if (active) 1.03f else if (otherPicked) .94f else 1f,
-        tween(if (calm) 0 else 220), label = "hero")
-    Column(
-        modifier.graphicsLayer {
-            scaleX = scale; scaleY = scale; translationY = if (active && !calm) -8.dp.toPx() else 0f
-            alpha = if (otherPicked) .88f else 1f
-        }.webPlate(radius = 26.dp, drop = 6.dp)
-            .background(Brush.verticalGradient(if (active) listOf(Color(0xFFFFF3C4), Color(0xFFFFD76A))
-                else listOf(Paper, Color(0xFFF7E3BB))))
-            .drawBehind {
-                val inset = 7.dp.toPx()
-                drawRoundRect(GoldDeep.copy(alpha = .6f), Offset(inset, inset),
-                    androidx.compose.ui.geometry.Size(size.width - 2 * inset, size.height - 2 * inset),
-                    CornerRadius(20.dp.toPx()), style = Stroke(2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 5.dp.toPx()))))
-            }.gameSelectable(active, role = Role.RadioButton, onClick = select).padding(10.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        SharedArt("heroes/${hero.asset}", null, Modifier.widthIn(max = if (compact) 100.dp else 170.dp)
-            .fillMaxWidth().aspectRatio(2f / 3f))
-        WebText(hero.name(lang), if (compact) 22.sp else 25.sp, bold = true)
-        val trait = if (hero == Hero.Sindbad) wc("البحّار الشجاع", "The brave sailor") else wc("المستكشفة الذكية", "The clever explorer")
-        WebText(trait, 13.sp, color = InkSoft, centered = true)
     }
 }
 
