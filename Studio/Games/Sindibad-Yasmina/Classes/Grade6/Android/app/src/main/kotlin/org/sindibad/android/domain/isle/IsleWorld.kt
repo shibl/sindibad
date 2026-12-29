@@ -422,6 +422,36 @@ class IsleWorld(val isle: Places.Isle, val calm: Boolean, width: Double = 1080.0
         return id
     }
 
+    /** The joystick: x to the right of the screen, y down it, each up to 1. The hero keeps near the paths. */
+    var stick: Pair<Double, Double> = 0.0 to 0.0
+    private var speedX = 0.0
+    private var speedZ = 0.0
+
+    /** Walks by the joystick; true while the hero moves. */
+    private fun steer(dt: Double): Boolean {
+        val (x, y) = stick
+        val held = x != 0.0 || y != 0.0
+        if (held) cancelRoute()
+        else if (walk != null) { speedX = 0.0; speedZ = 0.0; return false }
+        // Up the screen is away from the camera, whichever way it looks at the island.
+        val toX = (cos(rig.yaw) * x + sin(rig.yaw) * y) * SPEED
+        val toZ = (-sin(rig.yaw) * x + cos(rig.yaw) * y) * SPEED
+        val ease = 1 - exp(-dt * if (held) 9 else 15)
+        speedX += (toX - speedX) * ease
+        speedZ += (toZ - speedZ) * ease
+        if (hypot(speedX, speedZ) < .05) return false
+        val wanted = P3(hero.x + speedX * dt, 0.0, hero.z + speedZ * dt)
+        val path = graph.snap(wanted.x, wanted.z)
+        val near = if (path.distance <= ROOM) wanted else path.point + (wanted - path.point.copy(y = 0.0)) * (ROOM / path.distance)
+        val step = hero.flat(near)
+        if (step < 1e-4) return false
+        // Where two paths meet, the nearer one changes: no faster than a walk there either.
+        val to = (hero + (near - hero) * (SPEED * 1.1 * dt / step).coerceAtMost(1.0)).copy(y = path.point.y)
+        heading = atan2(to.x - hero.x, to.z - hero.z)
+        hero = to
+        return true
+    }
+
     fun pan(dx: Double, dz: Double, dt: Double = 1.0 / 60) {
         if (!walking) rig.pan(dx, dz, dt)
     }
@@ -441,7 +471,7 @@ class IsleWorld(val isle: Places.Isle, val calm: Boolean, width: Double = 1080.0
             heading = w.heading(walked)
             if (walked >= w.length) { walk = null; reached = arrive() }
         }
-        val movedHero = usedRoute
+        val movedHero = steer(dt) || usedRoute
         if (movedHero) rig.track(hero)
         val distance = lastHero.flat(hero)
         inStride = distance > 1e-4
@@ -470,6 +500,8 @@ class IsleWorld(val isle: Places.Isle, val calm: Boolean, width: Double = 1080.0
         /** Walking speed, metres a second (the web's helpers walk at 6–7). */
         const val SPEED = 6.0
         const val HELPER_SPEED = 6.5
+        /** How far from a path the joystick can take the hero. */
+        const val ROOM = 1.5
         /** The hero this close to a place's approach point is at it. */
         const val ARRIVE = 1.5
     }

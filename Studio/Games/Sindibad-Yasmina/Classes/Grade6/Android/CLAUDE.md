@@ -8,6 +8,7 @@ Kotlin and Jetpack Compose, no WebView. Portrait only, Android 10+. Arabic, righ
 | Need | File |
 | --- | --- |
 | Which screen shows, app bar, back | `ui/SindibadApp.kt` |
+| Bar, joystick and quest list of every walkable island | `ui/walk/IslandHud.kt` |
 | Sea map around the 3D view, an island's lesson list | `ui/SeaScreen.kt` |
 | Navigation, saving, every action | `GameViewModel.kt` |
 | Arabic and maths lessons | `ui/LessonScreen.kt`, `ui/MathControls.kt`, rules in `domain/Game.kt` |
