@@ -1,6 +1,7 @@
 package org.sindibad.android.ui.sea
 
 import org.sindibad.android.ui.sea.SeaLayout.Leg
+import org.sindibad.android.audio.OpeningSound
 import androidx.compose.ui.graphics.graphicsLayer
 import android.view.TextureView
 import androidx.activity.compose.BackHandler
@@ -80,9 +81,10 @@ fun Sea3DMap(
     fun next(now: Leg) {
         leg = now
         when (now) {
-            Leg.Docked -> haptics.play(HapticCue.Success)
+            Leg.Docked -> { audio.play(OpeningSound.shipBell); haptics.play(HapticCue.Success) }
+            Leg.Rising -> audio.play(OpeningSound.twinkle)
             Leg.Done -> arrived()
-            Leg.Sailing, Leg.Rising -> Unit
+            Leg.Sailing -> Unit
         }
     }
     val failed by rememberUpdatedState(onFailed)
@@ -146,7 +148,9 @@ fun Sea3DMap(
                                 if (sailing) selected?.let(sailFallback)
                                 failed()
                             },
-                            topHudPx = topHudPx, bottomInsetPx = bottomInsetPx, arriving = arriving, onLeg = ::next)
+                            topHudPx = topHudPx, bottomInsetPx = bottomInsetPx, arriving = arriving, onLeg = ::next,
+                            onWater = { way, plunge -> audio.sailing(way.toFloat(), plunge.toFloat()) },
+                            onDive = { audio.play(OpeningSound.plop) })
                     } catch (_: Throwable) {
                         // No OpenGL ES 3 or no room for it: the flat map instead.
                         failed()

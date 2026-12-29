@@ -27,7 +27,9 @@ internal class AmbientLoops {
 
     private var shore: Loop? = null
     private var crowd: Loop? = null
-    val active get() = shore != null || crowd != null
+    /** The water along the ship at sea. */
+    val ship = ShipWash()
+    val active get() = shore != null || crowd != null || ship.active
 
     fun set(waves: ShortArray?, people: ShortArray?) {
         if (shore?.samples !== waves) shore = waves?.takeIf { it.isNotEmpty() }?.let { Loop(it, SHORE_GAIN) }
@@ -37,6 +39,7 @@ internal class AmbientLoops {
     fun addTo(out: FloatArray) {
         shore?.addTo(out)
         crowd?.addTo(out)
+        ship.addTo(out)
     }
 
     companion object {
