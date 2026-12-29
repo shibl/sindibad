@@ -12,6 +12,8 @@ import android.os.Looper
 import android.os.Process
 import android.util.Log
 import android.util.LruCache
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.roundToLong
 
 /** The soundtrack player and effects mixer share the game's audio focus and lifecycle. */
@@ -24,6 +26,7 @@ class MusicEngine(context: Context) {
     private val voices = ArrayList<Voice>()
     private var track: AudioTrack? = null
     private var written = 0L
+    private var flushedAt = 0L
     private var musicHoldUntil = 0L
     private val main = Handler(Looper.getMainLooper())
     private val correctCue by lazy { AmbientSound.load(assets, "audio/correct.pcm") }
@@ -34,6 +37,8 @@ class MusicEngine(context: Context) {
     private var background: Soundtrack? = null
     private var backgroundPlayer: MediaPlayer? = null
     private var backgroundPrepared = false
+    /** The music that was playing when the player left the game, and how far it was: it goes on from there. */
+    private var left: Pair<Soundtrack, Int>? = null
     private val ambience = AmbientLoops()
     private var focus: AudioFocusRequest? = null
     private var focusPaused = false
@@ -51,6 +56,9 @@ class MusicEngine(context: Context) {
     fun setEnabled(value: Boolean) = synchronized(lock) {
         enabled = value
         if (!value) {
+            val track = background
+            val player = backgroundPlayer
+            if (track != null && player != null && backgroundPrepared) left = runCatching { track to player.currentPosition }.getOrNull()
             background = null
             releaseBackground()
             ambience.set(null, null)
@@ -77,6 +85,7 @@ class MusicEngine(context: Context) {
         if (background == soundtrack) return@synchronized
         releaseBackground()
         background = soundtrack
+        if (soundtrack != null && left?.first != soundtrack) left = null
         if (soundtrack != null && !focusPaused && requestFocus(GAME_FOCUS)) {
             resumeBackground()
         }
@@ -90,6 +99,16 @@ class MusicEngine(context: Context) {
         if (ambience.active) ensureOpen()
         releaseFocusIfIdle()
         lock.notifyAll()
+    }
+
+    /** The ship at sea, told with every frame: see [ShipWash]. */
+    internal fun sailing(way: Float, plunge: Float) {
+        val silent = !ambience.ship.active
+        ambience.ship.follow(way, plunge)
+        if (silent && ambience.ship.active) synchronized(lock) {
+            if (enabled) ensureOpen()
+            lock.notifyAll()
+        }
     }
 
     /** Plays a score now (or after a delay), mixed with any other notes. */
@@ -123,11 +142,23 @@ class MusicEngine(context: Context) {
     internal fun speak(score: Score) = play(score, 0.0, Channel.Dialogue)
     internal fun stopSpeaking() = synchronized(lock) { voices.removeAll { it.channel == Channel.Dialogue } }
 
-    private fun play(score: Score, delay: Double, channel: Channel) = synchronized(lock) {
-        if (!enabled || focusPaused || effectsLevel == 0f || musicHoldUntil > written || score.hits.isEmpty() || !ensureOpen()) return@synchronized
+    /** Plays a score and returns once it is heard, so that a movement can start with it: opening the speaker takes a while. */
+    internal suspend fun playHeard(score: Score) {
+        val start = queue(score, 0.0, Channel.Effect) ?: return
+        withTimeoutOrNull(700) {
+            while (synchronized(lock) { track?.let { flushedAt + it.playbackHeadPosition <= start } == true }) delay(8)
+        }
+    }
+
+    private fun play(score: Score, delay: Double, channel: Channel) { queue(score, delay, channel) }
+
+    /** The place of the score in the output, or null when it is not played. */
+    private fun queue(score: Score, delay: Double, channel: Channel): Long? = synchronized(lock) {
+        if (!enabled || focusPaused || effectsLevel == 0f || musicHoldUntil > written || score.hits.isEmpty() || !ensureOpen()) return@synchronized null
         val base = written + (delay * Synth.RATE).toLong()
         for (h in score.hits) voices += Voice(h.samples, base + (h.at * Synth.RATE).roundToLong(), channel)
         lock.notifyAll()
+        base
     }
 
     fun playNote(note: String) = playSamples(pianoNote(note))
@@ -155,6 +186,8 @@ class MusicEngine(context: Context) {
                     synchronized(lock) {
                         if (backgroundPlayer === prepared) {
                             backgroundPrepared = true
+                            left?.let { (_, place) -> prepared.seekTo(place.toLong(), MediaPlayer.SEEK_CLOSEST) }
+                            left = null
                             resumeBackground()
                         }
                     }
@@ -338,6 +371,7 @@ class MusicEngine(context: Context) {
 
     private fun pauseTrack() {
         track?.let { runCatching { it.pause(); it.flush() } }
+        flushedAt = written // A flush sets the playback position back to 0.
     }
 
     private fun abandonFocus() {
@@ -352,6 +386,7 @@ class MusicEngine(context: Context) {
         track = null
         voices.clear()
         written = 0
+        flushedAt = 0
         musicHoldUntil = 0
     }
 
