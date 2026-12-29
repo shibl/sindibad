@@ -155,6 +155,44 @@ class IsleWorldTest {
         assertFalse(world.walking)
     }
 
+    @Test fun `the joystick walks every island, up the screen is away from the camera, and stays near the paths`() {
+        for (region in listOf("science", "social", "english", "art", "music", "farm", "math").filter { Places.of(it) != null }) {
+            val world = IsleWorld(requireNotNull(Places.of(region)), calm = false)
+            world.step(0.0)
+            var moved = 0.0
+            for (i in 0 until 16) {
+                val angle = i * Math.PI / 8
+                world.stick = kotlin.math.cos(angle) to kotlin.math.sin(angle)
+                repeat(50) {
+                    val from = world.hero
+                    val before = world.lens().project(from)
+                    world.step(1.0 / 60)
+                    val step = from.flat(world.hero)
+                    assertTrue(step < .15, "$region: a jump of $step")
+                    moved += step
+                    assertTrue(world.graph.snap(world.hero.x, world.hero.z).distance <= IsleWorld.ROOM + .2, "$region: off the island")
+                    if (step > .09) {
+                        val after = world.lens().let { lens -> lens.project(world.hero).let { a -> lens.project(from).let { b -> (a.x - b.x) * world.stick.first + (a.y - b.y) * world.stick.second } } }
+                        assertTrue(after > 0, "$region: the hero walks against the stick, $before")
+                    }
+                }
+            }
+            assertTrue(moved > 20, "$region: walked only $moved")
+            world.stick = 0.0 to 0.0
+            repeat(60) { world.step(1.0 / 60) }
+            assertFalse(world.inStride, "$region: the hero stops when the stick is let go")
+        }
+    }
+
+    @Test fun `the joystick takes over from a tapped route`() {
+        val world = IsleWorld(requireNotNull(Places.of("science")), calm = false)
+        world.walkTo("castle")
+        world.stick = 0.0 to -1.0
+        world.step(1.0 / 60)
+        assertFalse(world.walking)
+        assertNull(world.destination)
+    }
+
     // ---------- The camera ----------
 
     @Test fun `the camera stays inside the island's bounds and its zoom limits`() {

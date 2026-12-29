@@ -588,81 +588,34 @@ internal fun LettersWalk(profile: Profile, vm: GameViewModel, onSettings: () -> 
                 goldenTokenFlight(token.glyph, cam.point(token.origin), counterCenter, awardFlight, measurer, calm)
             }
         }
-        Column(Modifier.align(Alignment.TopCenter).windowInsetsPadding(GameHudTopInsets).padding(top = 6.dp, start = 12.dp, end = 12.dp).gameEntrance(),
-            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                val home = wc("القائمة الرئيسية", "Main menu")
-                WebButton("⌂", Modifier.semantics { contentDescription = home }, kind = WebButtonStyle.Round,
-                    fontSize = 21.sp, onClick = vm::goHome)
-                WebButton("⛵", kind = WebButtonStyle.Round, fontSize = 21.sp, onClick = vm::back)
-                OutlinedWebText(wc("جزيرة الحروف", "Letters Island"), 19.sp, Color.White, 6.dp, Modifier.weight(1f))
-                WebButton("📜", kind = WebButtonStyle.Round, fontSize = 21.sp) {
-                    stick = Offset.Zero
-                    log = !log
-                }
-                WebText("🦪 ${profile.pearls}", 15.sp, Modifier.clip(CircleShape).background(Paper).padding(6.dp), bold = true)
-            }
-            val letters = remember { islands.first { it.id == "arabic" } }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                val have = island.tokens.count { it in progress.letters }
-                val slots = island.tokens.joinToString("") { if (it in progress.letters) it else "○" }
-                val label = wc("مفتاح الحروف: $have من ${island.tokens.size}", "Letters key: $have of ${island.tokens.size}")
-                WebButton(if (progress.monument) "🗝️ ✔  $slots" else "🗝️ $have/${island.tokens.size}  $slots",
-                    Modifier.weight(1f).onGloballyPositioned { coords ->
-                        counterCenter = coords.positionInRoot() + Offset(coords.size.width / 2f, coords.size.height / 2f)
-                    }.semantics { contentDescription = label }, fontSize = 17.sp) {
-                    stick = Offset.Zero
-                    keyTip = keyExplanation()
-                }
-                val settingsLabel = wc("الإعدادات", "Settings")
-                WebButton("⚙", Modifier.semantics { contentDescription = settingsLabel }, kind = WebButtonStyle.Round, fontSize = 22.sp) {
-                    stick = Offset.Zero
-                    onSettings()
-                }
-            }
-            OutlinedWebText("★ ${letters.bestStars(profile)}/${letters.maxStars()}", 16.sp, Color.White, 4.dp)
-            val next = nextPerson
-            val goal = when {
+        val letters = remember { islands.first { it.id == "arabic" } }
+        val next = nextPerson
+        IslandBar(wc("جزيرة الحروف", "Letters Island"), profile.pearls, "${letters.bestStars(profile)}/${letters.maxStars()}",
+            goal = when {
                 progress.monument -> wc("أكملتَ جزيرة الحروف!", "You completed Letters Island!")
                 next != null -> "تحدّث إلى ${next.name}"
                 else -> "ركّب الحروف الثمانية على 🏛️ نُصب العلم"
+            },
+            onHome = vm::goHome, onSea = vm::back,
+            onQuests = { stick = Offset.Zero; log = !log }, onSettings = { stick = Offset.Zero; onSettings() }) {
+            val have = island.tokens.count { it in progress.letters }
+            val slots = island.tokens.joinToString("") { if (it in progress.letters) it else "○" }
+            val label = wc("مفتاح الحروف: $have من ${island.tokens.size}", "Letters key: $have of ${island.tokens.size}")
+            WebButton(if (progress.monument) "🗝️ ✔  $slots" else "🗝️ $have/${island.tokens.size}  $slots",
+                Modifier.weight(1f).onGloballyPositioned { coords ->
+                    counterCenter = coords.positionInRoot() + Offset(coords.size.width / 2f, coords.size.height / 2f)
+                }.semantics { contentDescription = label }, fontSize = 17.sp) {
+                stick = Offset.Zero
+                keyTip = keyExplanation()
             }
-            WebText(goal, 15.sp, Modifier.webPlate(radius = 100.dp, drop = 3.dp).background(Paper).padding(horizontal = 12.dp, vertical = 5.dp),
-                bold = true, centered = true)
         }
         val canMove = bitmaps.isNotEmpty() && dialogue == null && !log && !fitting && !bridgePreview && keyTip == null && award == null
-        GamePanel(canMove, Modifier.align(Alignment.BottomStart)
-            .windowInsetsPadding(GameHudBottomInsets).padding(12.dp), BottomOrigin) {
-            LettersJoystick(wc("عصا الحركة", "Movement joystick")) { input ->
-                stick = if (dialogue == null && !log) input else Offset.Zero
+        IslandControls(canMove, nearby, { stick = if (dialogue == null && !log) it else Offset.Zero }) { interact(it) }
+        IslandQuests(log, island.people.filter { it.quest != null }.map { person ->
+            Quest(person.name, island.canTalk(person, progress)) {
+                if (residentPoses.getValue(person.id).at.distance(position) < INTERACT_DISTANCE) interact(Target.Person(person))
             }
-        }
-        GamePanelValue(nearby.takeIf { dialogue == null && !log && !fitting && !bridgePreview && keyTip == null && award == null },
-            Modifier.align(Alignment.BottomEnd).windowInsetsPadding(GameHudBottomInsets).padding(20.dp), BottomOrigin) { current ->
-            WebButton(wc("تفاعل", "Interact"), enabled = dialogue == null && !log && nearby != null, fontSize = 17.sp) {
-                interact(current)
-            }
-        }
-        GamePanel(log, Modifier.align(Alignment.Center)) {
-            Column(Modifier.padding(16.dp).widthIn(max = 480.dp)
-                .webPlate().background(Paper).verticalScroll(rememberScrollState()).padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                WebText(wc("المهمّات", "Quests"), 23.sp, bold = true)
-                island.people.filter { it.quest != null }.forEach { person ->
-                    val canTalk = island.canTalk(person, progress)
-                    WebButton(person.name, Modifier.fillMaxWidth(), kind = WebButtonStyle.Ghost,
-                        fontSize = 16.sp, enabled = canTalk) {
-                        log = false
-                        if (residentPoses.getValue(person.id).at.distance(position) < INTERACT_DISTANCE) {
-                            interact(Target.Person(person))
-                        }
-                    }
-                }
-                WebButton(wc("إغلاق", "Close"), fontSize = 16.sp) { log = false }
-                WebButton(wc("قائمة الدروس", "Lesson list"), kind = WebButtonStyle.Ghost, fontSize = 16.sp) { vm.navigate(Screen.Arabic) }
-            }
-        }
+        }, close = { log = false }) { vm.navigate(Screen.Arabic) }
         if (bridgePreview) {
             BackHandler { bridgePreview = false }
             ResidentPreview(LettersJob.Gate, org.sindibad.android.domain.LearnCard(

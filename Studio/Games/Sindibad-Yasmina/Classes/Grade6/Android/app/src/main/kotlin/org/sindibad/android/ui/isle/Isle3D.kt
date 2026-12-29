@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -51,7 +50,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -71,8 +69,6 @@ import org.sindibad.android.domain.isle.P3
 import org.sindibad.android.domain.isle.Quality
 import org.sindibad.android.domain.quest.questDone
 import org.sindibad.android.ui.BottomOrigin
-import org.sindibad.android.ui.GameHudBottomInsets
-import org.sindibad.android.ui.GameHudTopInsets
 import org.sindibad.android.ui.GamePanelValue
 import org.sindibad.android.ui.Gold
 import org.sindibad.android.ui.HapticCue
@@ -81,10 +77,15 @@ import org.sindibad.android.ui.LocalGameHaptics
 import org.sindibad.android.ui.MotionButton
 import org.sindibad.android.ui.MotionTextButton
 import org.sindibad.android.ui.Paper
-import org.sindibad.android.ui.PressSurface
+import org.sindibad.android.ui.opening.LocalWebLanguage
+import org.sindibad.android.ui.opening.WebButton
+import org.sindibad.android.ui.opening.openingChart
+import org.sindibad.android.ui.opening.wc
+import org.sindibad.android.ui.walk.IslandBar
+import org.sindibad.android.ui.walk.IslandControls
+import org.sindibad.android.ui.walk.IslandQuests
+import org.sindibad.android.ui.walk.Quest
 import org.sindibad.android.ui.SharedArt
-import org.sindibad.android.ui.gameEntrance
-import org.sindibad.android.ui.opening.OutlinedWebText
 import org.sindibad.android.ui.quest.DraftNote
 import org.sindibad.android.ui.quest.QuestActionsRow
 import org.sindibad.android.ui.quest.QuestCard
@@ -114,7 +115,7 @@ fun rememberTouchExploration(): Boolean {
 }
 
 /**
- * Tap to walk. Drag and pinch move the camera.
+ * Walk with the joystick, or tap a place to walk there. Drag and pinch move the camera.
  * The lesson list provides direct access on devices using touch exploration.
  */
 @Composable
@@ -145,7 +146,8 @@ fun Isle3D(region: String, profile: Profile, vm: GameViewModel, onSettings: () -
     }
     var renderer by remember { mutableStateOf<IsleRenderer?>(null) }
     val failed by rememberUpdatedState(onFailed)
-    BackHandler(open != null) { open = null }
+    var quests by rememberSaveable(region) { mutableStateOf(false) }
+    BackHandler(open != null || quests) { open = null; quests = false }
     val slop = LocalViewConfiguration.current.touchSlop
 
     // Which lessons are done, and where the next one is (the web's golden arrow).
@@ -240,27 +242,24 @@ fun Isle3D(region: String, profile: Profile, vm: GameViewModel, onSettings: () -
             }
         }
 
-        Column(Modifier.align(Alignment.TopCenter).fillMaxWidth().windowInsetsPadding(GameHudTopInsets).padding(8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                OverlayButton("⌂", Modifier.semantics { contentDescription = "القائمة الرئيسية" }, vm::goHome)
-                OverlayButton("⛵ البحر", Modifier.weight(1f), vm::back)
-                OverlayButton("📋 الدروس", Modifier.weight(1f)) { vm.openIslandScreen(region) }
-                OverlayButton("⚙", Modifier.semantics { contentDescription = "الإعدادات" }, onSettings)
-            }
-            OutlinedWebText("${isle.title}  ★ ${island.bestStars(profile)}/${island.maxStars()}", 16.sp, Color.White, 5.dp)
+        val finished = isle.places.filter { it.topics.isNotEmpty() }.let { all -> all.count { it.topics.all(done::contains) } to all.size }
+        IslandBar(openingChart.stops[region]?.name?.local(LocalWebLanguage.current) ?: isle.title, profile.pearls,
+            "${island.bestStars(profile)}/${island.maxStars()}",
+            goal = if (next == null) wc("أكملتَ الجزيرة!", "You completed the island!") else wc("اذهب إلى ${next.name}", "Go to ${next.name}"),
+            onHome = vm::goHome, onSea = vm::back, onQuests = { quests = !quests }, onSettings = onSettings) {
+            val (have, all) = finished
+            val label = wc("أماكن أكملتَها: $have من $all", "Places completed: $have of $all")
+            WebButton("🏝️ $have/$all  " + "●".repeat(have) + "○".repeat(all - have), Modifier.weight(1f).semantics { contentDescription = label },
+                fontSize = 17.sp) { quests = !quests }
         }
-        if (open == null) {
-            Column(Modifier.align(Alignment.BottomEnd).windowInsetsPadding(GameHudBottomInsets).padding(12.dp),
-                horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                val place = nearby
-                if (place != null) OverlayButton("تفاعل · ${place.name}") {
-                    world.cancelRoute()
-                    arrive(place.id)
-                }
-                else if (next != null) OutlinedWebText("${next.icon} ${next.name}", 14.sp, Color.White, 4.dp)
-            }
+        IslandControls(open == null && !quests, nearby, { world.stick = it.x.toDouble() to it.y.toDouble() }) { place ->
+            world.cancelRoute()
+            arrive(place.id)
         }
+        IslandQuests(quests, isle.places.map { place -> Quest("${place.icon} ${place.name}${if (place.topics.isNotEmpty() && place.topics.all(done::contains)) "  ✔" else ""}") {
+            world.walkTo(place.id)?.let(::arrive)
+            refreshView()
+        } }, close = { quests = false }) { vm.openIslandScreen(region) }
         GamePanelValue(open, Modifier.align(Alignment.BottomCenter).zIndex(4f), BottomOrigin) { id ->
             isle.place(id)?.let { PlaceCard(region, it, profile, done, vm) { open = null } }
         }
@@ -287,15 +286,6 @@ fun Isle3D(region: String, profile: Profile, vm: GameViewModel, onSettings: () -
 }
 
 private fun since(downAt: Long) = android.os.SystemClock.uptimeMillis() - downAt
-
-@Composable
-private fun OverlayButton(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    PressSurface(onClick = onClick, color = Paper, shape = RoundedCornerShape(50), shadowElevation = 2.dp, modifier = modifier.heightIn(min = 48.dp).gameEntrance()) {
-        Box(contentAlignment = Alignment.Center, modifier = Modifier.heightIn(min = 48.dp).padding(horizontal = 12.dp)) {
-            Text(text, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
-        }
-    }
-}
 
 /** A place's card: its lessons, each opening in the quest screen (island → place → quest). */
 @Composable
