@@ -4,36 +4,26 @@ import android.view.TextureView
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateCentroid
 import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.calculateZoom
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsFocusedAsState
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -46,13 +36,10 @@ import org.sindibad.android.domain.isle.Quality
 import org.sindibad.android.domain.sailingIslands
 import org.sindibad.android.ui.BottomOrigin
 import org.sindibad.android.ui.GameHudBottomInsets
-import org.sindibad.android.ui.GamePanel
 import org.sindibad.android.ui.GamePanelValue
 import org.sindibad.android.ui.HapticCue
 import org.sindibad.android.ui.Ink
 import org.sindibad.android.ui.LocalGameHaptics
-import org.sindibad.android.ui.MotionTextButton
-import org.sindibad.android.ui.Paper
 import org.sindibad.android.ui.gameClickable
 import org.sindibad.android.ui.gameEntrance
 import org.sindibad.android.ui.opening.*
@@ -60,8 +47,8 @@ import org.sindibad.android.ui.opening.*
 /**
  * The sea map in 3D: the shared island models on the water, the ship with the hero aboard,
  * the whale, the haze far out. Island names are ordinary buttons on top (TalkBack reads them),
- * placed with [SeaLayout]'s projection. Tapping previews a stop. Only Play sails
- * and calls [onIsland]. A drag turns the view without selecting a stop. [onFailed] is called if this
+ * placed with [SeaLayout]'s projection. A tap sails to the island
+ * and calls [onIsland]. A drag moves the chart, two fingers enlarge it. [onFailed] is called if this
  * phone cannot draw in 3D; the flat map takes over.
  */
 @Composable
@@ -86,24 +73,25 @@ fun Sea3DMap(
     fun name(island: Island) = chart.stops[island.id]?.name?.local(language) ?: island.name
     SideEffect { renderer?.setHudClearance(topHudPx, bottomInsetPx) }
 
-    fun select(island: Island) {
-        if (!sailing) {
-            selected = island
-            haptics.play()
-            audio.playSamples(JourneySound.tap)
-        }
+    /** A touch on an island is the choice: the ship sails there at once. */
+    fun sail(island: Island) {
+        if (sailing) return
+        sailing = true
+        selected = island
+        haptics.play(HapticCue.Success)
+        audio.playSamples(JourneySound.tap)
+        val started = renderer?.sail(island.id, onAbort = { sailFallback(island) }) { enter(island) } == true
+        if (!started) sailFallback(island)
     }
 
     val tap by rememberUpdatedState<(Offset) -> Unit> { point ->
-        if (!sailing) {
-            when (val hit = frame?.let { SeaLayout.hit(it, point.x.toDouble(), point.y.toDouble()) }) {
-                null -> selected = null
-                "home" -> { selected = null; onPort() }
-                else -> sailingIslands.firstOrNull { it.id == hit }?.let(::select)
-            }
+        if (!sailing) when (val hit = frame?.let { SeaLayout.hit(it, point.x.toDouble(), point.y.toDouble()) }) {
+            null -> Unit
+            "home" -> onPort()
+            else -> sailingIslands.firstOrNull { it.id == hit }?.let(::sail)
         }
     }
-    BackHandler(enabled = selected != null) { if (!sailing) selected = null }
+    BackHandler(enabled = sailing) { }
 
     Box(modifier.fillMaxSize().pointerInput(Unit) {
         awaitEachGesture {
@@ -151,48 +139,13 @@ fun Sea3DMap(
             onRelease = { renderer?.destroy() },
         )
         frame?.let { fr ->
-            Label(fr, "home", chart.port.local(language), null) { if (!sailing) { selected = null; onPort() } }
+            Label(fr, "home", chart.port.local(language), null) { if (!sailing) onPort() }
             for (island in sailingIslands) {
                 val status = when {
                     !island.nativeReady -> wc("قريباً", "Coming soon")
                     else -> "★ ${island.bestStars(profile)}/${island.maxStars()}"
                 }
-                Label(fr, island.id, name(island), status, selected?.id == island.id) { select(island) }
-            }
-        }
-        GamePanel(!sailing, Modifier.align(Alignment.CenterEnd).padding(horizontal = 10.dp)) {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                CameraButton(true, wc("تكبير الخريطة", "Zoom in"), calm) { renderer?.zoomBy(1.25f) }
-                CameraButton(false, wc("تصغير الخريطة", "Zoom out"), calm) { renderer?.zoomBy(.8f) }
-            }
-        }
-        val showCard = selected != null && !sailing
-        GamePanelValue(selected.takeUnless { sailing }, Modifier.align(Alignment.BottomCenter), BottomOrigin) { island ->
-            Surface(
-                modifier = Modifier.windowInsetsPadding(GameHudBottomInsets)
-                    .padding(horizontal = 12.dp, vertical = 8.dp).widthIn(max = 440.dp).fillMaxWidth(),
-                color = Paper, shape = RoundedCornerShape(18.dp),
-            ) {
-                Column(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 10.dp)) {
-                    val close = wc("إغلاق", "Close")
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text(name(island), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                        MotionTextButton(onClick = { selected = null }, modifier = Modifier.semantics { contentDescription = close }) { Text("✕") }
-                    }
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically) {
-                        WebButton(wc("العب", "Play"), Modifier.weight(1f), enabled = showCard, fontSize = 18.sp) {
-                            if (!sailing) {
-                                sailing = true
-                                haptics.play(HapticCue.Success)
-                                val started = renderer?.sail(island.id, onAbort = { sailFallback(island) }) {
-                                    enter(island)
-                                } == true
-                                if (!started) sailFallback(island)
-                            }
-                        }
-                    }
-                }
+                Label(fr, island.id, name(island), status, selected?.id == island.id) { sail(island) }
             }
         }
         GamePanelValue(selected.takeIf { sailing },
@@ -205,37 +158,9 @@ fun Sea3DMap(
     RunWhileResumed(renderer, { it.resume() }, { it.pause() })
 }
 
+/** Puts [content] with its middle at a point of the picture, in pixels. */
 @Composable
-internal fun CameraButton(zoomIn: Boolean, description: String, calm: Boolean, action: () -> Unit) {
-    val interactions = remember { MutableInteractionSource() }
-    val pressed by interactions.collectIsPressedAsState()
-    val focused by interactions.collectIsFocusedAsState()
-    val haptics = LocalGameHaptics.current
-    val shade by animateFloatAsState(if (pressed || focused) .68f else .44f, tween(if (calm) 90 else 130), label = "zoom shade")
-    Box(Modifier.size(48.dp).clip(CircleShape).semantics { contentDescription = description }
-        .gameClickable(interactionSource = interactions, indication = null, role = Role.Button) {
-            haptics.play()
-            action()
-        }, contentAlignment = Alignment.Center) {
-        Canvas(Modifier.size(44.dp)) {
-            drawCircle(Ink.copy(alpha = shade))
-            val arm = 7.dp.toPx()
-            val stroke = 2.5.dp.toPx()
-            val horizontal = Offset(arm, 0f)
-            drawLine(Color.White, center - horizontal, center + horizontal, stroke, StrokeCap.Round)
-            if (zoomIn) {
-                val vertical = Offset(0f, arm)
-                drawLine(Color.White, center - vertical, center + vertical, stroke, StrokeCap.Round)
-            }
-        }
-    }
-}
-
-@Composable
-internal fun MapLabel(
-    text: String, position: () -> Offset, selected: Boolean = false,
-    status: String? = null, onClick: () -> Unit,
-) {
+private fun CentredAt(position: Density.() -> Offset, content: @Composable () -> Unit) {
     Box(Modifier.layout { measurable, constraints ->
         val label = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
         layout(constraints.maxWidth, constraints.maxHeight) {
@@ -244,7 +169,15 @@ internal fun MapLabel(
                 label.place((anchor.x - label.width / 2.0).roundToInt(), (anchor.y - label.height / 2.0).roundToInt())
             }
         }
-    }) {
+    }) { content() }
+}
+
+@Composable
+internal fun MapLabel(
+    text: String, position: () -> Offset, selected: Boolean = false,
+    status: String? = null, onClick: () -> Unit,
+) {
+    CentredAt({ position() }) {
         Column(Modifier.widthIn(max = 126.dp).heightIn(min = 36.dp)
             .background(Ink.copy(alpha = if (selected) .25f else .11f), RoundedCornerShape(12.dp)).gameEntrance()
             .semantics { this.selected = selected }

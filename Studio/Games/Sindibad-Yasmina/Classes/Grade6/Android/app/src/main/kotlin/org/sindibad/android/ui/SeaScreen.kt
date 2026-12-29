@@ -103,12 +103,12 @@ private fun ArwadIntroduction(shown: Boolean, portName: String, map3D: Boolean, 
                 verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 SharedArt("islands/port", null, Modifier.fillMaxWidth().height(84.dp))
                 WebText(portName, 25.sp, bold = true)
-                WebText(wc("أهلاً بك! أنا هُدهُد. لكلّ مادّةٍ جزيرةٌ في بحر الصفّ السادس.",
-                    "Welcome! I'm Hudhud. Each subject has its own island in the Grade 6 sea."), 17.sp)
-                if (map3D) WebText(wc("حرّك الخريطة بإصبع، وكبّرها بإصبعين. اختر جزيرةً ثم اضغط «العب» للإبحار.",
-                    "Drag to explore and pinch to zoom. Pick an island, then choose Play to sail there."), 16.sp)
-                else WebText(wc("تنقّل بين محطّات الرحلة، واختر جزيرةً ثم اضغط «العب».",
-                    "Browse the voyage stops, choose an island, then press Play."), 16.sp)
+                WebText(wc("أهلاً بك في مينائنا! لكلّ مادّةٍ جزيرةٌ في بحر المعرفة.",
+                    "Welcome to our port! Each subject has its own island in the sea of knowledge."), 17.sp)
+                if (map3D) WebText(wc("حرّك الخريطة بإصبعك لترى كلّ الجزر، ثم المس جزيرةً لنبحر إليها!",
+                    "Slide the map to see all the islands, then tap one to sail there!"), 16.sp)
+                else WebText(wc("تنقّل بين محطّات الرحلة، ثم المس جزيرةً لنبحر إليها!",
+                    "Browse the voyage stops, then tap an island to sail there!"), 16.sp)
                 WebText(wc("ابدأ بشرح كل درس على الجزيرة، ثم جرّب النشاط واستعن بالتلميح عند الحاجة.",
                     "Start with the island lesson, then try the activity. Use the hint whenever you need it."), 16.sp)
                 WebButton(wc("إلى البحر", "To the sea"), Modifier.fillMaxWidth(), onClick = close)

@@ -8,6 +8,7 @@ import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.sin
 import org.sindibad.android.domain.isle.Quality
+import org.sindibad.android.ui.sea.SeaLayout.V3
 
 /**
  * The 3D sea, drawn natively with Filament from the shared GLB models
@@ -115,30 +116,19 @@ internal class SeaRenderer(
         if (sailing || !alive) return
         val b = base ?: return
         val current = frame ?: return
-        val centre = pivot ?: b.target
+        val centre = pivot ?: SeaLayout.near(b, shipPos)
         val from = current.ground((x - dx).toDouble(), (y - dy).toDouble())
         zoom = (zoom * ratio).coerceIn(SeaLayout.MIN_ZOOM, SeaLayout.MAX_ZOOM)
         val to = SeaLayout.browse(b, centre, zoom).ground(x.toDouble(), y.toDouble())
         if (from != null && to != null) {
-            val shifted = centre + (from - to)
-            val stops = b.islands.values
-            pivot = SeaLayout.V3(
-                shifted.x.coerceIn(stops.minOf { it.x } - 8, stops.maxOf { it.x } + 8),
-                0.0,
-                shifted.z.coerceIn(stops.minOf { it.z } - 8, stops.maxOf { it.z } + 8),
-            )
+            pivot = SeaLayout.within(b, centre + (from - to), zoom)
         }
         reframe()
     }
 
-    fun zoomBy(ratio: Float) {
-        val current = frame ?: return
-        moveCamera(0f, 0f, ratio, (current.width / 2).toFloat(), (current.height / 2).toFloat())
-    }
-
     private fun reframe(followShip: Boolean = sailing) {
         val b = base ?: return
-        val overview = SeaLayout.browse(b, pivot ?: b.target, zoom)
+        val overview = SeaLayout.browse(b, pivot ?: SeaLayout.near(b, shipPos), zoom)
         val active = voyage
         val fr = when {
             active != null -> SeaLayout.voyageView(b, overview, active, sailed, zoom)
@@ -174,9 +164,10 @@ internal class SeaRenderer(
     /** A grid over the whole sea, coloured by the distance to the nearest beach. */
     private fun buildWater(fr: SeaLayout.Frame) {
         if (water != 0) destroyMesh(water)
-        val centre = fr.target
-        val half = 160.0
-        val n = 160
+        // The chart is taller than the screen: the water lies around its middle.
+        val centre = V3(fr.target.x, 0.0, fr.islands.values.let { all -> (all.minOf { it.z } + all.maxOf { it.z }) / 2 })
+        val half = 230.0
+        val n = 200
         val xyz = FloatArray((n + 1) * (n + 1) * 3)
         val rgb = IntArray((n + 1) * (n + 1))
         val beaches = fr.islands.values.toList()
@@ -187,7 +178,7 @@ internal class SeaRenderer(
             xyz[v * 3] = x.toFloat(); xyz[v * 3 + 1] = 0f; xyz[v * 3 + 2] = z.toFloat()
             val d = beaches.minOf { hypot(x - it.x, z - it.z) } - SeaLayout.RR
             val c = mix(SHALLOW, DEEP, smooth(0.2, 6.5, d))
-            rgb[v] = mix(c, SKY, smooth(70.0, 190.0, hypot(x - centre.x, z - centre.z)))
+            rgb[v] = mix(c, SKY, smooth(130.0, 225.0, hypot(x - centre.x, z - centre.z)))
         }
         water = mesh(xyz, rgb, grid(n))
         foam.forEach(::destroyMesh)
