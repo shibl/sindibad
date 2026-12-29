@@ -307,15 +307,15 @@ class IsleWorldTest {
 
     // ---------- The sea ----------
 
-    @Test fun `the ship moors on an island's open-sea side and sails a gentle curve, long enough to see the voyage`() {
+    @Test fun `the ship moors beside an island, towards the middle of the chart, and sails a gentle curve, long enough to see the voyage`() {
         val fr = SeaLayout.fit(1080.0, 1900.0)
         for (id in fr.islands.keys) {
             val b = SeaLayout.berth(fr, id); val p = fr.islands.getValue(id)
-            assertEquals(SeaLayout.RR + 2.3, abs(b.x - p.x), 1e-9)
-            if (id != "home") assertTrue((b.x - p.x) * (p.x - fr.target.x) >= 0 || abs(p.x - fr.target.x) < 1e-9, "$id moors inland")
+            assertEquals(SeaLayout.RR + SeaLayout.BERTH, abs(b.x - p.x), 1e-9)
+            if (id != "home") assertTrue((b.x - p.x) * (fr.target.x - p.x) >= 0, "$id moors at the edge")
         }
         val v = SeaLayout.Voyage(SeaLayout.berth(fr, "home"), SeaLayout.berth(fr, "treasure"))
-        assertTrue(v.millis in 2250.0..4150.0)
+        assertTrue(v.millis in 2250.0..4600.0)
         assertEquals(v.from, v.at(0.0).first)
         assertEquals(0.0, (v.at(v.millis).first - v.to).let { it dot it }, 1e-12)
         assertTrue(v.done(v.millis) && !v.done(v.millis / 2))

@@ -13,49 +13,62 @@ class SeaLayoutTest {
     // phones, and a tablet on its side.
     private val screens = listOf(720.0 to 1250.0, 1080.0 to 1900.0, 1440.0 to 2700.0, 2000.0 to 1250.0)
 
-    @Test fun `every island, its landmark included, fits on the screen`() {
-        for ((w, h) in screens) {
-            val fr = SeaLayout.fit(w, h)
-            for (p in fr.framePoints().map(fr::project)) {
-                assertTrue(p.ahead && p.x >= 0 && p.x <= w && p.y >= 0 && p.y <= h, "off screen at ${w.toInt()}×${h.toInt()}: $p")
-            }
-        }
-    }
+    private fun SeaLayout.Frame.at(z: Double) = SeaLayout.browse(this, SeaLayout.V3(target.x, 0.0, z), 1.0)
 
-    @Test fun `full window still fits each island below the floating HUD`() {
+    @Test fun `the sea opens on Arwad and a finger reaches every island, whole and below the buttons`() {
         for ((w, h) in screens) {
-            val hud = 276.0
+            val top = h * .14
             val bottom = 64.0
-            val fr = SeaLayout.fit(w, h, top = hud, bottom = bottom)
+            val fr = SeaLayout.fit(w, h, top = top, bottom = bottom)
             assertEquals(w, fr.width)
             assertEquals(h, fr.height)
-            for (p in fr.framePoints().map(fr::project))
-                assertTrue(p.ahead && p.y >= hud && p.y <= h - bottom, "hidden by the HUD at ${w.toInt()}×${h.toInt()}: $p")
+            assertTrue(fr.target.z in fr.reach)
+            for ((id, p) in fr.islands) {
+                val view = fr.at(SeaLayout.near(fr, p).z)
+                for (point in listOf(p + SeaLayout.V3(SeaLayout.RR, 0.0, 0.0), p - SeaLayout.V3(SeaLayout.RR, 0.0, 0.0), p + SeaLayout.V3(0.0, SeaLayout.TOP, 0.0))) {
+                    val at = view.project(point)
+                    assertTrue(at.ahead && at.x in 0.0..w && at.y in top..h - bottom, "$id at ${w.toInt()}×${h.toInt()}: $at")
+                }
+            }
+            val home = fr.project(fr.islands.getValue("home"))
+            assertTrue(home.x in 0.0..w && home.y in top..h - bottom, "Arwad is on the first screen")
         }
     }
 
-    @Test fun `the islands keep apart and fill the screen`() {
+    @Test fun `the whole sea can be seen at once`() {
+        for ((w, h) in screens) {
+            val all = SeaLayout.whole(SeaLayout.fit(w, h))
+            for (p in all.framePoints().map(all::project)) assertTrue(p.ahead && p.x in 0.0..w && p.y in 0.0..h, "$p")
+        }
+    }
+
+    @Test fun `there is open water between the islands and they are large on a phone`() {
         for ((w, h) in screens) {
             val fr = SeaLayout.fit(w, h)
             val pts = fr.islands.values.toList()
             for (i in pts.indices) for (j in i + 1 until pts.size) {
                 val gap = hypot(pts[i].x - pts[j].x, pts[i].z - pts[j].z)
-                assertTrue(gap >= SeaLayout.RR * 1.6, "islands $i and $j overlap at ${w.toInt()}×${h.toInt()} ($gap)")
+                assertTrue(gap >= SeaLayout.RR * 2.9, "islands $i and $j are close at ${w.toInt()}×${h.toInt()} ($gap)")
             }
-            val ys = fr.framePoints().map { fr.project(it).y }
-            val xs = fr.framePoints().map { fr.project(it).x }
-            // The lower camera includes more horizon on tall phones. The map should
-            // still use most of both dimensions, without crowding the islands.
-            assertTrue(ys.max() - ys.min() >= h * 0.62, "the sea uses most of the height at ${w.toInt()}×${h.toInt()}")
-            assertTrue(xs.max() - xs.min() >= w * 0.75, "the sea uses most of the width at ${w.toInt()}×${h.toInt()}")
         }
+        val phone = SeaLayout.fit(1080.0, 2340.0, 300.0, 120.0)
+        assertTrue(phone.at(phone.islands.getValue("math").z).islandWidth("math") >= 1080 * .3)
+    }
+
+    @Test fun `the view stops at the last islands and moves sideways only when it is enlarged`() {
+        val fr = SeaLayout.fit(1080.0, 2340.0, 300.0, 120.0)
+        val far = SeaLayout.V3(99.0, 0.0, -999.0)
+        assertEquals(SeaLayout.V3(fr.target.x, 0.0, fr.reach.start), SeaLayout.within(fr, far, 1.0))
+        assertTrue(SeaLayout.within(fr, far, 2.0).x > fr.target.x)
+        assertTrue(SeaLayout.within(fr, far, 2.0).z < fr.reach.start)
     }
 
     @Test fun `a tap on an island finds that island`() {
         val fr = SeaLayout.fit(1080.0, 1900.0)
         for ((id, p) in fr.islands) {
-            val at = fr.project(SeaLayout.V3(p.x, 1.0, p.z))
-            assertEquals(id, SeaLayout.hit(fr, at.x, at.y))
+            val view = fr.at(p.z)
+            val at = view.project(SeaLayout.V3(p.x, 1.0, p.z))
+            assertEquals(id, SeaLayout.hit(view, at.x, at.y))
         }
         assertEquals(null, SeaLayout.hit(fr, 2.0, 2.0))
     }

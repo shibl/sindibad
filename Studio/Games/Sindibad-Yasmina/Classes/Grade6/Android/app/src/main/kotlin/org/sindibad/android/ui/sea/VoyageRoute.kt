@@ -55,15 +55,10 @@ internal fun VoyageRoute(profile: Profile, calm: Boolean, open: (Island) -> Unit
     val scope = rememberCoroutineScope()
     val audio = LocalGameAudio.current
     val haptics by rememberUpdatedState(LocalGameHaptics.current)
-    var selected by rememberSaveable { mutableStateOf<String?>(null) }
     var sailing by remember { mutableStateOf(false) }
-    val current = islands[pageIndex]
-    // Scrolling previews a stop. It never selects it or launches it.
-    LaunchedEffect(pager.isScrollInProgress) { if (pager.isScrollInProgress) selected = null }
     fun browse(delta: Int) {
         val target = pageIndex + delta
         if (sailing || target !in islands.indices) return
-        selected = null
         scope.launch {
             pager.animateScrollToPage(target, animationSpec = tween(if (calm) 205 else 300))
         }
@@ -76,20 +71,20 @@ internal fun VoyageRoute(profile: Profile, calm: Boolean, open: (Island) -> Unit
         WebText(wc("محطّة $status", "Stop $status"), 16.sp, color = Paper, centered = true)
         HorizontalPager(state = pager, userScrollEnabled = !sailing) { page ->
             val island = islands[page]
-            val active = selected == island.id
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 SailingBoat(profile, Modifier.weight(.7f).height(134.dp).gameEntrance())
                 PressSurface(
                     onClick = {
                         if (!pager.isScrollInProgress && !sailing && page == pageIndex) {
-                            selected = island.id
-                            haptics.play()
+                            sailing = true
+                            haptics.play(HapticCue.Success)
                             audio.playSamples(JourneySound.tap)
+                            open(island)
                         }
                     },
-                    modifier = Modifier.weight(1.3f).gameEntrance().semantics { this.selected = active },
+                    modifier = Modifier.weight(1.3f).gameEntrance(),
                     color = Paper, shape = RoundedCornerShape(22.dp),
-                    border = BorderStroke(if (active) 3.dp else 1.dp, if (active) Gold else Sand)
+                    border = BorderStroke(1.dp, Sand)
                 ) {
                     Column(Modifier.fillMaxWidth().padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         SharedArt("islands/${island.art}", null, Modifier.height(100.dp).fillMaxWidth())
@@ -101,18 +96,7 @@ internal fun VoyageRoute(profile: Profile, calm: Boolean, open: (Island) -> Unit
                 }
             }
         }
-        GamePanelSwap(selected == current.id && !pager.isScrollInProgress,
-            Modifier.fillMaxWidth().heightIn(min = 52.dp), Alignment.Center) { confirmed ->
-            if (confirmed) {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    WebButton(wc("العب", "Play"), Modifier.fillMaxWidth(), enabled = !sailing) {
-                        sailing = true
-                        haptics.play(HapticCue.Success)
-                        open(current)
-                    }
-                }
-            } else WebText(wc("اضغط على الجزيرة، ثم اضغط «العب».", "Tap the island, then choose Play."), 15.sp, color = Paper, centered = true)
-        }
+        WebText(wc("المس الجزيرة لنبحر إليها.", "Tap the island to sail there."), 15.sp, color = Paper, centered = true)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             val previous = islands.getOrNull(pageIndex - 1)
             val next = islands.getOrNull(pageIndex + 1)

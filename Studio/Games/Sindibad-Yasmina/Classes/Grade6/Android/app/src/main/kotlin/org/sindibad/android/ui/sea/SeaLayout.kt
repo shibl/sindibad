@@ -18,9 +18,9 @@ import kotlin.math.tan
  */
 object SeaLayout {
     const val R = 4.2            // an island model's radius at the waterline
-    const val BIG = 1.25         // islands are drawn this much bigger than their models
+    const val BIG = 1.43         // islands are drawn this much bigger than their models
     const val RR = R * BIG       // an island's radius on the map
-    const val SZ = 0.75          // map rows → world depth
+    const val ROW = 16.0         // from one island's row to the next, in depth
     const val TOP = 5 * BIG      // the tallest landmark, for framing
     const val PITCH = 0.73       // radians down from the horizon
     const val FOV = 40.0         // vertical field of view, degrees
@@ -56,11 +56,14 @@ object SeaLayout {
         val width: Double, val height: Double, val islands: Map<String, V3>, val eye: V3, val target: V3,
         /** Map percent → world units across (the islands are spread to the screen's shape). */
         val spread: Double = 1.0,
+        /** How far north and south the view may be moved. */
+        val reach: ClosedFloatingPointRange<Double> = eye.z..eye.z,
+        val fov: Double = FOV,
     ) {
         private val f = (target - eye).unit()
         private val r = (f cross V3(0.0, 1.0, 0.0)).unit()
         private val u = r cross f
-        private val t = tan(Math.toRadians(FOV / 2))
+        private val t = tan(Math.toRadians(fov / 2))
 
         fun project(p: V3): Px {
             val d = p - eye
@@ -90,58 +93,67 @@ object SeaLayout {
     }
 
     /**
-     * Spreads the islands to the screen's shape, then places the camera so all
-     * of them fit inside the screen minus the given margins (pixels).
+     * The sea chart as it opens. It is as wide as the screen and taller than it: the islands lie one below the other,
+     * port and starboard in turn, and a finger moves along them. The view opens on Arwad, at the bottom, inside the
+     * screen minus the given margins (pixels).
      */
     fun fit(width: Double, height: Double, top: Double = 0.0, bottom: Double = 0.0, side: Double = 14.0,
             includeFarm: Boolean = true): Frame {
         val stops = if (includeFarm) positions else positions - "farm"
-        val xs = stops.values.map { it.first }
-        val ys = stops.values.map { it.second }
-        val spanX = xs.max() - xs.min()
-        val spanZ = (ys.max() - ys.min()) * SZ
-        // How wide to spread the islands: match the screen's shape (a little
-        // narrower, to leave room for the labels at the sides).
-        val aspect = (width - 2 * side) / ((height - top - bottom) * 0.8)
-        val across = 2 * RR
-        val sx = ((aspect * (spanZ + across) * sin(PITCH) * 0.85 - across) / spanX).coerceIn(0.4, 1.1)
-        val islands = stops.mapValues { (_, p) -> V3((p.first - 50) * sx, 0.0, (p.second - 50) * SZ) }
+        // Wider screens spread the islands further apart.
+        val sx = (.28 + ((width - 2 * side) / ((height - top - bottom) * .8) - .7) * .4).coerceIn(.28, .75)
+        val rows = stops.keys.sortedByDescending { stops.getValue(it).second }
+        val islands = stops.mapValues { (id, p) -> V3((p.first - 50) * sx, 0.0, ((rows.size - 1) / 2.0 - rows.indexOf(id)) * ROW) }
         val minX = islands.values.minOf { it.x }; val maxX = islands.values.maxOf { it.x }
-        val minZ = islands.values.minOf { it.z }; val maxZ = islands.values.maxOf { it.z }
-        var target = V3((minX + maxX) / 2, 0.0, (minZ + maxZ) / 2)
-        val safeL = side; val safeR = width - side; val safeT = top + side; val safeB = height - bottom - side
+        val middle = (minX + maxX) / 2
+        val safeT = top + side; val safeB = height - bottom - side
         val back = V3(0.0, sin(PITCH), cos(PITCH))
+        fun frame(d: Double, z: Double, reach: ClosedFloatingPointRange<Double> = z..z) =
+            V3(middle, 0.0, z).let { Frame(width, height, islands, it + back * d, it, sx, reach) }
 
-        fun frame(d: Double, at: V3) = Frame(width, height, islands, at + back * d, at, sx)
-        fun bounds(fr: Frame) = fr.framePoints().map(fr::project).let { pts ->
-            doubleArrayOf(pts.minOf { it.x }, pts.maxOf { it.x }, pts.minOf { it.y }, pts.maxOf { it.y })
+        // The nearest camera that shows the outermost islands whole, low on the screen where they look largest.
+        val low = safeT + (safeB - safeT) * .75
+        val d = least(5.0, 2000.0) {
+            val fr = frame(it, 0.0)
+            val z = fr.ground(width / 2, low)?.z ?: return@least false
+            fr.project(V3(minX - RR, 0.0, z)).x >= side && fr.project(V3(maxX + RR, 0.0, z)).x <= width - side
         }
-        fun fits(b: DoubleArray) = b[0] >= safeL && b[1] <= safeR && b[2] >= safeT && b[3] <= safeB
+        // As far as a finger can go: Arwad just above the lower edge, the last island just under the top buttons.
+        val south = rows.first().let { islands.getValue(it).z } + RR + 1.5 - frame(d, 0.0).ground(width / 2, safeB)!!.z
+        val last = islands.getValue(rows.last())
+        val north = -least(-last.z - 200, -last.z) { frame(d, -it).project(last + V3(0.0, TOP, 0.0)).y >= safeT }
+        return if (north < south) frame(d, south, north..south) else frame(d, (north + south) / 2)
+    }
 
-        // The nearest camera whose picture is small enough, then centre it in
-        // the safe area; step back a little if centring pushed an edge out.
-        var lo = 5.0; var hi = 2000.0
-        repeat(48) {
-            val mid = (lo + hi) / 2
-            val b = bounds(frame(mid, target))
-            if (b[1] - b[0] <= safeR - safeL && b[3] - b[2] <= safeB - safeT) hi = mid else lo = mid
-        }
-        var d = hi
-        repeat(6) {
-            repeat(12) {
-                val fr = frame(d, target)
-                val b = bounds(fr)
-                val dx = (safeL + safeR) / 2 - (b[0] + b[1]) / 2
-                val dy = (safeT + safeB) / 2 - (b[2] + b[3]) / 2
-                if (abs(dx) < 0.5 && abs(dy) < 0.5) return@repeat
-                // world units per pixel at the target, along the ground
-                val k = 2 * d * tan(Math.toRadians(FOV / 2)) / height
-                target = V3(target.x - dx * k, 0.0, target.z - dy * k / sin(PITCH))
-            }
-            if (fits(bounds(frame(d, target)))) return frame(d, target)
-            d *= 1.03
-        }
-        return frame(d, target)
+    /** The smallest number from [from] to [to] that will do, when every larger one does too. */
+    private inline fun least(from: Double, to: Double, enough: (Double) -> Boolean): Double {
+        var lo = from; var hi = to
+        repeat(48) { val mid = (lo + hi) / 2; if (enough(mid)) hi = mid else lo = mid }
+        return hi
+    }
+
+    /** The whole sea at once, every island in it. */
+    fun whole(base: Frame): Frame {
+        val z = base.islands.values.map { it.z }
+        val target = V3(base.target.x, 0.0, (z.min() + z.max()) / 2)
+        val back = (base.eye - base.target).unit()
+        fun frame(d: Double) = Frame(base.width, base.height, base.islands, target + back * d, target, base.spread, base.reach)
+        return frame(least(5.0, 2000.0) { d ->
+            frame(d).let { fr -> fr.framePoints().map(fr::project).all { it.ahead && it.x in 0.0..fr.width && it.y in fr.height * .1..fr.height * .97 } }
+        })
+    }
+
+    /** The chart moved to where the ship lies. */
+    fun near(base: Frame, ship: V3) = V3(base.target.x, 0.0, ship.z.coerceIn(base.reach))
+
+    /** A place the chart may be moved to: no further than its last islands, and sideways only when it is enlarged. */
+    fun within(base: Frame, wanted: V3, zoom: Double): V3 {
+        val closer = (1 - 1 / zoom).coerceAtLeast(0.0)
+        val z = base.islands.values.map { it.z }
+        val side = (base.islands.values.maxOf { it.x } - base.target.x) * closer
+        val north = base.reach.start + (z.min() - base.reach.start) * closer
+        val south = base.reach.endInclusive + (z.max() - base.reach.endInclusive) * closer
+        return V3(wanted.x.coerceIn(base.target.x - side, base.target.x + side), 0.0, wanted.z.coerceIn(minOf(north, south), maxOf(north, south)))
     }
 
     /** Hit the island's foreshore or the silhouette of its landmark. */
@@ -158,12 +170,12 @@ object SeaLayout {
         }.minByOrNull { it.second }?.first
     }
 
-    const val MIN_ZOOM = .72
+    const val MIN_ZOOM = .55
     const val MAX_ZOOM = 3.5
 
     fun browse(base: Frame, pivot: V3, zoom: Double): Frame {
         val offset = (base.eye - base.target) * (1.0 / zoom.coerceIn(MIN_ZOOM, MAX_ZOOM))
-        return Frame(base.width, base.height, base.islands, pivot + offset, pivot, base.spread)
+        return Frame(base.width, base.height, base.islands, pivot + offset, pivot, base.spread, base.reach)
     }
 
     /** The sailor stays centred until the destination berth is reached. */
@@ -191,18 +203,21 @@ object SeaLayout {
 
     // ---------- The ship ----------
 
-    /** Where the ship moors at an island: beside it, on its open-sea side. */
+    /** Where the ship moors: beside the island, on the side towards the middle of the chart, where it stays in view. */
     fun berth(fr: Frame, id: String): V3 {
         val p = fr.islands[id] ?: fr.islands.getValue("home")
-        val side = if (id == "home" || p.x >= fr.target.x) 1.0 else -1.0
-        return V3(p.x + side * (RR + 2.3), 0.0, p.z + 0.9)
+        val side = if (id == "home" || p.x <= fr.target.x) 1.0 else -1.0
+        return V3(p.x + side * (RR + BERTH), 0.0, p.z + 1.1)
     }
 
+    /** From an island's beach to the middle of the ship. */
+    const val BERTH = 3.6
+
     /** A timed passage along a shoreline-safe sequence of waypoints. */
-    class Voyage(val from: V3, val to: V3, private val points: List<V3> = listOf(from, to)) {
+    class Voyage(val from: V3, val to: V3, private val points: List<V3> = listOf(from, to), millis: Double? = null) {
         private val segments = points.zipWithNext { start, end -> hypot(end.x - start.x, end.z - start.z) }
         val length = segments.sum()
-        val millis = (1800 + length * 74).coerceIn(2250.0, 4150.0)
+        val millis = millis ?: (1800 + length * 74).coerceIn(2250.0, 4600.0)
 
         private fun segment(e: Double): Pair<Int, Double> {
             var remaining = e.coerceIn(0.0, 1.0) * length
@@ -242,8 +257,8 @@ object SeaLayout {
 
     // ---------- The whale (sea.ts: it surfaces now and then, and blows) ----------
 
-    /** Where the whale swims: off the music island, between the islands (map 24 %, 55 %). */
-    fun whaleAt(fr: Frame) = V3((24 - 50) * fr.spread, 0.0, (55 - 50) * SZ)
+    /** Where the whale swims: in the open water beside Science Island. */
+    fun whaleAt(fr: Frame) = V3(30 * fr.spread, 0.0, fr.islands.getValue("science").z)
 
     /** The whale at [time] seconds: position and roll, or null while it is under water. A 16 s cycle. */
     fun whale(fr: Frame, time: Double): Pair<V3, Double>? {

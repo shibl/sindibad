@@ -28,10 +28,10 @@ internal class SeaPassage(private val shores: Collection<V3>) {
         if (isClear(usual, usual)) return usual
         val island = frame.islands[id] ?: frame.islands.getValue("home")
         val outward = if (usual.x >= island.x) 1.0 else -1.0
-        for (radius in listOf(7.55, 9.0, 12.0, 16.0)) {
+        for (radius in listOf(SeaLayout.BERTH, 5.0, 7.0, 11.0)) {
             for (i in 0 until 24) {
                 val angle = (i / 2 + i % 2) * (if (i % 2 == 0) -1 else 1) * PI / 12
-                val point = island + V3(outward * radius * cos(angle), 0.0, radius * sin(angle))
+                val point = island + V3(outward * (SeaLayout.RR + radius) * cos(angle), 0.0, (SeaLayout.RR + radius) * sin(angle))
                 if (isClear(point, point)) return point
             }
         }
