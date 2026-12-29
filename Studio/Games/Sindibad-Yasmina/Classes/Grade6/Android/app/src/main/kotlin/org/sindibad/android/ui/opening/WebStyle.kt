@@ -126,25 +126,21 @@ internal fun WebButton(
 }
 
 @Composable
-internal fun OpeningLanguageControl(
-    language: GameLanguage, select: (GameLanguage) -> Unit, modifier: Modifier = Modifier, compact: Boolean = false,
-) {
+internal fun LanguageControl(language: GameLanguage, enabled: Boolean, select: (GameLanguage) -> Unit, modifier: Modifier = Modifier) {
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
         listOf(GameLanguage.Arabic to "العربية", GameLanguage.English to "English").forEach { (item, label) ->
             val current = item == language
             Box(
-                Modifier.widthIn(min = if (compact) 48.dp else 76.dp).height(if (compact) 48.dp else 40.dp)
+                Modifier.widthIn(min = 76.dp).height(48.dp)
                     .clip(CircleShape)
-                    .then(if (compact) Modifier else Modifier.background(if (current) Gold else Paper.copy(alpha = .8f))
-                        .border(2.dp, Ink.copy(alpha = .2f), CircleShape))
+                    .background(if (current) Gold else Paper.copy(alpha = .8f))
+                    .border(2.dp, Ink.copy(alpha = .2f), CircleShape)
                     .semantics { selected = current; contentDescription = label }
-                    .gameClickable(role = Role.Button) { if (!current) select(item) }.padding(horizontal = if (compact) 4.dp else 8.dp),
+                    .gameClickable(enabled = enabled, role = Role.RadioButton) { if (!current) select(item) }.padding(horizontal = 8.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 CompositionLocalProvider(LocalWebLanguage provides item) {
-                    if (compact) OutlinedWebText(if (item == GameLanguage.Arabic) "عربي" else "EN", 14.sp,
-                        if (current) Gold else Color.White, 3.dp)
-                    else WebText(label, 15.sp, bold = true)
+                    WebText(label, 15.sp, bold = true)
                 }
             }
         }

@@ -92,7 +92,7 @@ internal fun WebTitle(state: AppUiState, vm: GameViewModel, calm: Boolean) {
         val compact = maxHeight.value < 590f
         val titleSize = (viewportW * if (language == GameLanguage.Arabic) .125f else .11f).coerceIn(34f, 76f).sp
         Column(
-            Modifier.align(Alignment.TopCenter).padding(top = 62.dp).widthIn(max = 650.dp),
+            Modifier.align(Alignment.TopCenter).padding(top = 8.dp).widthIn(max = 650.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             OutlinedWebText(wc("رحلات", "The Journeys of"), (viewportW * .06f).coerceIn(22f, 34f).sp,
@@ -164,7 +164,7 @@ internal fun WebProfiles(state: AppUiState, vm: GameViewModel) {
     var name by rememberSaveable { mutableStateOf(state.draftName) }
     val canSubmit = name.isNotBlank() && !state.busy
     val submit: () -> Unit = { if (canSubmit) vm.submitName(name) }
-    Box(Modifier.fillMaxSize().padding(top = 58.dp, start = 16.dp, end = 16.dp, bottom = 16.dp),
+    Box(Modifier.fillMaxSize().padding(top = 16.dp, start = 16.dp, end = 16.dp, bottom = 16.dp),
         contentAlignment = Alignment.Center) {
         Column(Modifier.widthIn(max = 560.dp).fillMaxWidth().verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -251,7 +251,7 @@ internal fun SpeechPanel(text: String, modifier: Modifier = Modifier) {
 @Composable
 internal fun WebHeroSelect(state: AppUiState, vm: GameViewModel, calm: Boolean) {
     var chosen by rememberSaveable(state.draftName) { mutableStateOf<Hero?>(null) }
-    BoxWithConstraints(Modifier.fillMaxSize().padding(top = 60.dp, start = 16.dp, end = 16.dp, bottom = 16.dp)) {
+    BoxWithConstraints(Modifier.fillMaxSize().padding(top = 16.dp, start = 16.dp, end = 16.dp, bottom = 16.dp)) {
         val compact = maxHeight < 550.dp
         Column(Modifier.widthIn(max = 560.dp).fillMaxSize().align(Alignment.TopCenter).verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.SpaceBetween, horizontalAlignment = Alignment.CenterHorizontally) {

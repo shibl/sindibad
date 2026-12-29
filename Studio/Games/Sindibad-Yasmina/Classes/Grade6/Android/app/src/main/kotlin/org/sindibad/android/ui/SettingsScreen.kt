@@ -20,19 +20,23 @@ import org.sindibad.android.ui.opening.*
 // Settings (also shown over a game).
 
 @Composable
-internal fun Settings(prefs: Preferences, busy: Boolean, change: (Preferences) -> Unit) {
+internal fun Settings(prefs: Preferences, language: GameLanguage, busy: Boolean, chooseLanguage: (GameLanguage) -> Unit, change: (Preferences) -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp)) {
         PaperCard(Modifier.fillMaxWidth()) {
             Text(wc("رحلة تناسبك", "Your voyage"), style = MaterialTheme.typography.headlineSmall)
-            SettingsControls(prefs, busy, change)
+            SettingsControls(prefs, language, busy, chooseLanguage, change)
         }
     }
 }
 
 @Composable
-internal fun SettingsControls(prefs: Preferences, busy: Boolean, change: (Preferences) -> Unit) {
+internal fun SettingsControls(prefs: Preferences, language: GameLanguage, busy: Boolean, chooseLanguage: (GameLanguage) -> Unit, change: (Preferences) -> Unit) {
     val audio = LocalGameAudio.current
     val haptics = LocalGameHaptics.current
+    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(wc("اللغة", "Language"), Modifier.weight(1f))
+        LanguageControl(language, !busy, chooseLanguage)
+    }
     Toggle(wc("الصوت", "Sound"), prefs.sound, !busy) { change(prefs.copy(sound = it)) }
     VolumeSetting(wc("مستوى المؤثرات الصوتية", "Sound effects volume"), prefs.soundVolume, prefs.sound && !busy,
         preview = { audio.setVolumes(it, prefs.musicVolume) },
